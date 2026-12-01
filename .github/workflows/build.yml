@@ -188,7 +188,7 @@ jobs:
 
       - name: Install MSYS2 toolchain (Windows)
         if: matrix.os == 'windows-latest' && steps.ffmpeg_staged.outputs.present != 'true'
-        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
         with:
           msystem: MINGW64
           update: true
@@ -567,7 +567,7 @@ jobs:
 
       - name: Create Release (Windows, tag push or manual publish)
         if: (startsWith(github.ref, 'refs/tags/') || inputs.publish_to_release == true) && matrix.os == 'windows-latest'
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           files: |
             DICOMViewerV3-*-Windows.zip
@@ -585,7 +585,7 @@ jobs:
 
       - name: Create Release (macOS DMG, tag push or manual publish)
         if: (startsWith(github.ref, 'refs/tags/') || inputs.publish_to_release == true) && matrix.os == 'macos-latest'
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           files: |
             DICOMViewerV3-*-macOS.dmg
@@ -603,7 +603,7 @@ jobs:
 
       - name: Create Release (Linux AppImage, tag push or manual publish)
         if: (startsWith(github.ref, 'refs/tags/') || inputs.publish_to_release == true) && matrix.os == 'ubuntu-latest'
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           files: |
             DICOMViewerV3-*-x86_64.AppImage
