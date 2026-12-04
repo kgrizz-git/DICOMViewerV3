@@ -54,14 +54,14 @@ The encrypted local index is implemented in `src/core/study_index/` (`LocalStudy
 | Signal | `gui/app_signal_wiring.py` | `main_window.study_index_search_requested` → `DICOMViewerApp._open_study_index_search` |
 | Shell dialog | `gui/dialogs/study_index_search_dialog.py` | `StudyIndexSearchDialog(StudyIndexSearchPanelsMixin, QDialog)` — query/load pagination, `_open_row`, `_remove_studies_at_rows` |
 | Panels mixin | `gui/dialogs/study_index_search_panels.py` | Widget layout, folder indexing, integrity scan thread, relocate-and-reopen, column-order persistence |
-| Table model | `gui/dialogs/study_index_search_model.py` | `_StudyIndexGroupedModel`, MDY date filter widget, privacy masking for patient fields |
+| Table model | `gui/dialogs/study_index_search_model.py` | `_StudyIndexGroupedModel`, MDY date filter widget, formats returned values (patient-field redaction upstream in `LocalStudyIndexService.search_grouped_studies` with `privacy_mode`) |
 | Missing files | `gui/dialogs/study_index_missing_studies_dialog.py` | Post–integrity-scan relocate/remove table |
 | About / export | `gui/dialogs/study_index_about_dialog.py` | DB path, encryption note, CSV portability import/export |
 | Shared copy | `gui/dialogs/study_index_dialog_common.py` | Dialog title and unchanged-relocate user message |
 | Consent / info | `gui/study_index_consent.py`, `gui/study_index_info.py` | First-open auto-index choice; open index location in file manager |
 | Config | `utils/config/study_index_config.py` | DB path, auto-add consent, browser column order, passphrase-warning dismissed flag |
 
-**Open semantics (`_open_row`).** If the indexed study folder still exists, the dialog calls the app's folder opener (full rescan, same as **Open Folder**). If every indexed path is missing, it offers **Relocate…** (index metadata only; may still fail to open afterward) or **Load sample only** when a sample file path remains. Partial misses warn and open surviving files only.
+**Open semantics (`_open_row`).** If the indexed study folder still exists, the dialog calls the app's folder opener (full rescan, same as **Open Folder**). If every indexed path is missing, it offers **Relocate…** (index metadata only; may still fail to open afterward) or **Load sample only** when a sample file path remains. When the folder itself is gone, partial misses warn and open surviving files only.
 
 **Remove semantics.** **Remove from index** deletes grouped rows in the encrypted DB only; it does not delete files on disk.
 
