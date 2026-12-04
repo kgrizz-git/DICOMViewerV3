@@ -309,6 +309,25 @@ class LocalStudyIndexService:
 
     # --- Move / Export / Import ----------------------------------------------
 
+    def _reject_if_index_write_active(self, action: str) -> None:
+        """Refuse move/import while a background index write still holds the old DB path.
+
+        Folder-index and post-load write threads capture the database path when they
+        start. Moving the DB underneath them can recreate an encrypted catalog at the
+        abandoned path after ``secure_unlink``, leave PHI where the user thought it was
+        removed, and drop the just-indexed rows from the active DB.
+        """
+        if self._write_thread and self._write_thread.isRunning():
+            raise RuntimeError(
+                f"Cannot {action} while the study index is being updated. "
+                "Wait for the current write to finish, then try again."
+            )
+        if self._folder_thread and self._folder_thread.isRunning():
+            raise RuntimeError(
+                f"Cannot {action} while folder indexing is in progress. "
+                "Wait for indexing to finish or cancel it, then try again."
+            )
+
     def move_database(self, new_db_path: str) -> str:
         """Copy the DB to ``new_db_path``, verify it, switch config, delete the old file.
 
@@ -316,9 +335,14 @@ class LocalStudyIndexService:
         **before** the config path is updated, and the old file is only deleted once the
         new path is persisted. On any failure the copy is removed and the original DB and
         config are left untouched (no half-moved state). Returns the resolved new path.
+
+        Raises ``RuntimeError`` when a background folder-index or write thread is still
+        running: those workers keep the pre-move path and would recreate the old file
+        after it was securely deleted.
         """
         if not self.is_backend_available():
             raise RuntimeError("Study index backend is unavailable.")
+        self._reject_if_index_write_active("move the index")
         new_path = os.path.normpath(os.path.abspath((new_db_path or "").strip()))
         if not new_path:
             raise ValueError("A destination path is required.")
@@ -371,23 +395,36 @@ class LocalStudyIndexService:
     def import_entries(self, rows: list[dict[str, Any]]) -> tuple[int, int]:
         """Upsert imported rows into the current DB, skipping duplicates.
 
-        Duplicates are keyed on ``(study_uid, file_path)`` against the existing database
-        and within the incoming batch. Returns ``(imported, skipped)``.
+        Duplicates are keyed on ``file_path`` (the store's unique constraint) against
+        the existing database and within the incoming batch. A CSV row that reuses an
+        indexed path with a different Study UID is skipped rather than overwriting the
+        stored study identity via ``ON CONFLICT(file_path)``. Returns
+        ``(imported, skipped)``.
         """
         if not self.is_backend_available() or not rows:
             return (0, 0)
+        self._reject_if_index_write_active("import into the index")
         store = self._get_ready_store()
-        existing = store.existing_study_file_keys()
+        existing_keys = store.existing_study_file_keys()
+        existing_paths = {file_path for (_study_uid, file_path) in existing_keys}
         to_add: list[dict[str, Any]] = []
         skipped = 0
         for r in rows:
             study_uid = (r.get("study_uid") or "").strip()
             file_path = (r.get("file_path") or "").strip()
             key = (study_uid, file_path)
-            if not study_uid or not file_path or key in existing:
+            # Path collision must skip even when Study UID differs: upsert_rows would
+            # otherwise rewrite patient/study metadata for that unique file_path.
+            if (
+                not study_uid
+                or not file_path
+                or key in existing_keys
+                or file_path in existing_paths
+            ):
                 skipped += 1
                 continue
-            existing.add(key)
+            existing_keys.add(key)
+            existing_paths.add(file_path)
             to_add.append(r)
         if to_add:
             store.upsert_rows(to_add)

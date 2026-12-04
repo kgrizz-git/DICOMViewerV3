@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
+import pytest
+
 from core.study_index import index_service as isvc
 from core.study_index.index_service import LocalStudyIndexService
 
@@ -182,6 +184,36 @@ def test_clear_all_data_blocked_by_write_thread() -> None:
     svc._write_thread.isRunning.return_value = True
     result = svc.clear_all_data()
     assert result.failed == 1
+
+
+def test_move_database_blocked_by_folder_thread(monkeypatch) -> None:
+    """Moving while folder indexing runs would recreate PHI at the old path."""
+    svc = _service()
+    monkeypatch.setattr(svc, "is_backend_available", lambda: True)
+    svc._folder_thread = MagicMock()
+    svc._folder_thread.isRunning.return_value = True
+    with pytest.raises(RuntimeError, match="folder indexing"):
+        svc.move_database("/tmp/moved-index.sqlite")
+
+
+def test_move_database_blocked_by_write_thread(monkeypatch) -> None:
+    svc = _service()
+    monkeypatch.setattr(svc, "is_backend_available", lambda: True)
+    svc._write_thread = MagicMock()
+    svc._write_thread.isRunning.return_value = True
+    with pytest.raises(RuntimeError, match="being updated"):
+        svc.move_database("/tmp/moved-index.sqlite")
+
+
+def test_import_entries_blocked_by_write_thread(monkeypatch) -> None:
+    svc = _service()
+    monkeypatch.setattr(svc, "is_backend_available", lambda: True)
+    svc._write_thread = MagicMock()
+    svc._write_thread.isRunning.return_value = True
+    with pytest.raises(RuntimeError, match="being updated"):
+        svc.import_entries(
+            [{"study_uid": "1.2.3", "file_path": "/a.dcm", "study_root_path": "/"}]
+        )
 
 
 def test_clear_all_data_removes_files(monkeypatch) -> None:
