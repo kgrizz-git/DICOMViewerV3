@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-11-07
+**Last updated:** 2026-12-02
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-02
+
+- **Study index navigation docs.** `dev-docs/SOURCE_LAYOUT.md` and `dev-docs/info/SOURCE_LAYOUT_MODULE_TREE.md` now document the post-split Study Index dialog modules (mixin composition, open/remove/relocate semantics, tests, and plan pointers). `ARCHITECTURE.md` already listed the dialog paths after PR #219; the gap was file-level layout detail in SOURCE_LAYOUT.
 
 ## 2026-11-07
 

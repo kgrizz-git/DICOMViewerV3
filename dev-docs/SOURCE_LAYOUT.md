@@ -1,6 +1,6 @@
 # Source layout (`src/`)
 
-**Last updated:** 2026-10-11
+**Last updated:** 2026-12-02
 **Purpose:** Compact controller, bootstrap, and signal-wiring index. Agents should read **[`ARCHITECTURE.md`](../ARCHITECTURE.md)** first for domains and dependency rules, then open the on-demand [detailed module tree](info/SOURCE_LAYOUT_MODULE_TREE.md) only when file-level navigation is needed.
 
 ---
@@ -43,6 +43,31 @@
 4. **UI** — **View → Manage Sync Groups…** (`slice_sync_dialog.py`); **View → Show Slice Location Lines** toggles the coordinator via config.
 
 Tests: `tests/core/test_slice_sync_coordinator_unit.py`, `tests/test_slice_geometry.py`, `tests/core/test_slice_location_line_helper_logic.py`, `tests/utils/test_slice_sync_config.py`.
+
+### Study index UI (browse, search, integrity)
+
+The encrypted local index is implemented in `src/core/study_index/` (`LocalStudyIndexService`, SQLCipher store, FTS5, background index threads). The **Study Index** dialog is the developer-facing surface for grouped browse/search, integrity checks, and index-only removal.
+
+| Piece | Path | Role |
+|---|---|---|
+| Menu entry | `gui/actions/dialog_actions.py` → `open_study_index_search` | Passphrase warning, constructs dialog, wires `open_paths` to app folder load |
+| Signal | `gui/app_signal_wiring.py` | `main_window.study_index_search_requested` → `DICOMViewerApp._open_study_index_search` |
+| Shell dialog | `gui/dialogs/study_index_search_dialog.py` | `StudyIndexSearchDialog(StudyIndexSearchPanelsMixin, QDialog)` — query/load pagination, `_open_row`, `_remove_studies_at_rows` |
+| Panels mixin | `gui/dialogs/study_index_search_panels.py` | Widget layout, folder indexing, integrity scan thread, relocate-and-reopen, column-order persistence |
+| Table model | `gui/dialogs/study_index_search_model.py` | `_StudyIndexGroupedModel`, MDY date filter widget, formats returned values (patient-field redaction upstream in `LocalStudyIndexService.search_grouped_studies` with `privacy_mode`) |
+| Missing files | `gui/dialogs/study_index_missing_studies_dialog.py` | Post–integrity-scan relocate/remove table |
+| About / export | `gui/dialogs/study_index_about_dialog.py` | DB path, encryption note, CSV portability import/export |
+| Shared copy | `gui/dialogs/study_index_dialog_common.py` | Dialog title and unchanged-relocate user message |
+| Consent / info | `gui/study_index_consent.py`, `gui/study_index_info.py` | First-open auto-index choice; open index location in file manager |
+| Config | `utils/config/study_index_config.py` | DB path, auto-add consent, browser column order, passphrase-warning dismissed flag |
+
+**Open semantics (`_open_row`).** If the indexed study folder still exists, the dialog calls the app's folder opener (full rescan, same as **Open Folder**). If every indexed path is missing, it offers **Relocate…** (index metadata only; may still fail to open afterward) or **Load sample only** when a sample file path remains. When the folder itself is gone, partial misses warn and open surviving files only.
+
+**Remove semantics.** **Remove from index** deletes grouped rows in the encrypted DB only; it does not delete files on disk.
+
+Module split rationale and hook constraints: archived [`plans/completed/STUDY_INDEX_SEARCH_DIALOG_SPLIT_PLAN.md`](plans/completed/STUDY_INDEX_SEARCH_DIALOG_SPLIT_PLAN.md). Product and store design: [`plans/supporting/LOCAL_STUDY_DATABASE_AND_INDEXING_PLAN.md`](plans/supporting/LOCAL_STUDY_DATABASE_AND_INDEXING_PLAN.md).
+
+Tests: `tests/test_study_index_store.py`, `tests/test_study_index_integrity_scan.py`, `tests/gui/test_study_index_search_dialog_*.py`, `tests/gui/test_study_index_open_relocate.py`, `tests/gui/test_study_index_missing_studies_dialog.py`, `tests/test_study_index_portability_ui.py`.
 
 ### `DICOMViewerApp` mixin modules
 
