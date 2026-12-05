@@ -625,10 +625,32 @@ Current working name: **MPDV** (Medical Physics DICOM Viewer) — placeholder un
 
 **Update 2026-12-04:** a new leading candidate was proposed by the maintainer —
 **Adel** (a homage name), to be presented as **"Adel — advanced DICOM viewer"**
-(subtitle alternatives considered: "dicom viewer+", "dicom tools"). Not yet
-screened against the shortlist criteria below (trademark, domain, conflicts),
-so it stays a candidate, not a decision. Rename execution checklist:
+(subtitle alternatives considered: "dicom viewer+", "dicom tools"). Rename
+execution checklist:
 [`info/PREPARE_FOR_DISTRIBUTED_RELEASE.md` §1](info/PREPARE_FOR_DISTRIBUTED_RELEASE.md).
+
+**Adel — name screening (2026-12-04/05; two independent checks: agent web
+research + a Kilo subagent sweep). Screening only, not legal advice.**
+
+| Surface | Verdict | Findings |
+|---|---|---|
+| Medical imaging / DICOM / PACS / radiology | **Clear** | Neither check found any DICOM viewer, PACS, or radiology product named Adel/Adele. Dominant space references are RadiAnt (radiantviewer.com) and commercial viewers (Candelis ImageView, PaxeraViewer, InteleViewer, OsiriX/Horos, Weasis, EDL XploreView). One item to eyeball: a surgical/CBCT "Vision Pro DICOM" offering associated with *Adel Al-Sakkal LLC* — appears to be a personal-name brand rather than a product called "Adel"; verify if we go this route |
+| Healthcare IT / health apps | **Caution** | Active "Adel" brands in EU healthcare: **Adel Santé / myAdel Patient** (DataMedCare, telesuivi, certified DMN, France, since 2012); **ADEL patient app** (ELSAN, French hospital group, 100k+ Google Play downloads); **ADEL-Dx** (Adelpharm, Alzheimer's blood diagnostics); Adel Care App (iOS Medical); WADA's ADEL anti-doping app |
+| AI / software brands | **Caution** | weareadel.ai (enterprise AI, OpenAI/Anthropic partner); tryadel.sa (Saudi legal AI); Hatz AI "Adel" agent; ADEL CRM (iOS) |
+| Developer packages | **Clear** | PyPI/npm/GitHub hits (adelie, openalea/adel, @adel13) are unrelated token uses, not competing brands |
+| Trademarks — US | **Caution** | ADEL class 9 (Asius Technologies, reg. #4388346, renewed 2024); **ADEL classes 9+42, AI document software (Flux Innovations, serial 99922738, pending, filed 2026-07-05 — the closest class-42 hit)**; ADELIC classes 9/41/42 healthcare software (Adelic LLC, serial 50210083, pending 2026-11-10); near-name ADELA registered UK/Canada classes 10/42 (Adela Bio, cancer diagnostics); India device marks "Adel" (Zicom, security hardware, classes 9/16/35/45) |
+| Trademarks — EUIPO/WIPO | **UNVERIFIED** | TMview and the WIPO Global Brand Database are interactive JS apps; no live record could be confirmed. Absence of data is **not** clearance |
+| Domains | **adel.* taken; compound free** | adel.com (premium; historic sales $7,301 / $10,100), adel.app, adel.io, adel.dev, getadel.com taken; **adelviewer.com, adeldicom.com, adeldicom.io resolve NXDOMAIN — free** (2026-12-04) |
+| Linguistic / SEO | Caution | Germanic "noble", Arabic "justice/righteousness"; a common personal name across Scandinavian/Arabic regions — exact-match search returns heavy unrelated noise |
+
+**Verdict: go with conditions.** No category conflict exists, but "Adel" is an
+established *healthcare-software* name in France/EU (one certified device) and
+there are live/pending US class-9/42 filings. Conditions before any public use:
+1. Ship on a **compound domain** (adelviewer.com / adeldicom.com).
+2. Run a real trademark clearance (USPTO TESS **and** EUIPO TMview, classes
+   9, 10, 42) before announcement or any paid release.
+3. If selling in the EU, weigh the existing Adel Santé / ELSAN / Adel-Dx brands
+   — a paid EU launch raises the bar considerably.
 
 **Clean candidates** (no meaningful conflicts):
 
