@@ -61,3 +61,6 @@ zensical>=0.0.72,<0.1
 # Resolves transitively via mkdocs today; pinned explicit so the suite does not
 # depend on that chain.
 PyYAML>=6.0.3
+# Transitive (via cachecontrol). Floor closes the 2026-12 filelock advisory
+# batch (CVE-2026-144333..144405, fixed in 4.3.0).
+filelock>=4.3.0
