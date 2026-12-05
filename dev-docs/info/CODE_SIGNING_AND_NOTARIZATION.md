@@ -4,7 +4,19 @@ This guide explains how to code sign and notarize your DICOM Viewer V3 macOS app
 
 **Mac App Store distribution is a separate track** and is not covered here; see [`PREPARE_FOR_DISTRIBUTED_RELEASE.md`](PREPARE_FOR_DISTRIBUTED_RELEASE.md) §2.
 
-If you **do not yet** have an Apple Developer Program membership (**Developer ID Application** certificate), you can still build and test the `.app` locally; end users will see Gatekeeper prompts until you sign and notarize. The PyInstaller spec keeps **UPX off on macOS** (`USE_UPX = not IS_DARWIN`) so the layout stays compatible when you later enable signing — see **`DICOMViewerV3.spec`** and **`dev-docs/info/PYINSTALLER_BUNDLE_SIZE_AND_BASELINES.md`**.
+**Enrollment status (2026-12-04): the maintainer is enrolled in the Apple
+Developer Program** (membership paid). The remaining prerequisite is creating
+the **Developer ID Application** certificate in Certificates, Identifiers &
+Profiles — note that **only the Account Holder** of the team can generate
+Developer ID certificates. Until that certificate exists, end users see Gatekeeper
+prompts; the runbook below is otherwise ready to execute. The PyInstaller spec
+keeps **UPX off on macOS** (`USE_UPX = not IS_DARWIN`) so the layout stays
+compatible with signing — see **`DICOMViewerV3.spec`** and
+**`dev-docs/info/PYINSTALLER_BUNDLE_SIZE_AND_BASELINES.md`**.
+
+For channel strategy and the Windows-side comparison (Microsoft Store MSIX vs
+Authenticode options), see the dated research note
+**`dev-docs/info/RELEASE_DISTRIBUTION_AND_STORE_RESEARCH.md`** (2026-12-04).
 
 ## Prerequisites
 
@@ -13,6 +25,8 @@ If you **do not yet** have an Apple Developer Program membership (**Developer ID
 - **Cost:** $99/year
 - **Sign up:** https://developer.apple.com/programs/
 - You need a valid Apple ID to enroll
+- **Status: already enrolled (2026-12-04).** Next step: create the
+  **Developer ID Application** certificate (Step 1 below).
 
 ### 2. App-Specific Password
 
@@ -161,6 +175,13 @@ xcrun notarytool log SUBMISSION_ID \
 
 **Note:** Notarization typically takes 5-30 minutes. The `--wait` flag will poll until completion.
 
+**Credential options:** Apple rejected `altool` uploads on 2023-11-01, so
+`notarytool` is the only path. Prefer storing credentials once as a named
+**keychain profile** (`xcrun notarytool store-credentials "notary-ci" --apple-id
+... --team-id ...`) instead of passing the app-specific password on every call;
+an **App Store Connect API key** (`.p8` + key id + issuer) also works and is
+usually the better CI choice.
+
 ## Step 7: Staple the Notarization Ticket
 
 After successful notarization, staple the ticket to your app:
@@ -286,6 +307,30 @@ echo "========================================="
 2. Make it executable: `chmod +x sign_and_notarize.sh`
 3. Edit the configuration variables at the top
 4. Run: `./sign_and_notarize.sh`
+
+## Credentials & CI automation
+
+For a repeatable release, wire signing into `.github/workflows/build.yml`
+(macOS job) rather than running the script by hand:
+
+1. Export the Developer ID certificate (`.p12`) from Keychain Access and store it
+   as a base64-encoded repository secret; the job imports it into a temporary
+   keychain on the `macos-latest` runner (and removes the keychain in a `finally`
+   step).
+2. Sign the PyInstaller `.app` **inside-out** (sign nested binaries/frameworks
+   first, then the bundle) — Apple's current guidance; `--deep` still works for
+   simple PyInstaller bundles and is kept in the manual runbook above.
+3. Submit the `.dmg` (Apple accepts ZIP, PKG, or DMG) to notarization and
+   **staple the DMG** — note that **ZIP archives cannot be stapled**, so if the
+   release ever ships a `.app.zip`, staple the `.app` first and zip afterwards.
+4. Verify with `xcrun stapler validate` and `spctl --assess --verbose --type
+   execute` as release-blocking steps, then upload.
+5. Never commit the certificate, the `.p12` password, or the notarytool
+   credentials — secrets live in the repository's encrypted secrets only.
+
+Notarization is automated-signing and malware scanning, not App Review, so a
+correct pipeline usually passes in minutes; keep submissions under Apple's
+advised ~75 notarizations/day.
 
 ## Troubleshooting
 

@@ -1,6 +1,6 @@
 # Developer documentation index
 
-**Last updated:** 2026-10-21
+**Last updated:** 2026-12-04
 
 This folder is for **contributors, maintainers, and release engineering**. End-user guides live under **`user-docs/`** (start at [`USER_GUIDE.md`](../user-docs/USER_GUIDE.md)); repository orientation for everyone is in the root **[`README.md`](../README.md)**.
 
@@ -26,6 +26,7 @@ For docs that already have a `**Last updated:**` line, update the date when an e
 | [`RELEASING.md`](RELEASING.md) | Version bump, changelog, tags, in-app doc URL notes |
 | [`info/SEMANTIC_VERSIONING_GUIDE.md`](info/SEMANTIC_VERSIONING_GUIDE.md) | SemVer rules for this project |
 | [`info/BUILDING_EXECUTABLES.md`](info/BUILDING_EXECUTABLES.md) | Frozen builds, PyInstaller, artifacts |
+| [`info/RELEASE_DISTRIBUTION_AND_STORE_RESEARCH.md`](info/RELEASE_DISTRIBUTION_AND_STORE_RESEARCH.md) | Distribution/signing research (2026-12-04): SmartScreen/Smart App Control, Store MSIX, macOS notarization |
 
 ## Security and compliance
 

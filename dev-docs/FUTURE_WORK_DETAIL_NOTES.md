@@ -623,6 +623,13 @@ The app-level `sys.argv` / `QFileOpenEvent` handling is the same regardless of p
 
 Current working name: **MPDV** (Medical Physics DICOM Viewer) — placeholder until decided.
 
+**Update 2026-12-04:** a new leading candidate was proposed by the maintainer —
+**Adel** (a homage name), to be presented as **"Adel — advanced DICOM viewer"**
+(subtitle alternatives considered: "dicom viewer+", "dicom tools"). Not yet
+screened against the shortlist criteria below (trademark, domain, conflicts),
+so it stays a candidate, not a decision. Rename execution checklist:
+[`info/PREPARE_FOR_DISTRIBUTED_RELEASE.md` §1](info/PREPARE_FOR_DISTRIBUTED_RELEASE.md).
+
 **Clean candidates** (no meaningful conflicts):
 
 | Name | Abbrev | Theme | Conflict notes |

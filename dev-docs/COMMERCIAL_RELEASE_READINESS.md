@@ -1,7 +1,7 @@
 # Commercial Release Readiness — Master Gate
 
 **Status:** Active — the single "can we sell this yet?" checklist
-**Last updated:** 2026-10-18
+**Last updated:** 2026-12-04
 **Owner:** product/release
 
 > **Purpose.** One place to see everything that must be true **before charging money** for
@@ -30,9 +30,9 @@
 | 7 | Decide & document business/tier model | 0 | [Tiers §7 Phase A](plans/supporting/PRODUCT_TIERS_AND_LICENSING_ENFORCEMENT_PLAN.md#7-phased-rollout-future-work--unchecked) | 🟡 Leaning freemium |
 | 8 | License-enforcement build (entitlements + signed file) | 0¹ | [Tiers §3–§4](plans/supporting/PRODUCT_TIERS_AND_LICENSING_ENFORCEMENT_PLAN.md#3-enforcement-architecture-single-build--entitlements) | ❌ Not started |
 | 9 | Sales & delivery channel (payment + key delivery) | 0 | [Tiers §4d/§8](plans/supporting/PRODUCT_TIERS_AND_LICENSING_ENFORCEMENT_PLAN.md#4d-optional-later-online-activation--3rd-party-licensing) | ❌ Not started |
-| 10 | Code signing (Win Authenticode + macOS notarization) | 0² | [Code signing guide](info/CODE_SIGNING_AND_NOTARIZATION.md) | ❌ Not started |
-| 11 | Finalize product name + string consistency | 1 | [§ Naming](#naming) | ❌ Not started |
-| 12 | Versioned release pipeline → signed installers | 1 | [Versioned release plan](plans/supporting/VERSIONED_RELEASE_PLAN.md) | ❌ Not started |
+| 10 | Code signing (Win Authenticode + macOS notarization) | 0² | [Code signing guide](info/CODE_SIGNING_AND_NOTARIZATION.md) | 🟡 Apple Developer Program enrolled 2026-12-04 (Developer ID certificate pending); Windows signer pending — Store/MSIX is the zero-warning route, see [distribution research](info/RELEASE_DISTRIBUTION_AND_STORE_RESEARCH.md) |
+| 11 | Finalize product name + string consistency | 1 | [§ Naming](#naming) | ❌ Not started — `Adel` (+ subtitle "advanced DICOM viewer") is the current candidate (2026-12-04); trademark/domain check outstanding |
+| 12 | Versioned release pipeline → signed installers | 1 | [Versioned release plan](plans/supporting/VERSIONED_RELEASE_PLAN.md) | 🟡 Release job builds/publishes all 3 platforms on tag push; signing steps pending; Microsoft Store MSIX identified as the warning-free Windows channel (2026-12-04) |
 | 13 | `THIRD_PARTY_LICENSES.md` generated & bundled | 1 | [Compliance §3a/§5](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#3a-generate-sbom) | 🟡 Generator exists |
 | 14 | Privacy policy | 1 | [Compliance §4c](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#4c-privacy-policy) | ❌ Not started |
 | 15 | About dialog: version/tier/licenses/intended-use | 1 | [Tiers §3b](plans/supporting/PRODUCT_TIERS_AND_LICENSING_ENFORCEMENT_PLAN.md#3b-ui-affordances-no-dead-ends) | ❌ Not started |
@@ -90,7 +90,13 @@ trust in a paid product.
 
 ### Distribution trust
 - [ ] **Code signing** — Windows Authenticode certificate + macOS Developer ID notarization.
-      Unsigned paid software gets SmartScreen/Gatekeeper blocks. → [Code signing & notarization guide](info/CODE_SIGNING_AND_NOTARIZATION.md).
+      Unsigned paid software gets SmartScreen/Gatekeeper blocks; Windows 11 Smart App Control *blocks*
+      unsigned binaries outright (no "Run anyway"). macOS: Developer ID cert pending (program enrolled
+      2026-12-04); Developer ID + notarization + stapling fully removes Gatekeeper warnings for direct
+      downloads. Windows: Microsoft Store MSIX (free Individual account) is the only warning-free
+      channel; direct-download signing via Azure Artifact Signing (~$9.99/mo, individuals US/CA only)
+      or an OV cert builds reputation over time instead. → [Code signing & notarization guide](info/CODE_SIGNING_AND_NOTARIZATION.md),
+      [distribution research](info/RELEASE_DISTRIBUTION_AND_STORE_RESEARCH.md) (2026-12-04).
 
 ### Correctness blockers (user-flagged, must fix before release)
 - [x] **Deep anonymize must not clobber `SOPClassUID`** (or other standard/class UIDs). **FIXED 2026-06-14** — standard UIDs preserved, instance UIDs still remapped (with tests). → [bug investigation](bug-investigations/deep-anonymize-clobbers-sopclassuid.md).

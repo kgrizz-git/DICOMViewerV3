@@ -1,0 +1,217 @@
+# Release distribution & trust research — Windows and macOS stores, code signing
+
+**Last updated:** 2026-12-04
+**Status:** Research note — feeds [RELEASING.md](../RELEASING.md),
+[PREPARE_FOR_DISTRIBUTED_RELEASE.md](PREPARE_FOR_DISTRIBUTED_RELEASE.md),
+[BUILDING_EXECUTABLES.md](BUILDING_EXECUTABLES.md) Step 4, and
+[COMMERCIAL_RELEASE_READINESS.md](../COMMERCIAL_RELEASE_READINESS.md) items #10/#12.
+
+All claims below were verified against current vendor documentation on
+**2026-12-04** (Microsoft Learn and Apple Developer pages, with each page's own
+publication date noted). A second independent check was run the same day by a
+research subagent; its conclusions matched. Items that could not be verified are
+marked **UNVERIFIED**.
+
+---
+
+## 1. Headline answers
+
+**macOS — Developer ID + notarization fully removes Gatekeeper warnings.** For
+direct download outside the App Store, signing with a Developer ID Application
+certificate, enabling the Hardened Runtime, notarizing with `xcrun notarytool`,
+and stapling produces a **no-dialog first launch** ("accepted" from
+`spctl --assess`). This is a solved, documented path and is now actionable: the
+maintainer **enrolled in the Apple Developer Program on 2026-12-04**; remaining
+task is creating the Developer ID Application certificate (Account Holder only).
+
+**Windows — only the Microsoft Store gives a truly warning-free first run.**
+Every non-Store path (signed or unsigned) shows "Windows protected your PC"
+(SmartScreen) on first download until *reputation* accrues over time, and
+Windows 11 **Smart App Control blocks unsigned executables outright** with no
+"Run anyway" option. Microsoft Store apps are **re-signed by Microsoft after
+certification** and "never subject to SmartScreen download warnings"
+([SmartScreen reputation for Windows app developers](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation),
+updated 2026-05-04). Store distribution does **not** confer reputation to
+binaries distributed outside the Store (UNVERIFIED as a transfer mechanism;
+docs simply don't claim it — assume no).
+
+**There is no proactive reputation shortcut.** Microsoft states there is no
+mechanism to manually submit a file for consumer SmartScreen reputation review;
+reputation "builds organically through download volume." The WDSI
+file-submission portal is for malware/false-positive analysis only. No
+certificate type — OV or EV — grants an instant bypass since the 2024 Trusted
+Root Program change ([Code signing options for Windows app developers](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options),
+page dated 2026-10-29, updated 2026-11-10).
+
+---
+
+## 2. Windows — every distribution channel compared
+
+| Option | Cost (2026) | User sees, first run | Smart App Control | Notes |
+|---|---|---|---|---|
+| **Microsoft Store, MSIX** | **$0** account (Individual, new onboarding at storedeveloper.microsoft.com; ID selfie verification). 15% fee only if using Microsoft's commerce platform for paid apps | **No SmartScreen warning**; UAC possible on install | Passes (Microsoft-signed) | Microsoft **re-signs the package**; free hosting/CDN; auto-updates. Recommended path |
+| **Microsoft Store, MSI/EXE listing** | $0 account; still need a CA cert | No SmartScreen prompts during Store install (UAC possible) | Passes | Store does **not** re-sign MSI/EXE — installer + all PE files must be Authenticode-signed by a Trusted Root Program CA; silent install required; you host the file ([App package requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements), 2026-08-24) |
+| **OV certificate** | ~$150–300/yr (DigiCert, Sectigo, GlobalSign); key on HSM/USB token (CA/B Forum rule since June 2023) | Warning until reputation accrues; verified publisher name shown | Passes via Trusted Root signature | Worldwide availability; the fallback if outside Azure Artifact Signing regions |
+| **EV certificate** | ~$400+/yr | Same warning as OV | Same as OV | **No longer justified for SmartScreen** — EV's instant-reputation behavior was removed in 2024 |
+| **Azure Artifact Signing** (formerly Trusted Signing) | ~$9.99/mo Basic (5k signatures) / $99.99/mo Premium (100k); no pro-rata | Warning until reputation accrues | Passes | Individuals: **USA and Canada only**; orgs: USA/Canada/EU/UK. OIDC + `azure/artifact-signing-action`, no PFX secret. Paid Azure subscription required |
+| **SignPath Foundation** (free OSS) | Free | Warning until reputation accrues | Passes | OSI-approved license, public repo, manual approval per release. Reputation accrues to *SignPath's* publisher identity, not ours |
+| **Self-signed** | Free | Same as unsigned | Blocked | Dev/testing only |
+| **Unsigned zip (current state)** | Free | "Windows protected your PC" → More info → Run anyway | **Blocked on Win 11 clean installs** (no bypass) | Enterprise policy can block entirely |
+
+**Smart App Control (2026):** on a clean Windows 11 install SAC typically runs
+in evaluation mode, then enforcement. In enforcement it blocks any executable
+that is neither predicted-safe by Microsoft's cloud intelligence nor **signed
+with a certificate from a CA in the Microsoft Trusted Root Program** — including
+locally built binaries. There is no per-app exception list; the only remedy is
+signing (or the user turning SAC off). Store-installed apps pass
+([Smart App Control FAQ](https://support.microsoft.com/en-us/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions),
+updated 2026-11-30).
+
+**Consequence for our current artifact:** our unsigned one-folder zip is
+dismissible on SmartScreen-only systems but is an **installation failure** on
+Windows 11 machines with Smart App Control enforcing. This is the strongest
+argument for either (a) Store/MSIX publication or (b) a trusted-CA signature on
+every PE in `dist/`.
+
+---
+
+## 3. MSIX packaging feasibility for this app (full-trust desktop app)
+
+A PyInstaller one-folder output can be packaged as a **full-trust packaged
+desktop app** (`uap10:TrustLevel="mediumIL"`, `uap10:RuntimeBehavior="packagedClassicApp"`).
+Full-trust packages are **not sandboxed** — they run as a normal native process
+with a virtualized view of some resources
+([Understanding how packaged desktop apps run on Windows](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-behind-the-scenes)).
+Public precedents exist for PyInstaller → MSIX (e.g. 82phil's PyInstaller→makeappx
+walkthrough, 2025-04; PruneLab's PyInstaller→Inno Setup→MSIX Packaging Tool
+pipeline, 2026-04) — but **UNVERIFIED: no Microsoft page explicitly blesses
+PyInstaller one-folder output specifically**.
+
+| Concern | MSIX behavior | Impact / required action for us |
+|---|---|---|
+| Write to install directory | Package dir is read-only | Our config goes to `%APPDATA%\DICOMViewerV3` (`src/utils/config_manager.py`) — **safe** |
+| Writes to user profile locations | Pass through for full-trust apps (redirected only for AppContainer) | Study index / private storage paths under `%LOCALAPPDATA%`/`~/.local/state`/`~/Library/Application Support` (`src/utils/privacy/safe_storage.py`) — **safe** |
+| Bundled `ffmpeg.exe` subprocess (cine export) | Subprocess spawn allowed under full trust | Include in package; no change needed |
+| `%TEMP%` usage | Works | No change |
+| VTK / OpenGL | Works under full trust | No special entitlement |
+| Debug logs written to working directory | Working dir may resolve to the read-only install location | `DEBUG_AGENT_LOG` (default off) could fail silently under MSIX — acceptable; keep default off |
+| File associations (DICOM) | Declarable in the manifest | Nice-to-have for Store listing |
+| Updates | Store auto-update, or `.appinstaller` sideloading | Store auto-update preferred |
+| Store submission extras | Privacy policy URL is **always required** for Win32/Desktop Bridge apps; full-trust use needs a written justification; age-rating (IARC) questionnaire; screenshots; name reservation | Needs a privacy policy (already a Tier 1 readiness item) |
+
+**Pipeline sketch (when the time comes):** `build.yml` Windows job already
+produces `dist/DICOMViewerV3/`; add (1) an `AppxManifest.xml` with our identity +
+`mediumIL` full trust + file associations, (2) `makeappx pack` for CI builds
+(`/nv` to skip manifest validation for unsigned test packages — Store re-signs on
+submission so our own signature is not required), (3) local verification with the
+**Windows App Certification Kit** + `MakeMsix`/`msix` tooling before Partner
+Center upload, (4) Partner Center submission (age rating, privacy policy URL,
+full-trust justification, screenshots).
+
+---
+
+## 4. macOS — notarization requirements (2026, confirmed)
+
+- **Tooling:** `xcrun notarytool submit` — the **altool upload path has been
+  rejected since 2023-11-01**; TN3147 confirms notarytool is the replacement.
+  Credentials: a stored **keychain profile** (`notarytool store-credentials`,
+  Apple's recommended approach over plaintext passwords) **or** an App Store
+  Connect API key (`.p8` + key id + issuer).
+- **Requirements** (all from Apple's [notarizing macOS software doc](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)):
+  valid Developer ID signature on every executable; **Hardened Runtime**
+  (`--options runtime`); **secure timestamp** (`--timestamp`); no
+  `get-task-allow=true`; macOS 10.9+ SDK; well-formed ASCII XML entitlements;
+  sign nested code inside-out (Apple's current guidance prefers this over
+  `--deep`).
+- **Entitlements a PySide6/VTK/Python bundle typically needs:** `allow-jit`,
+  `allow-unsigned-executable-memory`, `disable-library-validation`
+  (`com.apple.security.cs.*`) — Apple warns to use the narrowest set. PyInstaller
+  one-folder bundles commonly trip library-validation on unsigned
+  `.so`/`.dylib` content.
+- **Turnaround:** usually minutes (Apple: most jobs finish within ~5 min; 98%
+  within 15 min; ~75 notarizations/day advised).
+- **Stapling:** `.app`, DMG and PKG can be stapled; **ZIP cannot** — sign the
+  contents, then zip after stapling (or notarize the ZIP and rely on the online
+  ticket). Already-downloaded pre-notarization copies benefit once the ticket
+  exists, as long as they're online.
+- **Practical CI shape:** macOS runner, certificate imported from a base64 repo
+  secret into a temporary keychain, `codesign` inside-out, `dmg` creation,
+  notarytool with a stored profile/API key, `stapler staple` the `.app`/DMG, then
+  publish. Our spec already keeps **UPX off on macOS** and lists FFmpeg as a
+  `BINARY` entry to keep the bundle signable.
+
+## 5. macOS App Store (optional second channel)
+
+Technically possible but a real project, not a checkbox
+([PREPARE_FOR_DISTRIBUTED_RELEASE.md](PREPARE_FOR_DISTRIBUTED_RELEASE.md) §2).
+
+- **App Sandbox is mandatory** (guideline 2.4.5(i)); every Mach-O including
+  helpers must be sandboxed. A sandboxed app **can** launch its own bundled
+  helpers (e.g. ffmpeg) that inherit the sandbox, with user-selected files passed
+  via security-scoped bookmarks; `process-exec` denials are the classic failure
+  mode to test.
+- **`com.apple.security.cs.disable-library-validation` is not a usable escape
+  hatch for sandboxed App Store builds** — sandboxed apps ignore it and all
+  dependencies must be signed with the same Team ID (library validation stays
+  on). This is the main technical risk for a PyInstaller bundle full of unsigned
+  Python extensions.
+- **LGPL/GPL FFmpeg raises a legal question on top of the technical one** —
+  already tracked as Tier 0 readiness item #2.
+- **Updates must ship through the Store**; in-app update prompts are a rejection
+  reason (2.4.5(vii)).
+- Submission needs App Store Connect metadata, age rating (medical context →
+  expect 12+ or higher), the privacy "nutrition label", and tax/banking setup for
+  sales outside the US/EU.
+- **No public precedent found** for a VTK/PySide6/PyInstaller + ffmpeg app on the
+  Mac App Store (UNVERIFIED — treat acceptance risk as unknown until we test).
+
+---
+
+## 6. Recommended path (dated decision inputs)
+
+**Now (free distribution):**
+
+- macOS: Developer ID sign + notarize + staple the `.dmg` — the only
+  certificate purchase we still need is the **$99/yr Apple Developer Program
+  membership, already paid (2026-12-04)**.
+- Windows: either publish via **Microsoft Store MSIX (free Individual account,
+  $0 signing cost, no SmartScreen warning ever)**, or continue the unsigned
+  GitHub Releases zip **with explicit user instructions** and accept SAC blocks
+  on hardened Windows 11 machines. Signing direct downloads (Azure Artifact
+  Signing ~$120/yr) is the middle option; it makes SAC blocks impossible and
+  SmartScreen warnings shorter-lived as reputation accumulates.
+
+**If/when paid:** Store as the primary channel (own commerce platform keeps 100%
+for non-game apps; Microsoft takes 15% only if using their commerce), Azure
+Artifact Signing for the direct-download build, Apple Developer Program renewed.
+
+**Sequencing note:** the Store route requires the Tier 0 legal items (project
+`LICENSE`, Qt/LGPL notices, EULA/privacy policy) to exist first, so the gate order
+in COMMERCIAL_RELEASE_READINESS.md holds: license/compliance → signing/Store.
+
+---
+
+## Sources (all retrieved 2026-12-04)
+
+| Topic | Page | Page date |
+|---|---|---|
+| SmartScreen behavior, Store exception, EV removal | learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation | 2026-05-04 (FAQ upd. 2026-08-17) |
+| Signing options comparison, AZ pricing/regions, Store re-signing | learn.microsoft.com/windows/apps/package-and-deploy/code-signing-options | 2026-10-29 / upd. 2026-11-10 |
+| Feature status: EV instant-reputation removed 2024 | learn.microsoft.com/windows/apps/package-and-deploy/distribution-feature-status | 2026-08-24 |
+| Win32 Store distribution: MSIX vs MSI/EXE listing | learn.microsoft.com/windows/apps/distribute-through-store/how-to-distribute-your-win32-app-through-microsoft-store | 2026-07-11 |
+| MSI/EXE Store submission requirements | learn.microsoft.com/windows/apps/publish/publish-your-app/msi/app-package-requirements | 2026-08-24 |
+| Store readiness checklist (privacy policy, age rating) | learn.microsoft.com/windows/apps/publish/store-readiness-checklist | 2026-11-10 |
+| Free developer accounts, ID verification | learn.microsoft.com/windows/apps/publish/partner-center/open-a-developer-account | 2026-10-29 |
+| Free individual registration announcement | learn.microsoft.com/windows/apps/publish/whats-new-individual-developer | 2026-04-18 |
+| Store fee waiver blog | blogs.windows.com/windowsdeveloper/2025/09/10/free-developer-registration-for-individual-developers-on-microsoft-store/ | 2025-09-10 |
+| Smart App Control behavior / no bypass | support.microsoft.com Smart App Control FAQ | upd. 2026-11-30 |
+| ISG / reputation for enterprise App Control | learn.microsoft.com/windows/security/application-security/application-control/app-control-for-business/design/use-appcontrol-with-intelligent-security-graph | 2026-08-21 |
+| MSIX containerization, trust levels, virtualization scope | learn.microsoft.com/windows/msix/msix-containerization-overview | current |
+| Packaged desktop apps behind the scenes | learn.microsoft.com/windows/msix/desktop/desktop-to-uwp-behind-the-scenes | 2026-09-30 |
+| PyInstaller → MSIX precedent | 82phil.github.io/python/2025/04/24/msix_pyinstaller.html | 2025-04-24 |
+| PyInstaller → Inno → MSIX → Store precedent | prunelab.net/blog/python-to-msix-packaging | 2026-04-27 |
+| makeappx / AppxManifest CI pattern | github.com/MrSpideyNihal/make-my-package (Python/windows/python-to-msix.md) | current |
+| Notarization requirements, Developer ID, hardened runtime | developer.apple.com/documentation/security/notarizing-mac-os-software-before-distribution | current |
+| Developer ID overview (Account Holder creates certs) | developer.apple.com/developer-id | current |
+| Notarytool credentials/CI automation explainer | coremacs.com/en/news/notarization-with-notarytool | 2026-11-11 |
+| notarytool field guide + stapling limits | obelisk.club/blog/mac-developer-id-notarization | 2026-11-01 |
