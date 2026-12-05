@@ -61,32 +61,43 @@ attempted here).
       - `AppxManifest.xml` template: Identity `Name=DICOMViewerV3`,
         `Publisher=CN=Prototype` **placeholder** (real Publisher string comes
         from Partner Center and must be used verbatim at submission time),
+        `ProcessorArchitecture="x64"` (the Windows artifact is x64 only) and
         4-part `Version` injected from `src/version.py` (`0.5.0` → `0.5.0.0`);
         `Properties` (DisplayName "DICOM Viewer V3", PublisherDisplayName,
-        Logo); `Dependencies` TargetDeviceFamily `MinVersion=10.0.17763.0`;
-        `Applications` `EntryPoint="windows.fullTrustApplication"` +
+        Logo); `Dependencies` TargetDeviceFamily
+        `MinVersion=10.0.19041.0` (the OS floor that introduced the uap10
+        attributes) **and `MaxVersionTested` (required, both fields)**;
+        `Applications` uses the **uap10 form only** —
         `uap10:RuntimeBehavior="packagedClassicApp"` +
-        `uap10:TrustLevel="mediumIL"`; `rescap:Capability Name="runFullTrust"`.
+        `uap10:TrustLevel="mediumIL"`, **no `EntryPoint`**
+        (`EntryPoint="windows.fullTrustApplication"` is the equivalent
+        declaration; Microsoft documents specifying both as redundant and an
+        error if they contradict); `rescap:Capability Name="runFullTrust"`.
       - `assets/` Store logos (44/50/150 PNG) generated with Pillow from the
         existing `resources/icons/dvv6ldvv6ldvv6ld_edit-removebg-preview.ico`.
-      - Minimal manifest skeleton (script fills `Identity.Version`):
+      - Minimal manifest skeleton (script fills `Identity.Version`; the
+        `Application Id` is the `AppUserModelId` tail used by the Phase 1
+        launch check):
 
         ```xml
         <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
                  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
                  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+                 xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
                  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities">
-          <Identity Name="DICOMViewerV3" Publisher="CN=Prototype" Version="0.5.0.0" />
+          <Identity Name="DICOMViewerV3" Publisher="CN=Prototype" ProcessorArchitecture="x64" Version="0.5.0.0" />
           <Properties>
             <DisplayName>DICOM Viewer V3</DisplayName>
             <PublisherDisplayName>Prototype</PublisherDisplayName>
             <Logo>assets\StoreLogo.png</Logo>
           </Properties>
           <Dependencies>
-            <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+            <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
           </Dependencies>
           <Applications>
-            <Application Id="DICOMViewerV3" Executable="DICOMViewerV3.exe" EntryPoint="windows.fullTrustApplication">
+            <Application Id="DICOMViewerV3" Executable="DICOMViewerV3.exe"
+                         uap10:RuntimeBehavior="packagedClassicApp"
+                         uap10:TrustLevel="mediumIL">
               <uap:VisualElements DisplayName="DICOM Viewer V3" Square150x150Logo="assets\Square150x150Logo.png" Square44x44Logo="assets\Square44x44Logo.png" Description="Advanced DICOM viewer (research/education; not for diagnostic use)" />
               <Extensions>
                 <uap3:Extension Category="windows.fileTypeAssociation">
@@ -107,16 +118,23 @@ attempted here).
         </Package>
         ```
 
-        (`uap10:RuntimeBehavior` / `uap10:TrustLevel` live in a separate
-        compat namespace — the renderer adds them; exact spelling to be
-        confirmed against the Desktop Bridge schema during implementation.)
+        (The self-signed CI certificate's **subject must equal
+        `Publisher`** — `CN=Prototype` — or `Add-AppxPackage` refuses it.
+        Store re-signs later with Microsoft's certificate, so the placeholder
+        `Publisher` is intentionally prototype-only. The identity used in the
+        manifest, the script, and the test lives in one shared constant.)
 - [ ] Add `scripts/build_msix_manifest.py` (stdlib + Pillow only): renders the
       manifest into `dist/DICOMViewerV3/`, copies assets, prints the final
       version — no new dependencies (Pillow is already a runtime dep).
 - [ ] Add a Qt-free unit test `tests/test_msix_manifest.py` following the
-      `tests/test_pyinstaller_exclude_audit.py` parsing pattern: 4-part
-      version, full-trust flags, runFullTrust capability, placeholder
-      substitution, manifest lands inside `dist/` only when invoked.
+      `tests/test_pyinstaller_exclude_audit.py` parsing pattern. Assert:
+      4-part version injected from `src/version.py`; **exactly one** of
+      `{EntryPoint}` or `{uap10:RuntimeBehavior + uap10:TrustLevel}` (not both
+      — the review caught the contradiction this guards against);
+      `runFullTrust` capability; `MaxVersionTested` present and `≥ MinVersion`;
+      `MinVersion ≥ 10.0.19041.0`; `ProcessorArchitecture="x64"`; and
+      `Publisher` equals the signing-cert subject constant shared with the
+      manifest renderer.
 
 ## Phase 1 — CI packaging + automated boot smoke
 
@@ -126,55 +144,64 @@ attempted here).
       pushes must not change behavior), downloads the `DICOMViewerV3-Windows`
       artifact.
 - [ ] Steps:
-      1. `python scripts/build_msix_manifest.py --dist dist/DICOMViewerV3 --version "$(python -c 'from src.version import __version__; print(__version__)')"`
-      2. Locate the packaging tools — **they are not guaranteed on PATH**:
-         probe for `makeappx.exe`/`signtool.exe` under
-         `C:\Program Files (x86)\Windows Kits\10\bin\*\x64\`
-         (`Get-ChildItem -Recurse`), falling back to `vswhere` + SDK paths, and
-         fail the job with a clear message if absent. (The Windows SDK *is*
-         installed on the runner image — "Windows Software Development Kit
-         10.1.26100.9457", image 20261129 — but the tools are not on PATH.)
-      3. `makeappx pack /d dist/DICOMViewerV3 /p build/msix/DICOMViewerV3.msix /nv`.
-         Per Microsoft docs (makeappx options, retrieved 2026-12-04), `/nv`
-         **skips semantic validation** — `/v` is the verbose flag. The skipped
-         validation is limited (manifest-referenced files present, no duplicate
-         keys, no forbidden protocols), and makeappx output is "not guaranteed
-         to be installable" — which is why WACK (below) and the install boot
-         smoke both stay in the plan.
+      1. **Stage, don't mutate**: render into a copy
+         (`python scripts/build_msix_manifest.py --dist dist/DICOMViewerV3
+         --out-dir build/msix/stage --version "$(python -c 'from src.version
+         import __version__; print(__version__)')"`) so `dist/` stays
+         byte-identical to the release zip and the Phase 2
+         `InstallLocation` before/after diff remains meaningful.
+      2. Locate the packaging tools — **not on PATH on the runner**:
+         `Get-Command makeappx, signtool` will fail; resolve via
+         `Get-ChildItem -Recurse "C:\Program Files (x86)\Windows Kits\10\bin" -Include makeappx.exe, signtool.exe`
+         (or the versioned path `...\bin\10.0.26100.0\x64\`) and export the
+         resolved paths as step outputs; fail with a clear message if absent.
+         (Verified 2026-12-04: the Windows SDK is on the runner image —
+         `Windows Software Development Kit 10.1.26100.9457`; the tools are
+         simply not on PATH.)
+      3. **Validate once, then pack**: run `makeappx pack /d build/msix/stage
+         /p build/msix/staged-check.msix` **without** `/nv` first — full
+         semantic validation is exactly what catches manifest defects like the
+         `EntryPoint`/`uap10` contradiction (verified in review). Then produce
+         the unsigned test leg with `/nv`
+         (`/nv` = "skips semantic validation" per Microsoft docs; `/v` =
+         verbose). makeappx output is "not guaranteed to be installable", so
+         the WACK/install checks below still matter.
       4. `makeappx unpack /p build/msix/DICOMViewerV3.msix /d build/msix/unpacked /o`
          round-trip integrity check.
       5. **Sign, then install** (explicit order — `Add-AppxPackage` refuses an
          *unsigned* package, and makeappx does not sign): ephemeral self-signed
-         cert (`New-SelfSignedCertificate -Type CodeSigning`) trusted into
+         cert (`New-SelfSignedCertificate -Type CodeSigning`) whose **subject
+         equals the manifest `Publisher`** (`CN=Prototype`), trusted into
          `Cert:\LocalMachine\TrustedPeople` → `signtool sign /fd sha256 /td
          sha256 /tr <timestamp> ...` on the .msix (timestamp optional if the
          sandbox blocks outbound access to the TSA; fall back to untimestamped)
          → `Add-AppxPackage` (cleanup the cert in a `finally`).
-      6. Boot smoke (automated signal, not a full GUI test):
-         `Get-AppxPackage -Name DICOMViewerV3` exists → launch the exe from the
-         pkg `InstallLocation` via `Start-Process` → **primary signal: process
-         alive after 30 s** (pass), because `MainWindowTitle` polling can
-         false-negative on splash/first-paint delay; **also** poll
-         `Get-Process MainWindowTitle` for `"DICOM Viewer V3"` (15 s cap) as a
-         secondary confirmation → assert `%APPDATA%\DICOMViewerV3` was created
-         (config write outside the install dir) → capture the process exit code
-         and any stderr in the log, then close. Any crash or hang = prototype
-         failure signal to capture verbatim.
+      6. Boot smoke — **exercise package identity** (launching
+         `InstallLocation\DICOMViewerV3.exe` directly would bypass the brokered
+         identity and defeat the purpose of the prototype):
+         `$pkg = Get-AppxPackage -Name "DICOMViewerV3*"` (the installed name
+         carries a publisher hash, e.g. `DICOMViewerV3_<hash>`; log
+         `$pkg.PackageFullName`) → launch via the AppUserModelId
+         `Start-Process "shell:AppsFolder\$($pkg.PackageFamilyName)!DICOMViewerV3"`
+         → **identity proof: `%APPDATA%\DICOMViewerV3` config file exists**
+         (proves the package-activated process wrote outside the install dir)
+         → **secondary: `MainWindowTitle` matches within 15 s** (slow first
+         paint / splash / offscreen render can false-negative — treat a missing
+         title by 15 s as *warn*, not fail) → overall cap **60 s** → capture
+         the process exit code and stderr verbatim, then close. A crash or
+         an immediate exit is the failure signal.
       7. `actions/upload-artifact` → `DICOMViewerV3-msix-prototype` (the .msix
          + build log summary).
-- [ ] Windows App Certification Kit (WACK): **not confirmed on the runner
-      image** — attempt `appcert.exe`
-      (`%ProgramFiles(x86%)\Windows Kits\10\App Certification Kit\appcert.exe`);
-      if absent, WACK runs locally in Phase 2 and CI records which path applied.
-      (Verified while planning: the Windows SDK **is** on the image —
-      "Windows Software Development Kit 10.1.26100.9457", "Installed Windows
-      SDKs 10.0.26100.0", runner-images Windows2025-Readme image 20261129,
-      retrieved 2026-12-04 — so `makeappx.exe` and `signtool.exe` resolve under
-      `C:\Program Files (x86)\Windows Kits\10\bin\<sdk>\x64\`. The VS workload
-      `ComponentGroup.MSIX.Packaging` and Inno Setup 6.7.1 are also present,
-      which covers the Inno→MSIX-Packaging-Tool fallback chain without extra
-      installs. WACK itself is not enumerated in the readme — treat as
-      unverified until the job probes for it.)
+- [ ] Windows App Certification Kit (WACK): **do not attempt on the runner.**
+      WACK requires an active interactive user session and cannot run in
+      Session 0 (which is where hosted-runner jobs execute) — so `appcert.exe`
+      would fail regardless of whether the binary is present
+      (default path `C:\Program Files (x86)\Windows Kits\10\App Certification
+      Kit\appcert.exe`; presence on the runner image is unverified). **WACK runs
+      in Phase 2 on the local VM**; CI keeps the `makeappx` validation leg and
+      the install boot smoke as its signals. (Verified 2026-12-04: Windows SDK
+      10.1.26100.9457 on the image supplies makeappx/signtool; VS MSIX Packaging
+      workload and Inno Setup 6.7.1 are also present for the fallback chain.)
 - [ ] No changes to the tag-release path (zip/dmg/AppImage) or to
       `prepare_release`.
 
@@ -213,7 +240,11 @@ attempted here).
 ## Phase 3 — Verdict, docs, decision
 
 - [ ] Replace the "UNVERIFIED: PyInstaller→MSIX" note in the research doc §3
-      with the measured result (pass/fail per check).
+      with the measured result (pass/fail per check). Record alongside it:
+      the x64-only limitation, the 19041 OS floor, and that WACK was a
+      **local** check because it cannot run on hosted runners (Session 0) —
+      so a future implementer does not mistake the CI legs for a certification
+      gate.
 - [ ] Update `info/PREPARE_FOR_DISTRIBUTED_RELEASE.md` §3 checklist (packaging
       item + submission-readiness items) and `info/BUILDING_EXECUTABLES.md` with
       the MSIX build steps if the prototype passes.
@@ -228,17 +259,18 @@ attempted here).
 | PyInstaller bootloader / Qt plugin paths break under package identity | Medium — the core unknown | Phase 1 CI boot smoke catches it immediately; fallback = MSIX Packaging Tool from an Inno installer (documented precedent) |
 | ffmpeg subprocess spawn fails inside the package | Low-medium | Phase 2 cine-export smoke; fallback = copy ffmpeg to `%TEMP%` at runtime |
 | VTK/OpenGL fails in the Parallels VM (known environment quirk, cf. AGENTS.md) | Medium | Retry narrow test escalated (per AGENTS.md); also test on native Windows if available |
-| WACK missing on `windows-latest` (makeappx/signtool confirmed present via the Windows SDK on the image, 2026-12-04) | Low | Phase 1 probes for `appcert.exe`; fallback = WACK locally in Phase 2 |
+| WACK cannot run on the runner (needs an interactive session; hosted jobs run in Session 0) | Certain | WACK is a Phase 2 local check by design; CI uses makeappx validation + install boot smoke |
 | SAC blocks the sideloaded prototype | Expected | Document; not a prototype failure — Store distribution is the trusted path |
-| 4-part version collisions on future Store updates | Certain if unmanaged | Script derives `X.Y.Z.0` from `src/version.py`; revision must rise per Store submission |
-| UPX-packed binaries trip WACK/AV heuristics | Low | Prototype ships as-is; `USE_UPX=False` fallback documented |
+| 4-part version collisions on future Store updates | Certain if unmanaged | Script derives `X.Y.Z.0` from `src/version.py`; the version must rise for each Store submission (exact Store revision rule to be confirmed against Partner Center package-versioning docs at submission time) |
+| UPX-packed DLLs trip WACK/AV heuristics (`DICOMViewerV3.spec` has `USE_UPX = not IS_DARWIN` → **ON for Windows builds**) | Medium — not hypothetical | Explicit measured check in Phase 1: also build a **non-UPX variant** for the MSIX prototype and record whether WACK/AV/launch behaviour differs |
 | Workflow dispatch job accidentally breaking release builds | Low | Gated input defaults false; release path untouched by design |
 
 ## Success criteria
 
 1. `DICOMViewerV3.msix` builds deterministically in CI from the existing
    Windows artifact.
-2. The MSIX installs on Windows 10 1809+ and the app **launches inside the
+2. The MSIX installs on Windows 10 2004+ (19041 — the uap10 attribute floor;
+   our own `MaxVersionTested` is 26100) and the app **launches inside the
    package** (CI boot smoke + local launch).
 3. Core flows verified in the package: load/assign, MPR, **3D/VTK**,
    **cine export with bundled ffmpeg**, exports, restart-persistence, and
@@ -320,13 +352,49 @@ work: **Kilo** (`kilo/nvidia/nemotron-3.5-super-vl:free`) and
 2026-12-04): `/nv` = "Skips semantic validation"; `/v` = verbose. The plan's
 original comment was right and was sharpened with the exact doc wording.
 
+**Cline verdict: APPROVE-WITH-CHANGES** (`particle-1:free`, plan mode). Applied:
+
+- **Manifest-breaking defect fixed:** `EntryPoint="windows.fullTrustApplication"`
+  and the `uap10` `RuntimeBehavior`/`TrustLevel` attributes were both specified —
+  Microsoft documents this as redundant and an error if they contradict. The
+  manifest now uses the **uap10 form only** (no `EntryPoint`).
+- **OS floor corrected:** `MinVersion` raised 10.0.17763 → **10.0.19041.0**
+  (the Windows 10 2004 build that introduced the uap10 attributes);
+  `MaxVersionTested` is stated as required, not optional; all "1809+" claims
+  updated.
+- `ProcessorArchitecture="x64"` added to `Identity`; x64-only (no ARM64 Store
+  reach from this artifact) is stated.
+- Signing cert **subject must equal `Publisher`** (`CN=Prototype`) documented;
+  Store re-signing means the placeholder is intentional and prototype-only.
+- **Package identity is actually exercised:** install query uses the
+  publisher-hashed package name (`Get-AppxPackage -Name "DICOMViewerV3*"`), and
+  the launch goes through the **AppUserModelId**
+  (`shell:AppsFolder\<PackageFamilyName>!<AppId>`) rather than running
+  `InstallLocation\*.exe` directly, which would bypass brokered identity.
+- Boot smoke rewritten: `%APPDATA%\DICOMViewerV3` config-file existence is the
+  identity proof; missing window title by 15 s is *warn* not fail; cap 60 s.
+- Tool discovery hardened (not on PATH); `makeappx` validation without `/nv`
+  added as a one-time schema check on the corrected manifest.
+- WACK removed from CI as a gate: it **requires an interactive session and
+  cannot run in Session 0**, so it is a Phase 2 local check (recorded in the
+  plan and the risk table).
+- UPX treated as a live risk (`USE_UPX = not IS_DARWIN` → on for Windows):
+  a non-UPX variant is now an explicit measured check, not a footnote.
+- Unit test assertions hardened (no both-forms, MaxVersionTested ≥ MinVersion,
+  MinVersion ≥ 19041, Publisher == cert subject).
+- Staged render (`--out-dir build/msix/stage`) keeps `dist/` byte-identical to
+  the release zip so the Phase 2 before/after diff stays meaningful.
+
 **Verified while planning (independent of the reviews):** runner image
 `Windows2025-Readme` (image 20261129) — Windows SDK 10.1.26100.9457 installed
 (makeappx/signtool available under the SDK bin dir), VS MSIX Packaging
-workload and Inno Setup 6.7.1 present; WACK not enumerated (unverified, probed
-at implementation). Write-locations claim verified against
-`config_manager.py` / `safe_storage.py` (all user state under `%APPDATA%` /
-`%LOCALAPPDATA%`, nothing in the install dir).
+workload and Inno Setup 6.7.1 present. Write-locations claim verified against
+`config_manager.py` (`%APPDATA%`) / `safe_storage.py` (`%LOCALAPPDATA%`) /
+`main.py` (stream logging only): no install-dir writes. `windows/` collision
+checked — none.
+
+Both reviews verified the same two facts the reviewers were pointed at
+independently: write-locations (code-level) and `/nv` semantics (docs-level).
 
 ## Files likely touched
 
