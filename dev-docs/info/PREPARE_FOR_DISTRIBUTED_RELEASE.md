@@ -9,7 +9,7 @@ not yet covered by [`RELEASING.md`](../RELEASING.md) or
 
 1. **Renaming the repo/app** (or spinning off a hard fork).
 2. **Shipping via the Mac App Store.**
-3. **Shipping via the Microsoft Store** (the only warning-free Windows channel).
+3. **Shipping via the Microsoft Store** (the warning-free Windows channel).
 
 Channel facts and the code-signing comparison were verified against current
 vendor documentation on 2026-12-04 — see
@@ -98,12 +98,14 @@ Verified against Apple docs; details in
 
 ## 3. Microsoft Store — the warning-free Windows channel
 
-**Why this track exists:** on Windows 11, an unsigned executable is *blocked*
-by Smart App Control with no "Run anyway" option, and a signed non-Store binary
-still shows a SmartScreen warning until reputation accrues over time. **Store
-MSIX packages are re-signed by Microsoft after certification and never trigger
-SmartScreen download warnings** — it is the only warning-free Windows
-distribution (2026-12-04 MS docs).
+**Why this track exists:** on Windows 11, Smart App Control *blocks* unsigned
+executables it cannot predict to be safe (no "Run anyway" option), and a signed
+non-Store binary still shows a SmartScreen warning until reputation accrues.
+**Store MSIX packages are re-signed by Microsoft after certification and never
+trigger SmartScreen download warnings**; a Store-listed MSI/EXE installer is
+also warning-free at install time but requires our own CA certificate, a silent
+install, and self-hosting. The Store is therefore the warning-free Windows
+channel (2026-12-04 MS docs) — MSIX is the lower-effort of its two forms.
 
 - **Account:** free Individual developer account via
   `storedeveloper.microsoft.com` (new onboarding since 2025-09: no $19 fee,

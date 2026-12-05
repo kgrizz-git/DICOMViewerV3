@@ -175,12 +175,24 @@ xcrun notarytool log SUBMISSION_ID \
 
 **Note:** Notarization typically takes 5-30 minutes. The `--wait` flag will poll until completion.
 
-**Credential options:** Apple rejected `altool` uploads on 2023-11-01, so
-`notarytool` is the only path. Prefer storing credentials once as a named
-**keychain profile** (`xcrun notarytool store-credentials "notary-ci" --apple-id
-... --team-id ...`) instead of passing the app-specific password on every call;
-an **App Store Connect API key** (`.p8` + key id + issuer) also works and is
-usually the better CI choice.
+**Credential options (macOS path):** Apple rejected `altool` uploads on
+2023-11-01, so `notarytool` is the supported CLI path. Prefer storing
+credentials once as a named **keychain profile** (`xcrun notarytool
+store-credentials "notary-ci" --apple-id ... --team-id ...`) instead of passing
+the app-specific password on every call; an **App Store Connect API key**
+(`.p8` + key id + issuer) also works and is usually the better CI choice.
+
+**No-macOS path (CI systems without a Mac):** Apple documents the **Notary
+API**, a REST interface to the same service — "in addition to interacting with
+the notary service through Xcode or the notarytool command-line utility, you
+can bypass notarytool and interact directly with the service through its REST
+API… helpful for instances where you need to avoid a macOS dependency"
+([Submitting software for notarization over the web](https://developer.apple.com/documentation/notaryapi/submitting-software-for-notarization-over-the-web)).
+It authenticates with a JWT signed by an App Store Connect API key, submits to
+`appstoreconnect.apple.com/notary/v2/submissions`, and polls status via the same
+API. If our CI ever needs to notarize without a macOS runner, this is the
+documented route; signing (`codesign`) still requires macOS, so the API only
+removes the notarization half of the macOS dependency.
 
 ## Step 7: Staple the Notarization Ticket
 

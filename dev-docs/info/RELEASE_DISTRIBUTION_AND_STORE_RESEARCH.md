@@ -16,19 +16,25 @@ marked **UNVERIFIED**.
 
 ## 1. Headline answers
 
-**macOS — Developer ID + notarization fully removes Gatekeeper warnings.** For
-direct download outside the App Store, signing with a Developer ID Application
-certificate, enabling the Hardened Runtime, notarizing with `xcrun notarytool`,
-and stapling produces a **no-dialog first launch** ("accepted" from
-`spctl --assess`). This is a solved, documented path and is now actionable: the
-maintainer **enrolled in the Apple Developer Program on 2026-12-04**; remaining
-task is creating the Developer ID Application certificate (Account Holder only).
+**macOS — Developer ID + notarization clears Gatekeeper for direct downloads.**
+For distribution outside the App Store, signing with a Developer ID Application
+certificate, enabling the Hardened Runtime, notarizing, and stapling the ticket
+yields an app that Gatekeeper **accepts** (`spctl --assess` returns
+"accepted"); in practice this is what removes the "cannot be opened because the
+developer cannot be verified" block dialog on first launch. The exact
+no-prompt UX is widely observed but not quoted verbatim by Apple's docs — treat
+the precise wording as practical/lore, and the Gatekeeper-accepted part as
+documented. This path is now actionable: the maintainer **enrolled in the Apple
+Developer Program on 2026-12-04**; remaining task is creating the Developer ID
+Application certificate (Account Holder only).
 
-**Windows — only the Microsoft Store gives a truly warning-free first run.**
-Every non-Store path (signed or unsigned) shows "Windows protected your PC"
-(SmartScreen) on first download until *reputation* accrues over time, and
-Windows 11 **Smart App Control blocks unsigned executables outright** with no
-"Run anyway" option. Microsoft Store apps are **re-signed by Microsoft after
+**Windows — the Microsoft Store is the warning-free channel.** Every non-Store
+path (signed or unsigned) shows "Windows protected your PC" (SmartScreen) on
+first download until *reputation* accrues over time, and Windows 11 **Smart App
+Control blocks unsigned executables it cannot predict to be safe** — with no
+"Run anyway" option (apps Microsoft predicts safe, or apps signed by a
+Trusted-Root-Program CA, still run; machines still in SAC *evaluation* mode
+block nothing). Microsoft Store apps are **re-signed by Microsoft after
 certification** and "never subject to SmartScreen download warnings"
 ([SmartScreen reputation for Windows app developers](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation),
 updated 2026-05-04). Store distribution does **not** confer reputation to
@@ -68,10 +74,12 @@ signing (or the user turning SAC off). Store-installed apps pass
 updated 2026-11-30).
 
 **Consequence for our current artifact:** our unsigned one-folder zip is
-dismissible on SmartScreen-only systems but is an **installation failure** on
-Windows 11 machines with Smart App Control enforcing. This is the strongest
-argument for either (a) Store/MSIX publication or (b) a trusted-CA signature on
-every PE in `dist/`.
+dismissible on SmartScreen-only systems, but on Windows 11 machines where Smart
+App Control is enforcing **and cannot predict the app safe**, it is a hard
+install failure. (Machines still in SAC evaluation mode, or the predicted-safe
+cases, are unaffected.) This is the strongest argument for either (a) Store
+publication (MSIX, or a listed MSI/EXE installer) or (b) a trusted-CA signature
+on every PE in `dist/`.
 
 ---
 

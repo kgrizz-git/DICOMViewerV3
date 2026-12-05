@@ -183,15 +183,29 @@ attempted here).
          carries a publisher hash, e.g. `DICOMViewerV3_<hash>`; log
          `$pkg.PackageFullName`) → launch via the AppUserModelId
          `Start-Process "shell:AppsFolder\$($pkg.PackageFamilyName)!DICOMViewerV3"`
-         → **identity proof: `%APPDATA%\DICOMViewerV3` config file exists**
-         (proves the package-activated process wrote outside the install dir)
-         → **secondary: `MainWindowTitle` matches within 15 s** (slow first
+         → **identity proof: query the launched process's package full name**
+         (P/Invoke `GetPackageFullName` via `Add-Type` on the process handle,
+         or `Get-Process | Where-Object` against the pkg install path) and
+         assert it equals `$pkg.PackageFullName` — this proves the app ran
+         *under package identity*, which the prototype exists to measure
+         → **startup signal that this launch produced**: the process is alive
+         **and** its package full name matches (a bare process check cannot
+         distinguish identity) → **functional check**: `%APPDATA%\DICOMViewerV3`
+         config file exists (proves writes land outside the install dir) →
+         **secondary**: `MainWindowTitle` matches within 15 s (slow first
          paint / splash / offscreen render can false-negative — treat a missing
-         title by 15 s as *warn*, not fail) → overall cap **60 s** → capture
-         the process exit code and stderr verbatim, then close. A crash or
-         an immediate exit is the failure signal.
+         title by 15 s as *warn*, not fail) → overall cap **60 s** → **record
+         only the process exit code and a fixed, redacted failure category**
+         (e.g. `identity-mismatch`, `no-startup`, `early-exit`,
+         `config-missing`) — **do not capture or emit raw stderr** in the CI log
+         or the uploaded summary (PHI-guardrail: app output is unvetted), then
+         close the process. A crash or an immediate exit is the failure signal.
       7. `actions/upload-artifact` → `DICOMViewerV3-msix-prototype` (the .msix
-         + build log summary).
+         + build log summary + the **exported public certificate**
+         (`build/msix/prototype.cer`), so the VM can import the signer into
+         `Trusted People` without the private key ever leaving the runner.
+         (Fallback documented in Phase 2: extract the signer from the package
+         itself with `Get-AuthenticodeSignature` → `$sig.SignerCertificate`.)
 - [ ] Windows App Certification Kit (WACK): **do not attempt on the runner.**
       WACK requires an active interactive user session and cannot run in
       Session 0 (which is where hosted-runner jobs execute) — so `appcert.exe`
@@ -207,8 +221,12 @@ attempted here).
 
 ## Phase 2 — Local verification (maintainer, Windows VM)
 
-- [ ] Download the artifact; trust the self-signed cert; install via
-      `Add-AppxPackage`; launch from the Start menu.
+- [ ] Download the artifact; import the **public** certificate
+      (`prototype.cer` from the artifact, or the signer extracted via
+      `Get-AuthenticodeSignature pkg.msix`) into
+      `Cert:\LocalMachine\TrustedPeople`; install via `Add-AppxPackage`;
+      launch from the Start menu (the same AppUserModelId target as CI, so both
+      paths exercise package identity identically).
 - [ ] Smoke with reviewed, de-identified fixtures only
       (`test-DICOM-data/` protected root; nothing new staged).
       Per `dev-docs/orchestration/AGENT_SMOKE.md` prelude, plus the MSIX-specific
@@ -267,8 +285,11 @@ attempted here).
 
 ## Success criteria
 
-1. `DICOMViewerV3.msix` builds deterministically in CI from the existing
-   Windows artifact.
+1. The **unsigned** `.msix` payload builds deterministically in CI from the
+   existing Windows artifact (same `dist/` bytes → same package bytes). Signing
+   is a **separate CI step and its own check** — signatures are deliberately
+   not byte-deterministic (timestamps, fresh ephemeral certs), so determinism
+   applies to the packed payload only.
 2. The MSIX installs on Windows 10 2004+ (19041 — the uap10 attribute floor;
    our own `MaxVersionTested` is 26100) and the app **launches inside the
    package** (CI boot smoke + local launch).

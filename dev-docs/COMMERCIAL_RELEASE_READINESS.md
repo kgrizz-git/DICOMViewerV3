@@ -32,7 +32,7 @@
 | 9 | Sales & delivery channel (payment + key delivery) | 0 | [Tiers §4d/§8](plans/supporting/PRODUCT_TIERS_AND_LICENSING_ENFORCEMENT_PLAN.md#4d-optional-later-online-activation--3rd-party-licensing) | ❌ Not started |
 | 10 | Code signing (Win Authenticode + macOS notarization) | 0² | [Code signing guide](info/CODE_SIGNING_AND_NOTARIZATION.md) | 🟡 Apple Developer Program enrolled 2026-12-04 (Developer ID certificate pending); Windows signer pending — Store/MSIX is the zero-warning route, see [distribution research](info/RELEASE_DISTRIBUTION_AND_STORE_RESEARCH.md) |
 | 11 | Finalize product name + string consistency | 1 | [§ Naming](#naming) | ❌ Not started — `Adel` (+ subtitle "advanced DICOM viewer") is the current candidate; screened 2026-12-04 (category-clear; EU healthcare + US class-9/42 cautions; compound domain recommended); formal trademark clearance outstanding |
-| 12 | Versioned release pipeline → signed installers | 1 | [Versioned release plan](plans/supporting/VERSIONED_RELEASE_PLAN.md) | 🟡 Release job builds/publishes all 3 platforms on tag push; signing steps pending; Microsoft Store MSIX identified as the warning-free Windows channel (2026-12-04) |
+| 12 | Versioned release pipeline → signed installers | 1 | [Versioned release plan](plans/supporting/VERSIONED_RELEASE_PLAN.md) | 🟡 Release job builds/publishes all 3 platforms on tag push; signing steps pending; Microsoft Store identified as the warning-free Windows channel (MSIX, or a listed MSI/EXE installer — 2026-12-04) |
 | 13 | `THIRD_PARTY_LICENSES.md` generated & bundled | 1 | [Compliance §3a/§5](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#3a-generate-sbom) | 🟡 Generator exists |
 | 14 | Privacy policy | 1 | [Compliance §4c](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#4c-privacy-policy) | ❌ Not started |
 | 15 | About dialog: version/tier/licenses/intended-use | 1 | [Tiers §3b](plans/supporting/PRODUCT_TIERS_AND_LICENSING_ENFORCEMENT_PLAN.md#3b-ui-affordances-no-dead-ends) | ❌ Not started |
@@ -91,11 +91,13 @@ trust in a paid product.
 ### Distribution trust
 - [ ] **Code signing** — Windows Authenticode certificate + macOS Developer ID notarization.
       Unsigned paid software gets SmartScreen/Gatekeeper blocks; Windows 11 Smart App Control *blocks*
-      unsigned binaries outright (no "Run anyway"). macOS: Developer ID cert pending (program enrolled
-      2026-12-04); Developer ID + notarization + stapling fully removes Gatekeeper warnings for direct
-      downloads. Windows: Microsoft Store MSIX (free Individual account) is the only warning-free
-      channel; direct-download signing via Azure Artifact Signing (~$9.99/mo, individuals US/CA only)
-      or an OV cert builds reputation over time instead. → [Code signing & notarization guide](info/CODE_SIGNING_AND_NOTARIZATION.md),
+      unsigned binaries it cannot predict to be safe (no "Run anyway" option). macOS: Developer ID cert pending (program enrolled
+      2026-12-04); Developer ID + notarization + stapling gives a Gatekeeper-accepted direct download.
+      Windows: the **Microsoft Store** is the warning-free channel, via either **MSIX** (Microsoft
+      re-signs, free hosting/CDN, no cert needed) or a **listed MSI/EXE installer** (publisher must
+      Authenticode-sign with a Trusted-Root-Program CA cert, installer must install silently, you host
+      the file). Outside the Store, direct-download signing via Azure Artifact Signing (~$9.99/mo,
+      individuals US/CA only) or an OV cert builds reputation over time instead. → [Code signing & notarization guide](info/CODE_SIGNING_AND_NOTARIZATION.md),
       [distribution research](info/RELEASE_DISTRIBUTION_AND_STORE_RESEARCH.md) (2026-12-04).
 
 ### Correctness blockers (user-flagged, must fix before release)
