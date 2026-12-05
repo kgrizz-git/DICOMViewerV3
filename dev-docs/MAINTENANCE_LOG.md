@@ -1,8 +1,13 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-02
+**Last updated:** 2026-12-05
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-05
+
+- **filelock 4.3.3.** A batch of advisories against `filelock` 4.2.4 (CVE-2026-144333 through CVE-2026-144405, fixed in 4.3.0) failed `pip-audit` and `osv-scanner` on every branch. `filelock` is a dev-only transitive dependency via `cachecontrol`. `requirements-dev.in` now sets the floor `filelock>=4.3.0`. Recompiling changed only `filelock` in `requirements-dev.txt`, which resolved to 4.3.3.
+- **`pull_request_target` Actions policy.** GitHub began blocking `pull_request_target` by default in public repositories on 2026-12-02, so `dependabot-recompile-locks.yml` hit `startup_failure`. Repository Actions policy 24326 now allows that event for that workflow file only. Its allowed actors are `dependabot[bot]` and the maintainer account. The maintainer is allowed so that runs on the maintainer's PRs start and skip instead of failing at startup. Runs triggered by the lock-bot App's push are still blocked. The job would skip those runs anyway.
 
 ## 2026-12-02
 
