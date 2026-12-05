@@ -100,7 +100,8 @@ Verified against Apple docs; details in
 
 **Why this track exists:** on Windows 11, Smart App Control *blocks* unsigned
 executables it cannot predict to be safe (no "Run anyway" option), and a signed
-non-Store binary still shows a SmartScreen warning until reputation accrues.
+non-Store binary **from a new publisher/certificate** still shows a SmartScreen
+warning until reputation accrues.
 **Store MSIX packages are re-signed by Microsoft after certification and never
 trigger SmartScreen download warnings**; a Store-listed MSI/EXE installer is
 also warning-free at install time but requires our own CA certificate, a silent

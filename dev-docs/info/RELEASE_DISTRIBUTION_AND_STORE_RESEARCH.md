@@ -28,13 +28,15 @@ documented. This path is now actionable: the maintainer **enrolled in the Apple
 Developer Program on 2026-12-04**; remaining task is creating the Developer ID
 Application certificate (Account Holder only).
 
-**Windows — the Microsoft Store is the warning-free channel.** Every non-Store
-path (signed or unsigned) shows "Windows protected your PC" (SmartScreen) on
-first download until *reputation* accrues over time, and Windows 11 **Smart App
+**Windows — the Microsoft Store is the warning-free channel.** For a **new
+publisher**, every non-Store path (signed or unsigned) shows "Windows protected
+your PC" (SmartScreen) on first download until *reputation* accrues over time;
+a publisher whose signing certificate already has established reputation can
+have signed releases that show no warning at all. Windows 11 **Smart App
 Control blocks unsigned executables it cannot predict to be safe** — with no
 "Run anyway" option (apps Microsoft predicts safe, or apps signed by a
-Trusted-Root-Program CA, still run; machines still in SAC *evaluation* mode
-block nothing). Microsoft Store apps are **re-signed by Microsoft after
+Trusted-Root-Program CA, still run; machines still in SAC *evaluation* mode are
+not enforced against). Microsoft Store apps are **re-signed by Microsoft after
 certification** and "never subject to SmartScreen download warnings"
 ([SmartScreen reputation for Windows app developers](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation),
 updated 2026-05-04). Store distribution does **not** confer reputation to
@@ -58,11 +60,11 @@ page dated 2026-10-29, updated 2026-11-10).
 | **Microsoft Store, MSIX** | **$0** account (Individual, new onboarding at storedeveloper.microsoft.com; ID selfie verification). 15% fee only if using Microsoft's commerce platform for paid apps | **No SmartScreen warning**; UAC possible on install | Passes (Microsoft-signed) | Microsoft **re-signs the package**; free hosting/CDN; auto-updates. Recommended path |
 | **Microsoft Store, MSI/EXE listing** | $0 account; still need a CA cert | No SmartScreen prompts during Store install (UAC possible) | Passes | Store does **not** re-sign MSI/EXE — installer + all PE files must be Authenticode-signed by a Trusted Root Program CA; silent install required; you host the file ([App package requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements), 2026-08-24) |
 | **OV certificate** | ~$150–300/yr (DigiCert, Sectigo, GlobalSign); key on HSM/USB token (CA/B Forum rule since June 2023) | Warning until reputation accrues; verified publisher name shown | Passes via Trusted Root signature | Worldwide availability; the fallback if outside Azure Artifact Signing regions |
-| **EV certificate** | ~$400+/yr | Same warning as OV | Same as OV | **No longer justified for SmartScreen** — EV's instant-reputation behavior was removed in 2024 |
+| **EV certificate** | ~$400+/yr | Same warning as OV | Same as OV | **No longer justified for SmartScreen** — EV's instant-reputation behavior was removed (behavior change logged in 2024 on MS's feature-status page; the SmartScreen reputation page no longer names the year) |
 | **Azure Artifact Signing** (formerly Trusted Signing) | ~$9.99/mo Basic (5k signatures) / $99.99/mo Premium (100k); no pro-rata | Warning until reputation accrues | Passes | Individuals: **USA and Canada only**; orgs: USA/Canada/EU/UK. OIDC + `azure/artifact-signing-action`, no PFX secret. Paid Azure subscription required |
 | **SignPath Foundation** (free OSS) | Free | Warning until reputation accrues | Passes | OSI-approved license, public repo, manual approval per release. Reputation accrues to *SignPath's* publisher identity, not ours |
 | **Self-signed** | Free | Same as unsigned | Blocked | Dev/testing only |
-| **Unsigned zip (current state)** | Free | "Windows protected your PC" → More info → Run anyway | **Blocked on Win 11 clean installs** (no bypass) | Enterprise policy can block entirely |
+| **Unsigned zip (current state)** | Free | "Windows protected your PC" → More info → Run anyway | **Blocked when SAC is enforcing and cannot predict it safe** (no bypass) | Enterprise policy can block entirely |
 
 **Smart App Control (2026):** on a clean Windows 11 install SAC typically runs
 in evaluation mode, then enforcement. In enforcement it blocks any executable
@@ -182,11 +184,14 @@ Technically possible but a real project, not a checkbox
 - macOS: Developer ID sign + notarize + staple the `.dmg` — the only
   certificate purchase we still need is the **$99/yr Apple Developer Program
   membership, already paid (2026-12-04)**.
-- Windows: either publish via **Microsoft Store MSIX (free Individual account,
-  $0 signing cost, no SmartScreen warning ever)**, or continue the unsigned
-  GitHub Releases zip **with explicit user instructions** and accept SAC blocks
-  on hardened Windows 11 machines. Signing direct downloads (Azure Artifact
-  Signing ~$120/yr) is the middle option; it makes SAC blocks impossible and
+- Windows: either publish via **Microsoft Store** (free Individual account;
+  MSIX needs no certificate since Microsoft re-signs; a listed MSI/EXE
+  installer is also warning-free at install time but needs our own CA cert),
+  or continue the unsigned GitHub Releases zip **with explicit user
+  instructions** and accept SAC blocks on hardened Windows 11 machines. Signing direct downloads (Azure Artifact
+  Signing ~$120/yr) is the middle option; it lets Smart App Control allow
+  binaries it cannot predict safe, and it shortens the SmartScreen warning
+  window as reputation accrues.
   SmartScreen warnings shorter-lived as reputation accumulates.
 
 **If/when paid:** Store as the primary channel (own commerce platform keeps 100%

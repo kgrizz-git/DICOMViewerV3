@@ -13,10 +13,12 @@ app** that installs and runs — the one remaining technical UNKNOWN in
 [`info/RELEASE_DISTRIBUTION_AND_STORE_RESEARCH.md`](../../info/RELEASE_DISTRIBUTION_AND_STORE_RESEARCH.md)
 §3 ("no Microsoft page blesses PyInstaller one-folder output specifically").
 
-This matters because the Microsoft Store (MSIX) is the **only Windows channel
-with no SmartScreen warning**, and Windows 11 **Smart App Control blocks
-unsigned executables outright** — our current unsigned zip is an install
-failure on those machines.
+This matters because the Microsoft Store is the **warning-free Windows
+channel** (MSIX is re-signed by Microsoft; a Store-listed MSI/EXE installer is
+also warning-free at install time but needs our own CA certificate), and
+Windows 11 **Smart App Control in enforcement mode blocks unsigned executables
+it cannot predict to be safe** — our current unsigned zip hard-fails on that
+subset of machines.
 
 ## Context (verified 2026-12-04; sources in the research note)
 
@@ -183,9 +185,15 @@ attempted here).
          carries a publisher hash, e.g. `DICOMViewerV3_<hash>`; log
          `$pkg.PackageFullName`) → launch via the AppUserModelId
          `Start-Process "shell:AppsFolder\$($pkg.PackageFamilyName)!DICOMViewerV3"`
-         → **identity proof: query the launched process's package full name**
-         (P/Invoke `GetPackageFullName` via `Add-Type` on the process handle,
-         or `Get-Process | Where-Object` against the pkg install path) and
+         → **locate the launched PID**: the `DICOMViewerV3` process whose
+         `StartTime` is after activation and whose path is under
+         `$pkg.InstallLocation` (path/start-time match only *locates* the
+         candidate — on its own it would be satisfied by a direct exe launch,
+         so it is **not** the identity proof) → **identity proof: query that
+         PID's package full name** via P/Invoke `GetPackageFullName`
+         (`Add-Type` DllImport, `OpenProcess` with
+         `PROCESS_QUERY_LIMITED_INFORMATION`, the standard two-call buffer
+         pattern, `APPMODEL_ERROR_NO_PACKAGE` meaning not-packaged) and
          assert it equals `$pkg.PackageFullName` — this proves the app ran
          *under package identity*, which the prototype exists to measure
          → **startup signal that this launch produced**: the process is alive
@@ -196,10 +204,15 @@ attempted here).
          paint / splash / offscreen render can false-negative — treat a missing
          title by 15 s as *warn*, not fail) → overall cap **60 s** → **record
          only the process exit code and a fixed, redacted failure category**
-         (e.g. `identity-mismatch`, `no-startup`, `early-exit`,
-         `config-missing`) — **do not capture or emit raw stderr** in the CI log
+         (`launch-failed` — activation/install failure; `identity-mismatch`;
+         `no-startup`; `early-exit`; `config-missing`;
+         `timeout-still-running` — 60 s cap hit with the process alive, exit
+         code unavailable) — **do not capture or emit raw stderr** in the CI log
          or the uploaded summary (PHI-guardrail: app output is unvetted), then
-         close the process. A crash or an immediate exit is the failure signal.
+         close the process. A crash or an immediate exit is the failure signal;
+         note that `early-exit` alone cannot distinguish a crash from a SAC
+         block on the runner — that distinction belongs to the Phase 2 local
+         VM write-up.
       7. `actions/upload-artifact` → `DICOMViewerV3-msix-prototype` (the .msix
          + build log summary + the **exported public certificate**
          (`build/msix/prototype.cer`), so the VM can import the signer into
@@ -289,7 +302,12 @@ attempted here).
    existing Windows artifact (same `dist/` bytes → same package bytes). Signing
    is a **separate CI step and its own check** — signatures are deliberately
    not byte-deterministic (timestamps, fresh ephemeral certs), so determinism
-   applies to the packed payload only.
+   applies to the packed payload only. Operationally: hash the `/nv` test-leg
+   package across two runs of the job and compare; `makeappx pack` byte
+   determinism is **UNVERIFIED** (no Microsoft doc guarantees it, and staged
+   file mtimes could leak into the OPC zip), so a mismatch is a
+   normalization finding (pin mtimes in the staging copy, or relax the
+   criterion) rather than an automatic failure.
 2. The MSIX installs on Windows 10 2004+ (19041 — the uap10 attribute floor;
    our own `MaxVersionTested` is 26100) and the app **launches inside the
    package** (CI boot smoke + local launch).
@@ -405,6 +423,22 @@ original comment was right and was sharpened with the exact doc wording.
   MinVersion ≥ 19041, Publisher == cert subject).
 - Staged render (`--out-dir build/msix/stage`) keeps `dist/` byte-identical to
   the release zip so the Phase 2 before/after diff stays meaningful.
+
+**Third pass — CodeRabbit + two-reviewer follow-up (2026-12-05):** CodeRabbit
+flagged overclaims in this PR; fixes landed in `b74028e`, then two read-only
+reviewers (Kilo `nemotron-3.5-super-vl:free` — APPROVE; OpenCode
+`tinsel-alpha-free` — CHANGES-NEEDED) verified the fixes against live vendor
+docs. The second reviewer's propagation findings were applied: the goal above,
+the research-note headline/table, the SmartScreen new-vs-established
+distinction, and the SAC "evaluation mode" wording now match the qualified
+statements everywhere else; the trademark clearance text names
+`tmsearch.uspto.gov` (an earlier fix had used `trademarks.uspto.gov`, which
+does not resolve); and the identity proof was restructured — the process
+path/start-time match only *locates* the PID, and `GetPackageFullName` on
+that PID (two-call buffer, `APPMODEL_ERROR_NO_PACKAGE` handling) is the
+identity proof. Determinism is scoped to the unsigned `/nv` test-leg payload
+with a two-run hash comparison and an explicit `makeappx` byte-determinism
+UNVERIFIED note.
 
 **Verified while planning (independent of the reviews):** runner image
 `Windows2025-Readme` (image 20261129) — Windows SDK 10.1.26100.9457 installed

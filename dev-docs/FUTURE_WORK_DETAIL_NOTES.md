@@ -368,7 +368,7 @@ Option 3 — include a small `register_assoc.exe` or call `winreg` from a bundle
 
 **Notifying the shell** after writing: run `ie4uinit.exe -show` (works on Windows 10/11) or call `SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, NULL, NULL)` via `ctypes` — otherwise Explorer may not pick up the change until reboot.
 
-**SmartScreen** will warn users the first time they run an unsigned `.exe`. Code-signing the executable (via a certificate from DigiCert, Sectigo, etc.) eliminates this. Without signing, users click "More info → Run anyway."
+**SmartScreen** will warn users the first time they run an unsigned `.exe`. Code-signing the executable (via a certificate from DigiCert, Sectigo, etc.) alone does **not** eliminate it for a new publisher — the warning persists until certificate/file reputation accrues; publishing through the Microsoft Store avoids it (see [`info/RELEASE_DISTRIBUTION_AND_STORE_RESEARCH.md`](info/RELEASE_DISTRIBUTION_AND_STORE_RESEARCH.md)). Without signing, users click "More info → Run anyway."
 
 **Unregistering**: delete the same keys. If using Inno Setup/NSIS, this happens automatically on uninstall.
 
@@ -640,16 +640,18 @@ research + a Kilo subagent sweep). Screening only, not legal advice.**
 | Developer packages | **Clear** | PyPI/npm/GitHub hits (adelie, openalea/adel, @adel13) are unrelated token uses, not competing brands |
 | Trademarks — US | **Caution** | ADEL class 9 (Asius Technologies, reg. #4388346, renewed 2024); **ADEL classes 9+42, AI document software (Flux Innovations, serial 99922738, pending, filed 2026-07-05 — the closest class-42 hit)**; ADELIC classes 9/41/42 healthcare software (Adelic LLC, serial 50210083, pending 2026-11-10); near-name ADELA registered UK/Canada classes 10/42 (Adela Bio, cancer diagnostics); India device marks "Adel" (Zicom, security hardware, classes 9/16/35/45) |
 | Trademarks — EUIPO/WIPO | **UNVERIFIED** | TMview and the WIPO Global Brand Database are interactive JS apps; no live record could be confirmed. Absence of data is **not** clearance; the USPTO side above is aggregator data, not a register search |
-| Domains | **adel.* taken; compound unconfirmed** | adel.com (premium; historic sales $7,301 / $10,100), adel.app, adel.io, adel.dev, getadel.com resolve for existing sites. **adelviewer.com, adeldicom.com, adeldicom.io returned NXDOMAIN on 2026-12-04** — a DNS result only, *not* proof of availability (a registered domain can have no A record); verify at a registrar/registry before use |
+| Domains | **adel.* taken; compound unconfirmed** | adel.com (premium; historic sales $7,301 / $10,100), adel.app, adel.io, adel.dev, getadel.com resolve for existing sites. **adelviewer.com, adeldicom.com, adeldicom.io returned NXDOMAIN on 2026-12-04** — a DNS result only, *not* proof of availability (a registered-but-undelegated domain also returns NXDOMAIN; only a registrar/registry lookup proves registration/availability status) |
 | Linguistic / SEO | Caution | Germanic "noble", Arabic "justice/righteousness"; a common personal name across Scandinavian/Arabic regions — exact-match search returns heavy unrelated noise |
 
 **Verdict: go with conditions.** No category conflict exists, but "Adel" is an
 established *healthcare-software* name in France/EU (one certified device) and
 there are live/pending US class-9/42 filings. Conditions before any public use:
-1. Ship on a **compound domain** (adelviewer.com / adeldicom.com).
+1. Ship on a **verified-available compound domain** (candidates
+   `adelviewer.com` / `adeldicom.com` — DNS returned NXDOMAIN on 2026-12-04,
+   availability unconfirmed; see table).
 2. Run a real trademark clearance — the **USPTO Trademark Search** system
-   (trademarks.uspto.gov; the older TESS interface is retired) **and** EUIPO
-   TMview, classes 9, 10, and 42 — before announcement or any paid release.
+   (`tmsearch.uspto.gov`; TESS was retired 2023-11-30) **and** EUIPO TMview,
+   classes 9, 10, and 42 — before announcement or any paid release.
 3. If selling in the EU, weigh the existing Adel Santé / ELSAN / Adel-Dx brands
    — a paid EU launch raises the bar considerably.
 

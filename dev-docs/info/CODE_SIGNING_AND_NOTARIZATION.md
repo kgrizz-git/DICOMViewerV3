@@ -183,16 +183,20 @@ the app-specific password on every call; an **App Store Connect API key**
 (`.p8` + key id + issuer) also works and is usually the better CI choice.
 
 **No-macOS path (CI systems without a Mac):** Apple documents the **Notary
-API**, a REST interface to the same service — "in addition to interacting with
-the notary service through Xcode or the notarytool command-line utility, you
-can bypass notarytool and interact directly with the service through its REST
-API… helpful for instances where you need to avoid a macOS dependency"
-([Submitting software for notarization over the web](https://developer.apple.com/documentation/notaryapi/submitting-software-for-notarization-over-the-web)).
-It authenticates with a JWT signed by an App Store Connect API key, submits to
-`appstoreconnect.apple.com/notary/v2/submissions`, and polls status via the same
-API. If our CI ever needs to notarize without a macOS runner, this is the
-documented route; signing (`codesign`) still requires macOS, so the API only
-removes the notarization half of the macOS dependency.
+API**, a REST interface to the same service. Per the [Notary API
+overview](https://developer.apple.com/documentation/notaryapi/): "in addition to
+interacting with the notary service through Xcode or the notarytool
+command-line utility, you can bypass notarytool and interact directly with the
+service through its REST API", and it is "helpful for instances where you need
+to avoid a macOS dependency when uploading your app to the notary service" (the
+[Submitting software over the web](https://developer.apple.com/documentation/notaryapi/submitting-software-for-notarization-over-the-web)
+page opens: "Eliminate a dependency on macOS in your notarization workflow").
+It authenticates with a JWT signed by an App Store Connect API key, starts a
+submission at `appstoreconnect.apple.com/notary/v2/submissions`, uploads to a
+returned S3 endpoint, and polls status/logs via the same API. If our CI ever
+needs to notarize without a macOS runner, this is the documented route; signing
+(Apple's `codesign`) still requires macOS, so the API only removes the
+notarization half of the macOS dependency.
 
 ## Step 7: Staple the Notarization Ticket
 
