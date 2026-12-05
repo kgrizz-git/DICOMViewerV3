@@ -3,7 +3,7 @@
 **Status:** Ready for review (not started)
 **Priority:** P1
 **TO_DO ref:** Release / Product — "Prepare for distributed release" §3 (Microsoft Store)
-**Last updated:** 2026-12-04
+**Last updated:** 2026-12-05
 
 ## Goal
 
@@ -26,11 +26,14 @@ subset of machines.
   `uap10:RuntimeBehavior="packagedClassicApp"`) are **not sandboxed**; they run
   as a normal native process with package identity and some virtualization.
 - The MSIX install directory is **read-only**; writes to user-profile locations
-  **pass through for full-trust** apps.
+  work for full-trust apps, but AppData writes can be redirected
+  (copy-on-write) to per-package private storage — where config, the study
+  index, and diagnostics actually land is what the prototype must measure.
 - Our config already writes to `%APPDATA%\DICOMViewerV3`
   (`src/utils/config_manager.py`), and private storage to `%LOCALAPPDATA%` /
   `~/.local/state` equivalents (`src/utils/privacy/safe_storage.py`) — so the
-  read-only constraint should already be satisfied.
+  read-only constraint is satisfied, but the real-path-vs-redirect question
+  stays open until measured.
 - Bundled `ffmpeg.exe` (cine export) subprocess spawn and VTK/OpenGL are
   expected to work under full trust, but this is exactly what the prototype
   must *measure*.
@@ -48,8 +51,10 @@ and smoke-testing the app inside the package; a workflow_dispatch-only CI job
 **Out (explicitly):** Partner Center account/submission; the rename (identity
 strings are placeholders); signing adoption (self-signed ephemeral cert for the
 prototype only); replacing the zip as the release artifact; onefile-vs-folder
-decision; Inno/NSIS installer work; file-association polish (declare, then
-defer deep-testing); macOS/Store work; **ARM64 builds** (`windows-latest` is
+decision; Inno/NSIS installer work; file associations (**deferred** — the app
+does not yet handle files passed via startup/activation arguments; declare and
+test them only once that handling exists); macOS/Store work; **ARM64 builds**
+(`windows-latest` is
 x64 only; an ARM64 MSIX would be a separate matrix job — noted for later, not
 attempted here).
 
@@ -84,7 +89,6 @@ attempted here).
         ```xml
         <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
                  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
-                 xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
                  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
                  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities">
           <Identity Name="DICOMViewerV3" Publisher="CN=Prototype" ProcessorArchitecture="x64" Version="0.5.0.0" />
@@ -101,17 +105,6 @@ attempted here).
                          uap10:RuntimeBehavior="packagedClassicApp"
                          uap10:TrustLevel="mediumIL">
               <uap:VisualElements DisplayName="DICOM Viewer V3" Square150x150Logo="assets\Square150x150Logo.png" Square44x44Logo="assets\Square44x44Logo.png" Description="Advanced DICOM viewer (research/education; not for diagnostic use)" />
-              <Extensions>
-                <uap3:Extension Category="windows.fileTypeAssociation">
-                  <uap3:FileTypeAssociation Name="dicom">
-                    <uap:SupportedFileTypes>
-                      <uap:FileType>.dcm</uap:FileType>
-                      <uap:FileType>.dicom</uap:FileType>
-                      <uap:FileType>.ima</uap:FileType>
-                    </uap:SupportedFileTypes>
-                  </uap3:FileTypeAssociation>
-                </uap3:Extension>
-              </Extensions>
             </Application>
           </Applications>
           <Capabilities>
@@ -125,6 +118,12 @@ attempted here).
         Store re-signs later with Microsoft's certificate, so the placeholder
         `Publisher` is intentionally prototype-only. The identity used in the
         manifest, the script, and the test lives in one shared constant.)
+
+        (No `windows.fileTypeAssociation` extension is declared: the app does
+        not handle files passed via startup/activation arguments, so a file
+        association would advertise behavior that does not exist. File
+        associations are **deferred** until activation handling exists and is
+        tested.)
 - [ ] Add `scripts/build_msix_manifest.py` (stdlib + Pillow only): renders the
       manifest into `dist/DICOMViewerV3/`, copies assets, prints the final
       version — no new dependencies (Pillow is already a runtime dep).
@@ -141,10 +140,13 @@ attempted here).
 ## Phase 1 — CI packaging + automated boot smoke
 
 - [ ] New job `msix_prototype` in `.github/workflows/build.yml`:
-      `needs: build`, `runs-on: windows-latest`, gated by a new
-      `workflow_dispatch` input `build_msix_prototype` (default **false** — tag
-      pushes must not change behavior), downloads the `DICOMViewerV3-Windows`
-      artifact.
+      `needs: build`, `runs-on: windows-latest`, gated to run only when
+      `build_msix_prototype` is true **and** `publish_to_release` is not true
+      (`build_msix_prototype` is a new `workflow_dispatch` input, default
+      **false** — tag pushes must not change behavior; and the upload step
+      skips the `DICOMViewerV3-Windows` artifact when `publish_to_release` is
+      true, so with it enabled the prototype job would have nothing to
+      download). Downloads the `DICOMViewerV3-Windows` artifact.
 - [ ] Steps:
       1. **Stage, don't mutate**: render into a copy
          (`python scripts/build_msix_manifest.py --dist dist/DICOMViewerV3
@@ -199,7 +201,9 @@ attempted here).
          → **startup signal that this launch produced**: the process is alive
          **and** its package full name matches (a bare process check cannot
          distinguish identity) → **functional check**: `%APPDATA%\DICOMViewerV3`
-         config file exists (proves writes land outside the install dir) →
+         config file exists (proves writes land outside the install dir);
+         check whether it landed at the real path or a package-private
+         redirect, and record which →
          **secondary**: `MainWindowTitle` matches within 15 s (slow first
          paint / splash / offscreen render can false-negative — treat a missing
          title by 15 s as *warn*, not fail) → overall cap **60 s** → **record
@@ -251,17 +255,22 @@ attempted here).
       - [ ] **Cine export to MP4** (bundled `ffmpeg.exe` subprocess spawn from
             inside the package — key unknown).
       - [ ] Export PNG + DICOM SC; ROI measurement; histogram.
-      - [ ] Config persists across restart in `%APPDATA%\DICOMViewerV3`.
-      - [ ] Study index / private storage lands under `%LOCALAPPDATA%`
-            (`get_private_app_dir`), not the install dir; confirm the
-            `mpr-cache` subdir lands there too.
-      - [ ] Custom LUTs (`custom_luts.json`) persist under `%APPDATA%`.
+      - [ ] Config persists across restart; record whether the config file
+            lands at the real `%APPDATA%\DICOMViewerV3` path or a
+            package-private redirect.
+      - [ ] Study index / private storage (`get_private_app_dir`) lands outside
+            the install dir; record whether the path is the real `%LOCALAPPDATA%`
+            location or a package-private redirect; confirm the `mpr-cache`
+            subdir lands in the same place.
+      - [ ] Custom LUTs (`custom_luts.json`) persist; record whether the file
+            lands under the real `%APPDATA%` path or a package-private redirect.
       - [ ] No writes into the package dir (spot-check: `Get-ChildItem` on
-            `InstallLocation` before/after; Process Monitor optional). Note
-            `DEBUG_AGENT_LOG` writes to the **working directory** — off by
-            default (CI gate), but under MSIX the working directory may resolve
-            to the read-only install location, so a debug-log write would fail
-            silently; keep the flag off in package test runs.
+            `InstallLocation` before/after; Process Monitor optional). Opt-in
+            diagnostics (`src/utils/debug_log.py`, enabled from a persisted
+            user setting) write to `get_private_app_dir("diagnostics")/debug.jsonl`
+            (private per-user storage) — if enabled during the test, record
+            whether the file lands at the real path or a package-private
+            redirect.
       - [ ] Uninstall leaves no user data behind and re-install works.
 - [ ] Run WACK locally if the CI attempt was unavailable; capture the report.
 - [ ] Record expected-but-out-of-scope behavior: a self-signed sideloaded
@@ -302,12 +311,15 @@ attempted here).
    existing Windows artifact (same `dist/` bytes → same package bytes). Signing
    is a **separate CI step and its own check** — signatures are deliberately
    not byte-deterministic (timestamps, fresh ephemeral certs), so determinism
-   applies to the packed payload only. Operationally: hash the `/nv` test-leg
-   package across two runs of the job and compare; `makeappx pack` byte
+   applies to the packed payload only. Operationally: run the job twice and
+   first compare the hashes of the downloaded `DICOMViewerV3-Windows` artifact
+   (the input `dist/`); compare the `/nv` test-leg package hashes only when
+   the inputs match, so a rebuilt artifact with different bytes is not
+   mistaken for `makeappx` nondeterminism. `makeappx pack` byte
    determinism is **UNVERIFIED** (no Microsoft doc guarantees it, and staged
-   file mtimes could leak into the OPC zip), so a mismatch is a
-   normalization finding (pin mtimes in the staging copy, or relax the
-   criterion) rather than an automatic failure.
+   file mtimes could leak into the OPC zip), so a mismatch (with matching
+   inputs) is a normalization finding (pin mtimes in the staging copy, or
+   relax the criterion) rather than an automatic failure.
 2. The MSIX installs on Windows 10 2004+ (19041 — the uap10 attribute floor;
    our own `MaxVersionTested` is 26100) and the app **launches inside the
    package** (CI boot smoke + local launch).
@@ -358,9 +370,10 @@ verified-vs-UNVERIFIED table with URLs and retrieval dates.
 1. Publisher identity: `CN=Prototype` placeholder until a Partner Center
    account exists — confirm acceptable for the prototype (yes: Store
    re-signs and Partner Center supplies the real Publisher at submission).
-2. File associations (`.dcm`/`.ima`/`.dicom`): declare the manifest extension
-   now but deep-test later, or defer entirely? Recommendation: declare now,
-   test in Phase 2 only if trivial.
+2. File associations (`.dcm`/`.ima`/`.dicom`): **deferred**. The manifest
+   declares no association because the app does not handle files passed via
+   startup/activation arguments. Revisit once that handling exists and is
+   tested.
 3. Should the CI self-signing cert be ephemeral (this plan) or a repo secret?
    Ephemeral keeps secrets out of the prototype; revisit if the job becomes
    permanent.
@@ -384,7 +397,9 @@ work: **Kilo** (`kilo/nvidia/nemotron-3.5-super-vl:free`) and
 - Phase 2 write-location spot-check extended with `mpr-cache` and
   `custom_luts.json`, plus the `DEBUG_AGENT_LOG` working-directory note.
 - ARM64 marked explicitly out of scope.
-- Manifest skeleton with a `.dcm/.dicom/.ima` file association added (Phase 0).
+- Manifest skeleton with a `.dcm/.dicom/.ima` file association added (Phase 0)
+  — removed in the fourth pass; file associations are deferred (see Scope and
+  Open question 2).
 
 **Rejected (with correction):** the review claimed `makeappx /nv` means
 "no verbose". Verified against Microsoft's makeappx options docs (retrieved
@@ -450,6 +465,21 @@ checked — none.
 
 Both reviews verified the same two facts the reviewers were pointed at
 independently: write-locations (code-level) and `/nv` semantics (docs-level).
+
+**Fourth pass — CodeRabbit (2026-12-05):** doc-consistency fixes applied here
+and in the research note: AppData writes by packaged full-trust apps may be
+redirected (copy-on-write) to package-private storage, so the context bullets,
+the Phase 1 functional check, and the Phase 2 checklist now require recording
+real path vs redirect for config, study index, and custom LUTs; the
+`DEBUG_AGENT_LOG` note was replaced with the actual opt-in diagnostics path
+(`src/utils/debug_log.py` → `get_private_app_dir("diagnostics")/debug.jsonl`);
+the manifest skeleton's `windows.fileTypeAssociation` extension and the unused
+`uap3` namespace were removed (the app does not handle startup/activation file
+arguments) and file associations are marked deferred; the determinism criterion
+now compares the input `DICOMViewerV3-Windows` artifact hashes across the two
+runs before the package hashes; and the `msix_prototype` job is additionally
+gated on `publish_to_release` not being true (the upload step skips that
+artifact otherwise).
 
 ## Files likely touched
 

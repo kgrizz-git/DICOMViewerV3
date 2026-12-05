@@ -1,6 +1,6 @@
 # Release distribution & trust research — Windows and macOS stores, code signing
 
-**Last updated:** 2026-12-04
+**Last updated:** 2026-12-05
 **Status:** Research note — feeds [RELEASING.md](../RELEASING.md),
 [PREPARE_FOR_DISTRIBUTED_RELEASE.md](PREPARE_FOR_DISTRIBUTED_RELEASE.md),
 [BUILDING_EXECUTABLES.md](BUILDING_EXECUTABLES.md) Step 4, and
@@ -36,10 +36,15 @@ have signed releases that show no warning at all. Windows 11 **Smart App
 Control blocks unsigned executables it cannot predict to be safe** — with no
 "Run anyway" option (apps Microsoft predicts safe, or apps signed by a
 Trusted-Root-Program CA, still run; machines still in SAC *evaluation* mode are
-not enforced against). Microsoft Store apps are **re-signed by Microsoft after
-certification** and "never subject to SmartScreen download warnings"
+not enforced against). Microsoft Store **MSIX packages are re-signed by
+Microsoft after certification** and "never subject to SmartScreen download
+warnings"
 ([SmartScreen reputation for Windows app developers](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation),
-updated 2026-05-04). Store distribution does **not** confer reputation to
+updated 2026-05-04). The re-signing applies to MSIX packages only: a
+Store-listed MSI/EXE installer is **not** re-signed by the Store and still
+needs the publisher's own certificate from a CA in the Trusted Root Program
+(see the MSI/EXE row in the channel table below). Store distribution does
+**not** confer reputation to
 binaries distributed outside the Store (UNVERIFIED as a transfer mechanism;
 docs simply don't claim it — assume no).
 
@@ -63,7 +68,7 @@ page dated 2026-10-29, updated 2026-11-10).
 | **EV certificate** | ~$400+/yr | Same warning as OV | Same as OV | **No longer justified for SmartScreen** — EV's instant-reputation behavior was removed (behavior change logged in 2024 on MS's feature-status page; the SmartScreen reputation page no longer names the year) |
 | **Azure Artifact Signing** (formerly Trusted Signing) | ~$9.99/mo Basic (5k signatures) / $99.99/mo Premium (100k); no pro-rata | Warning until reputation accrues | Passes | Individuals: **USA and Canada only**; orgs: USA/Canada/EU/UK. OIDC + `azure/artifact-signing-action`, no PFX secret. Paid Azure subscription required |
 | **SignPath Foundation** (free OSS) | Free | Warning until reputation accrues | Passes | OSI-approved license, public repo, manual approval per release. Reputation accrues to *SignPath's* publisher identity, not ours |
-| **Self-signed** | Free | Same as unsigned | Blocked | Dev/testing only |
+| **Self-signed** | Free | Same as unsigned | **Blocked when SAC is enforcing and cannot predict it safe** (not enforced in evaluation mode) | Dev/testing only |
 | **Unsigned zip (current state)** | Free | "Windows protected your PC" → More info → Run anyway | **Blocked when SAC is enforcing and cannot predict it safe** (no bypass) | Enterprise policy can block entirely |
 
 **Smart App Control (2026):** on a clean Windows 11 install SAC typically runs
@@ -99,24 +104,27 @@ PyInstaller one-folder output specifically**.
 
 | Concern | MSIX behavior | Impact / required action for us |
 |---|---|---|
-| Write to install directory | Package dir is read-only | Our config goes to `%APPDATA%\DICOMViewerV3` (`src/utils/config_manager.py`) — **safe** |
-| Writes to user profile locations | Pass through for full-trust apps (redirected only for AppContainer) | Study index / private storage paths under `%LOCALAPPDATA%`/`~/.local/state`/`~/Library/Application Support` (`src/utils/privacy/safe_storage.py`) — **safe** |
+| Write to install directory | Package dir is read-only | Our config goes to `%APPDATA%\DICOMViewerV3` (`src/utils/config_manager.py`) — the write works, but it may land in package-private storage (see the next row) |
+| Writes to user profile locations | AppData writes by packaged full-trust apps can be redirected (copy-on-write) to a per-package private location; files outside the package stay readable and modifiable | Study index / private storage paths under `%LOCALAPPDATA%`/`~/.local/state`/`~/Library/Application Support` (`src/utils/privacy/safe_storage.py`) — writes work but may land in package-private storage. That would keep config and the study index separate per install type (MSIX vs direct download), so the two installs would not share state and uninstall removes the package-private copy. The final storage behavior is a decision for the prototype to measure |
 | Bundled `ffmpeg.exe` subprocess (cine export) | Subprocess spawn allowed under full trust | Include in package; no change needed |
 | `%TEMP%` usage | Works | No change |
 | VTK / OpenGL | Works under full trust | No special entitlement |
-| Debug logs written to working directory | Working dir may resolve to the read-only install location | `DEBUG_AGENT_LOG` (default off) could fail silently under MSIX — acceptable; keep default off |
-| File associations (DICOM) | Declarable in the manifest | Nice-to-have for Store listing |
+| Debug logs | Same AppData redirect question as the user-profile writes row | Diagnostics are opt-in (`src/utils/debug_log.py`, enabled from a persisted user setting) and write to `get_private_app_dir("diagnostics")/debug.jsonl` — private per-user storage (same root as the study index), not the install dir; measure where the file lands under MSIX |
+| File associations (DICOM) | Declarable in the manifest | Deferred: the app does not yet handle files passed via activation arguments |
 | Updates | Store auto-update, or `.appinstaller` sideloading | Store auto-update preferred |
 | Store submission extras | Privacy policy URL is **always required** for Win32/Desktop Bridge apps; full-trust use needs a written justification; age-rating (IARC) questionnaire; screenshots; name reservation | Needs a privacy policy (already a Tier 1 readiness item) |
 
 **Pipeline sketch (when the time comes):** `build.yml` Windows job already
 produces `dist/DICOMViewerV3/`; add (1) an `AppxManifest.xml` with our identity +
-`mediumIL` full trust + file associations, (2) `makeappx pack` for CI builds
-(`/nv` to skip manifest validation for unsigned test packages — Store re-signs on
-submission so our own signature is not required), (3) local verification with the
-**Windows App Certification Kit** + `MakeMsix`/`msix` tooling before Partner
-Center upload, (4) Partner Center submission (age rating, privacy policy URL,
-full-trust justification, screenshots).
+`mediumIL` full trust (file associations deferred until the app handles
+activation arguments), (2) `makeappx pack` for CI builds
+(`/nv` to skip manifest validation for the test package), (3) local
+verification: sign the test MSIX with a trusted self-signed certificate whose
+subject equals the manifest `Publisher`, install it, then run the
+**Windows App Certification Kit** before Partner Center upload, (4) Partner
+Center submission (age rating, privacy policy URL,
+full-trust justification, screenshots). Microsoft re-signs MSIX packages on
+Store submission, so our own signature is not needed on the submitted package.
 
 ---
 
@@ -192,7 +200,6 @@ Technically possible but a real project, not a checkbox
   Signing ~$120/yr) is the middle option; it lets Smart App Control allow
   binaries it cannot predict safe, and it shortens the SmartScreen warning
   window as reputation accrues.
-  SmartScreen warnings shorter-lived as reputation accumulates.
 
 **If/when paid:** Store as the primary channel (own commerce platform keeps 100%
 for non-game apps; Microsoft takes 15% only if using their commerce), Azure
