@@ -131,6 +131,7 @@ distribution (2026-12-04 MS docs).
 - [ ] Reserve the app name (needs the rename decision from §1 first).
 - [ ] Produce a full-trust MSIX from `dist/DICOMViewerV3/` (manifest + makeappx)
       and verify with the Windows App Certification Kit locally.
+      **Plan:** [MSIX packaging prototype](../plans/supporting/MSIX_PACKAGING_PROTOTYPE_PLAN.md)
 - [ ] Prepare Store listing metadata + privacy policy + age rating.
 - [ ] Submit, respond to certification feedback, keep the GitHub Releases zip/
       dmg as the parallel direct-download channel.
