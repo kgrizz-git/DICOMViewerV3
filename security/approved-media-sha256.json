@@ -117,6 +117,10 @@
     "tests/fixtures/dicom_nuclear/synthetic_nm_planar_uniformity.dcm": "653f25626163a06bf7b5c8f5e27bf1693da3e53e8c35255364c176f70d6b9766",
     "tests/fixtures/dicom_rdsr/synthetic_ct_dose_comprehensive_sr.dcm": "8c1de35c4a4cb16d24964b239a465e46bb96c40b0924eeda706b93604da1c14d",
     "tests/fixtures/dicom_rdsr/synthetic_ct_dose_xray_rdsr.dcm": "ce261f5d1cb9cc4fe6f3b923c2ccb18ec78a921d7ebc5e18c977f63eaf599146",
+    "windows/msix/icon-source.png": "a1d18c41bf511d396b2a34034495824b7135fbc2b585cf340cf7926c0b0d5482",
+    "windows/msix/assets/Square150x150Logo.png": "f1e9653ce6b464cb319c9b1d8f69e6ccc655ad4aef3c640c3f2308a68270db76",
+    "windows/msix/assets/Square44x44Logo.png": "f6699ac50345ee918eff94ffd476d07956ac9cc13acdd8e7bc5f620e0f32d197",
+    "windows/msix/assets/StoreLogo.png": "f45c96e26f19869a7d5a33149a2a6147460240e16cf032111bf4e08e1629b704",
     "tests/fixtures/dicom_rdsr/synthetic_enhanced_xray_rdsr.dcm": "e06e35f0909e008e33688d64a9e737344264db1a2c13269d4b974a9a1fc14e32"
   }
 }

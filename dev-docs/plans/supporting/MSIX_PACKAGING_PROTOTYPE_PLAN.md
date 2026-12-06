@@ -137,6 +137,17 @@ attempted here).
       `Publisher` equals the signing-cert subject constant shared with the
       manifest renderer.
 
+### Phase 0 progress (2026-12-06)
+
+- `dist/` layout confirmed from `DICOMViewerV3.spec` (PyInstaller 6.22.3, default
+  `contents_directory`): `dist/DICOMViewerV3/DICOMViewerV3.exe` at the root, with
+  DLLs/pyd, Qt plugins, resources, and the LGPL `ffmpeg/ffmpeg.exe` under
+  `dist/DICOMViewerV3/_internal/`. The release zip packs `dist/DICOMViewerV3`.
+- Added `windows/msix/AppxManifest.xml` (template), `windows/msix/assets/`
+  (44/50/150 logos generated from the interim DV3 icon `windows/msix/icon-source.png`, used until the final product name is chosen), `scripts/build_msix_manifest.py`, and
+  `tests/test_msix_manifest.py`. The script stages into `--out-dir` so `dist/`
+  stays byte-identical to the release zip.
+
 ## Phase 1 — CI packaging + automated boot smoke
 
 - [ ] New job `msix_prototype` in `.github/workflows/build.yml`:
