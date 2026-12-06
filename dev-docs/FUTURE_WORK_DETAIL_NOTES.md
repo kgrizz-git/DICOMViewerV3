@@ -368,7 +368,7 @@ Option 3 — include a small `register_assoc.exe` or call `winreg` from a bundle
 
 **Notifying the shell** after writing: run `ie4uinit.exe -show` (works on Windows 10/11) or call `SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, NULL, NULL)` via `ctypes` — otherwise Explorer may not pick up the change until reboot.
 
-**SmartScreen** will warn users the first time they run an unsigned `.exe`. Code-signing the executable (via a certificate from DigiCert, Sectigo, etc.) eliminates this. Without signing, users click "More info → Run anyway."
+**SmartScreen** will warn users the first time they run an unsigned `.exe`. Code-signing the executable (via a certificate from DigiCert, Sectigo, etc.) alone does **not** eliminate it for a new publisher — the warning persists until certificate/file reputation accrues; publishing through the Microsoft Store avoids it (see [`info/RELEASE_DISTRIBUTION_AND_STORE_RESEARCH.md`](info/RELEASE_DISTRIBUTION_AND_STORE_RESEARCH.md)). Without signing, users click "More info → Run anyway."
 
 **Unregistering**: delete the same keys. If using Inno Setup/NSIS, this happens automatically on uninstall.
 
@@ -622,6 +622,38 @@ The app-level `sys.argv` / `QFileOpenEvent` handling is the same regardless of p
 ### Active Shortlist (as of 2026-05-17)
 
 Current working name: **MPDV** (Medical Physics DICOM Viewer) — placeholder until decided.
+
+**Update 2026-12-04:** a new leading candidate was proposed by the maintainer —
+**Adel** (a homage name), to be presented as **"Adel — advanced DICOM viewer"**
+(subtitle alternatives considered: "dicom viewer+", "dicom tools"). Rename
+execution checklist:
+[`info/PREPARE_FOR_DISTRIBUTED_RELEASE.md` §1](info/PREPARE_FOR_DISTRIBUTED_RELEASE.md).
+
+**Adel — name screening (2026-12-04/05; two independent checks: agent web
+research + a Kilo subagent sweep). Screening only, not legal advice.**
+
+| Surface | Verdict | Findings |
+|---|---|---|
+| Medical imaging / DICOM / PACS / radiology | **Clear** | Neither check found any DICOM viewer, PACS, or radiology product named Adel/Adele. Dominant space references are RadiAnt (radiantviewer.com) and commercial viewers (Candelis ImageView, PaxeraViewer, InteleViewer, OsiriX/Horos, Weasis, EDL XploreView). One item to eyeball: a surgical/CBCT "Vision Pro DICOM" offering associated with *Adel Al-Sakkal LLC* — appears to be a personal-name brand rather than a product called "Adel"; verify if we go this route |
+| Healthcare IT / health apps | **Caution** | Active "Adel" brands in EU healthcare: **Adel Santé / myAdel Patient** (DataMedCare, telesuivi, certified DMN, France, since 2012); **ADEL patient app** (ELSAN, French hospital group, 100k+ Google Play downloads); **ADEL-Dx** (Adelpharm, Alzheimer's blood diagnostics); Adel Care App (iOS Medical); WADA's ADEL anti-doping app |
+| AI / software brands | **Caution** | weareadel.ai (enterprise AI, OpenAI/Anthropic partner); tryadel.sa (Saudi legal AI); Hatz AI "Adel" agent; ADEL CRM (iOS) |
+| Developer packages | **Clear** | PyPI/npm/GitHub hits (adelie, openalea/adel, @adel13) are unrelated token uses, not competing brands |
+| Trademarks — US | **Caution** | ADEL class 9 (Asius Technologies, reg. #4388346, renewed 2024); **ADEL classes 9+42, AI document software (Flux Innovations, serial 99922738, pending, filed 2026-07-05 — the closest class-42 hit)**; ADELIC classes 9/41/42 healthcare software (Adelic LLC, serial 50210083, pending 2026-11-10); near-name ADELA registered UK/Canada classes 10/42 (Adela Bio, cancer diagnostics); India device marks "Adel" (Zicom, security hardware, classes 9/16/35/45) |
+| Trademarks — EUIPO/WIPO | **UNVERIFIED** | TMview and the WIPO Global Brand Database are interactive JS apps; no live record could be confirmed. Absence of data is **not** clearance; the USPTO side above is aggregator data, not a register search |
+| Domains | **adel.* taken; compound unconfirmed** | adel.com (premium; historic sales $7,301 / $10,100), adel.app, adel.io, adel.dev, getadel.com resolve for existing sites. **adelviewer.com, adeldicom.com, adeldicom.io returned NXDOMAIN on 2026-12-04** — a DNS result only, *not* proof of availability (a registered-but-undelegated domain also returns NXDOMAIN; only a registrar/registry lookup proves registration/availability status) |
+| Linguistic / SEO | Caution | Germanic "noble", Arabic "justice/righteousness"; a common personal name across Scandinavian/Arabic regions — exact-match search returns heavy unrelated noise |
+
+**Verdict: go with conditions.** No category conflict exists, but "Adel" is an
+established *healthcare-software* name in France/EU (one certified device) and
+there are live/pending US class-9/42 filings. Conditions before any public use:
+1. Ship on a **verified-available compound domain** (candidates
+   `adelviewer.com` / `adeldicom.com` — DNS returned NXDOMAIN on 2026-12-04,
+   availability unconfirmed; see table).
+2. Run a real trademark clearance — the **USPTO Trademark Search** system
+   (`tmsearch.uspto.gov`; TESS was retired 2023-11-30) **and** EUIPO TMview,
+   classes 9, 10, and 42 — before announcement or any paid release.
+3. If selling in the EU, weigh the existing Adel Santé / ELSAN / Adel-Dx brands
+   — a paid EU launch raises the bar considerably.
 
 **Clean candidates** (no meaningful conflicts):
 
