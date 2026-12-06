@@ -116,6 +116,9 @@ def initialize_handlers(app: DICOMViewerApp) -> None:
         manage_wl_presets_callback=app._open_wl_preset_manager,
         clear_study_index_callback=app.study_index_service.clear_all_data,
         clear_mpr_cache_callback=app._mpr_controller.clear_persistent_cache,
+        reject_if_study_index_write_active=(
+            app.study_index_service.reject_if_index_write_active
+        ),
     )
     # Set annotation options callback
     app.dialog_coordinator.annotation_options_applied_callback = app._on_annotation_options_applied

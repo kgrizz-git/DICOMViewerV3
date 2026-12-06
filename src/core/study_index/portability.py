@@ -2,7 +2,7 @@
 
 DICOM image pixel data is **never** written (the index stores none); the column
 set is fixed and explicit so exports stay limited to clinical metadata and file
-locations. Import de-duplicates on ``(study_uid, file_path)`` at the service layer.
+locations. Import de-duplicates on ``file_path`` only at the service layer.
 Exported string cells are formula-neutralized; import restores that prefix when
 appropriate (see :func:`_restore_imported_text`).
 """

@@ -202,3 +202,28 @@ def test_import_entries_skips_same_path_different_study_uid(tmp_path) -> None:
     assert rows[0]["study_uid"] == "1.study.alice"
     assert rows[0]["patient_name"] == "Alice^A"
     assert rows[0]["patient_id"] == "A1"
+
+
+def test_import_entries_normalizes_dotdot_file_path(tmp_path) -> None:
+    """A ``..`` variant of a stored path de-duplicates; new rows store normalized."""
+    db = tmp_path / "idx.sqlite"
+    passphrase = "pw-dotdot"
+    store = StudyIndexStore(str(db), passphrase)
+    store.init_schema()
+    root = os.path.abspath(str(tmp_path))
+    shared = os.path.abspath(str(tmp_path / "shared.dcm"))
+    store.upsert_rows([_row(root, shared, "1.study.alice")])
+
+    svc = _service_for(str(db), passphrase)
+    variant = os.path.join(root, "sub", "..", "shared.dcm")
+    added, skipped = svc.import_entries([_row(root, variant, "1.study.alice")])
+    assert (added, skipped) == (0, 1)
+
+    new_variant = os.path.join(root, "sub", "..", "newfile.dcm")
+    added, skipped = svc.import_entries([_row(root, new_variant, "1.study.new")])
+    assert (added, skipped) == (1, 0)
+    rows = store.iter_all_entries()
+    assert len(rows) == 2
+    paths = {r["file_path"] for r in rows}
+    assert os.path.abspath(str(tmp_path / "newfile.dcm")) in paths
+    assert new_variant not in paths

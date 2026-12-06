@@ -10,7 +10,7 @@ import shutil
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 _logger = logging.getLogger(__name__)
 
@@ -25,6 +25,9 @@ from core.study_index.relocate_paths import build_relocate_updates_or_none
 from core.study_index.sqlcipher_store import StudyIndexStore
 from utils.config_manager import ConfigManager
 from utils.privacy.safe_storage import DeletionResult, secure_unlink
+
+if TYPE_CHECKING:
+    from core.study_index.index_integrity_thread import StudyIndexIntegrityThread
 
 
 def _safe_remove(path: str) -> None:
@@ -61,6 +64,7 @@ class LocalStudyIndexService:
         self._parent = parent_widget
         self._write_thread: StudyIndexWriteThread | None = None
         self._folder_thread: StudyIndexFolderThread | None = None
+        self._integrity_threads: list[StudyIndexIntegrityThread] = []
         self._folder_cancel = False
         self._schema_initialized = False
         self._cached_db_path: str = ""
@@ -196,6 +200,7 @@ class LocalStudyIndexService:
         """
         if not self.is_backend_available():
             return 0
+        self._reject_if_index_write_active("remove a study from the index")
         store = self._get_ready_store()
         return store.delete_study_group(study_uid, study_root_path)
 
@@ -266,6 +271,7 @@ class LocalStudyIndexService:
             return 0
         if not (study_uid or "").strip() or not (old_root or "").strip() or not (new_root or "").strip():
             return 0
+        self._reject_if_index_write_active("relocate a study in the index")
         old = os.path.normpath(os.path.abspath(old_root.strip()))
         new = os.path.normpath(os.path.abspath(new_root.strip()))
         store = self._get_ready_store()
@@ -309,13 +315,35 @@ class LocalStudyIndexService:
 
     # --- Move / Export / Import ----------------------------------------------
 
-    def _reject_if_index_write_active(self, action: str) -> None:
-        """Refuse move/import while a background index write still holds the old DB path.
+    def track_integrity_thread(
+        self, thread: StudyIndexIntegrityThread | None
+    ) -> None:
+        """Record a GUI-owned integrity thread so the write guard can see it.
 
-        Folder-index and post-load write threads capture the database path when they
-        start. Moving the DB underneath them can recreate an encrypted catalog at the
-        abandoned path after ``secure_unlink``, leave PHI where the user thought it was
-        removed, and drop the just-indexed rows from the active DB.
+        The integrity thread is started by the search dialog, not by this
+        service, so it registers itself here. Cancelling the dialog only
+        detaches it, so an older scan can still run while a newer one starts.
+        Every registered thread is kept until it finishes, and the guard checks
+        each one.
+        """
+        self._integrity_threads = [
+            t for t in self._integrity_threads if t.isRunning() or not t.isFinished()
+        ]
+        if thread is not None and thread not in self._integrity_threads:
+            self._integrity_threads.append(thread)
+
+    def reject_if_index_write_active(self, action: str) -> None:
+        """Public guard for callers outside the service (e.g. Settings path change)."""
+        self._reject_if_index_write_active(action)
+
+    def _reject_if_index_write_active(self, action: str) -> None:
+        """Refuse move/import while a background index thread still holds the old DB path.
+
+        Folder-index, post-load write, and integrity-scan threads capture the
+        database path when they start. Moving the DB underneath them can
+        recreate an encrypted catalog at the abandoned path after
+        ``secure_unlink``, leave PHI where the user thought it was removed,
+        and drop the just-indexed rows from the active DB.
         """
         if self._write_thread and self._write_thread.isRunning():
             raise RuntimeError(
@@ -325,7 +353,12 @@ class LocalStudyIndexService:
         if self._folder_thread and self._folder_thread.isRunning():
             raise RuntimeError(
                 f"Cannot {action} while folder indexing is in progress. "
-                "Wait for indexing to finish or cancel it, then try again."
+                "Wait for indexing to finish, then try again."
+            )
+        if any(t.isRunning() for t in self._integrity_threads):
+            raise RuntimeError(
+                f"Cannot {action} while an integrity check is in progress. "
+                "Wait for the check to finish, then try again."
             )
 
     def move_database(self, new_db_path: str) -> str:
@@ -336,9 +369,9 @@ class LocalStudyIndexService:
         new path is persisted. On any failure the copy is removed and the original DB and
         config are left untouched (no half-moved state). Returns the resolved new path.
 
-        Raises ``RuntimeError`` when a background folder-index or write thread is still
-        running: those workers keep the pre-move path and would recreate the old file
-        after it was securely deleted.
+        Raises ``RuntimeError`` when a background folder-index, write, or integrity
+        thread is still running: those workers keep the pre-move path and would
+        recreate the old file after it was securely deleted.
         """
         if not self.is_backend_available():
             raise RuntimeError("Study index backend is unavailable.")
@@ -411,7 +444,12 @@ class LocalStudyIndexService:
         skipped = 0
         for r in rows:
             study_uid = (r.get("study_uid") or "").strip()
-            file_path = (r.get("file_path") or "").strip()
+            raw_file_path = (r.get("file_path") or "").strip()
+            # Stored paths are normalized (see ``metadata_extract``); match that
+            # form so a ``..`` variant of an indexed path still de-duplicates.
+            file_path = (
+                os.path.normpath(os.path.abspath(raw_file_path)) if raw_file_path else ""
+            )
             key = (study_uid, file_path)
             # Path collision must skip even when Study UID differs: upsert_rows would
             # otherwise rewrite patient/study metadata for that unique file_path.
@@ -425,7 +463,9 @@ class LocalStudyIndexService:
                 continue
             existing_keys.add(key)
             existing_paths.add(file_path)
-            to_add.append(r)
+            normalized_row = dict(r)
+            normalized_row["file_path"] = file_path
+            to_add.append(normalized_row)
         if to_add:
             store.upsert_rows(to_add)
         return (len(to_add), skipped)

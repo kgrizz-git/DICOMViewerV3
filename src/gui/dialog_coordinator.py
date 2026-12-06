@@ -106,6 +106,7 @@ class DialogCoordinator:
         manage_wl_presets_callback: Callable[[], None] | None = None,
         clear_study_index_callback: Callable[[], DeletionResult] | None = None,
         clear_mpr_cache_callback: Callable[[], DeletionResult] | None = None,
+        reject_if_study_index_write_active: Callable[[str], None] | None = None,
     ):
         """
         Initialize the dialog coordinator.
@@ -142,6 +143,7 @@ class DialogCoordinator:
         self.manage_wl_presets_callback = manage_wl_presets_callback
         self.clear_study_index_callback = clear_study_index_callback
         self.clear_mpr_cache_callback = clear_mpr_cache_callback
+        self.reject_if_study_index_write_active = reject_if_study_index_write_active
 
         # Tag viewer dialog (persistent)
         self.tag_viewer_dialog: TagViewerDialog | None = None
@@ -156,6 +158,7 @@ class DialogCoordinator:
             manage_wl_presets_callback=self.manage_wl_presets_callback,
             clear_study_index_callback=self.clear_study_index_callback,
             clear_mpr_cache_callback=self.clear_mpr_cache_callback,
+            reject_if_study_index_write_active=self.reject_if_study_index_write_active,
         )
         if self.settings_applied_callback:
             dialog.settings_applied.connect(self.settings_applied_callback)

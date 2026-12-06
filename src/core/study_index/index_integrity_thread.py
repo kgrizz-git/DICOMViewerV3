@@ -24,6 +24,10 @@ class StudyIndexIntegrityThread(QThread):
     def __init__(self, service: LocalStudyIndexService, parent=None) -> None:
         super().__init__(parent)
         self._service = service
+        # Let the service's active-write guard see this GUI-started thread.
+        track = getattr(service, "track_integrity_thread", None)
+        if callable(track):
+            track(self)
 
     def run(self) -> None:
         try:

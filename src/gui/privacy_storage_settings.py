@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from pathlib import Path
 
@@ -23,6 +24,7 @@ from PySide6.QtWidgets import (
 
 from utils.config_manager import ConfigManager
 from utils.debug_log import clear_debug_log, configure_debug_logging
+from utils.log_sanitizer import sanitize_message
 from utils.privacy.safe_storage import DeletionResult
 
 
@@ -36,11 +38,13 @@ class PrivacyStorageSettingsPanel(QWidget):
         *,
         clear_study_index_callback: Callable[[], DeletionResult] | None = None,
         clear_mpr_cache_callback: Callable[[], DeletionResult] | None = None,
+        reject_if_study_index_write_active: Callable[[str], None] | None = None,
     ) -> None:
         super().__init__(parent)
         self._config = config_manager
         self._clear_study_index_callback = clear_study_index_callback
         self._clear_mpr_cache_callback = clear_mpr_cache_callback
+        self._reject_if_study_index_write_active = reject_if_study_index_write_active
         self.study_index_auto_add = QCheckBox()
         self.study_index_path = QLineEdit()
         self.mpr_cache_enabled = QCheckBox()
@@ -180,6 +184,22 @@ class PrivacyStorageSettingsPanel(QWidget):
     def apply(self) -> bool:
         """Persist explicit choices, surfacing any persistence or cleanup failure."""
 
+        if self._reject_if_study_index_write_active is not None:
+            requested = self.study_index_path.text().strip()
+            requested_resolved = (
+                os.path.normpath(os.path.abspath(requested))
+                if requested
+                else self._config.get_default_study_index_db_path()
+            )
+            if requested_resolved != self._config.get_study_index_db_path():
+                try:
+                    self._reject_if_study_index_write_active(
+                        "change the study index location"
+                    )
+                except RuntimeError as e:
+                    safe = sanitize_message(str(e), redact_paths=True)
+                    QMessageBox.warning(self, "Settings Not Saved", safe)
+                    return False
         if not self._config.set_study_index_auto_add_on_open(
             self.study_index_auto_add.isChecked()
         ):
