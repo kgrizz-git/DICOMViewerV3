@@ -326,6 +326,9 @@ The VM still confirms these interactively, plus the items CI cannot do.
             starts from defaults. Then change a setting in the packaged app and
             confirm the real `config.json` is unchanged (writes are redirected).
             This result decides the Phase 3 settings item.
+            `scripts/msix_local_smoke.ps1` offers this test first (answer `y`),
+            removes any installed package so the result is clean, and records
+            `carryover_*` lines in the results file.
       - [ ] (CI records `private_storage_location`; VM confirms) Study index / private storage (`get_private_app_dir`) lands outside
             the install dir; record whether the path is the real `%LOCALAPPDATA%`
             location or a package-private redirect; confirm the `mpr-cache`

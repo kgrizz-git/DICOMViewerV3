@@ -16,6 +16,10 @@
     6. Walks you through the manual checklist (y/n/s per item) and writes
        msix-phase2-results-<timestamp>.txt into the artifact folder.
     7. Offers uninstall.
+  Optional (asked first): the zip-to-Store settings carry-over test. You run the zip build once
+  and change a visible setting before the package is installed, so a real config.json exists.
+  The script then records whether the packaged app reads that setting on first launch, and
+  whether a change made in the packaged app leaves the real config.json untouched.
 
   Safety: no network calls. It never opens, lists or reads DICOM data; when you do the manual
   checklist, use reviewed de-identified fixtures only. It records only fixed strings and
@@ -79,8 +83,32 @@ function Find-StorageLocation([string]$realBase, [string]$redirectBase, [string]
 Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople' | Out-Null
 Record 'certificate_imported: True'
 
-# A previous run may have left the package installed: offer reuse or a clean reinstall.
+# ---- 0. Optional zip-to-Store settings carry-over test (must run before install) ----------
+$realConfig = Join-Path $env:APPDATA 'DICOMViewerV3\config.json'
+$carryover = (Read-Host 'Run the zip-to-Store settings carry-over test? y/n').Trim().ToLower() -eq 'y'
+$realConfigHashBefore = $null
 $existing = Get-AppxPackage -Name 'DICOMViewerV3*' | Select-Object -First 1
+if ($carryover) {
+  if ($existing) {
+    # The installed package may already hold a redirected config copy, which would mask the
+    # result. Removing the package deletes its redirected data.
+    Write-Output 'The carry-over test needs a fresh install, so the existing package will be removed.'
+    try { Remove-AppxPackage -Package $existing.PackageFullName -ErrorAction Stop; Record 'preexisting_package: removed' }
+    catch { Record 'preexisting_package: remove-failed'; throw 'Could not remove the existing package' }
+    $existing = $null
+  }
+  Write-Output ''
+  Write-Output 'Now run the ZIP build of DICOM Viewer V3 (not the package).'
+  Write-Output 'Change one setting you can see at a glance (for example the theme), close the app,'
+  Write-Output 'and note which setting you changed.'
+  Read-Host 'Press Enter when the zip build is closed' | Out-Null
+  $present = Test-Path $realConfig
+  Record "carryover_real_config_present: $present"
+  if ($present) { $realConfigHashBefore = (Get-FileHash $realConfig -Algorithm SHA256).Hash }
+  else { Write-Output 'No real config.json found; the zip build did not save settings. Carry-over results will be inconclusive.' }
+}
+
+# A previous run may have left the package installed: offer reuse or a clean reinstall.
 $doInstall = $true
 if ($existing) {
   Write-Output 'DICOMViewerV3 is already installed.'
@@ -117,6 +145,22 @@ while ((Get-Date) -lt $deadline -and -not $title) {
   if ($p) { $p.Refresh(); $title = $p.MainWindowTitle }
 }
 Record "main_window_title: $(if ($title) { 'present' } else { 'absent' })"
+
+# ---- 3b. Carry-over observations (only if the test was selected) ---------------------------
+if ($carryover) {
+  do { $ans = (Read-Host 'Does the packaged app show the setting you changed in the zip build? y/n').Trim().ToLower() } until ($ans -in @('y', 'n'))
+  Record "carryover_reads_fall_through: $(if ($ans -eq 'y') { 'yes' } else { 'no' })"
+  Write-Output 'In the packaged app, change a DIFFERENT visible setting so it saves its config.'
+  Read-Host 'Press Enter once the setting is changed' | Out-Null
+  if ($realConfigHashBefore) {
+    $realNow = if (Test-Path $realConfig) { (Get-FileHash $realConfig -Algorithm SHA256).Hash } else { '' }
+    Record "carryover_real_config_unchanged: $($realNow -eq $realConfigHashBefore)"
+  } else {
+    Record 'carryover_real_config_unchanged: inconclusive (no real config before install)'
+  }
+  $redirectConfig = Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)\LocalCache\Roaming\DICOMViewerV3\config.json"
+  Record "carryover_redirect_config_present: $(Test-Path $redirectConfig)"
+}
 
 # ---- 4. Where do config / private storage / custom LUTs land? ------------------------------
 # ConfigManager uses %APPDATA%\DICOMViewerV3; private storage uses %LOCALAPPDATA%\DICOMViewerV3
