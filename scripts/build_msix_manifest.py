@@ -97,6 +97,8 @@ def generate_assets(out_dir: Path = ASSETS_DIR, icon: Path = ICON_PATH) -> list[
 def _check_safe_out_dir(dist: Path, out_dir: Path) -> None:
     """Refuse an --out-dir whose deletion would destroy --dist or a whole tree."""
     out_res, dist_res = out_dir.resolve(), dist.resolve()
+    if out_res == dist_res:
+        raise ValueError("--out-dir must differ from --dist; omit it to render in place")
     if out_res == Path(out_res.anchor) or out_res in dist_res.parents:
         raise ValueError("--out-dir must not be a filesystem root or contain --dist")
     if dist_res in out_res.parents:
@@ -111,7 +113,7 @@ def build(dist: Path, out_dir: Path | None) -> str:
     if missing:
         raise FileNotFoundError(f"Missing logo assets in {ASSETS_DIR}: {missing}")
     target = dist
-    if out_dir is not None and out_dir.resolve() != dist.resolve():
+    if out_dir is not None:
         _check_safe_out_dir(dist, out_dir)
         if out_dir.exists():
             shutil.rmtree(out_dir)

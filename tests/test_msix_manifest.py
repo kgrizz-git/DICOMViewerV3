@@ -184,12 +184,12 @@ def test_build_in_place_writes_into_dist(tmp_path: Path) -> None:
     assert (dist / "assets" / "StoreLogo.png").is_file()
 
 
-@pytest.mark.parametrize("where", ["parent", "inside"])
+@pytest.mark.parametrize("where", ["parent", "inside", "same"])
 def test_build_refuses_dangerous_out_dir(tmp_path: Path, where: str) -> None:
     dist = tmp_path / "dist"
     dist.mkdir()
     (dist / bmm.EXECUTABLE_NAME).write_bytes(b"MZ")
-    out = tmp_path if where == "parent" else dist / "stage"
+    out = {"parent": tmp_path, "inside": dist / "stage", "same": dist}[where]
     with pytest.raises(ValueError):
         bmm.build(dist, out)
     assert (dist / bmm.EXECUTABLE_NAME).is_file()

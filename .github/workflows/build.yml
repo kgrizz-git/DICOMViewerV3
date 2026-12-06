@@ -698,6 +698,7 @@ jobs:
           $inputHash = ([BitConverter]::ToString($sha.ComputeHash($bytes))).Replace('-', '')
           Write-Host "input dist fingerprint: $inputHash"
           "input_hash=$inputHash" >> $env:GITHUB_OUTPUT
+          "input_dist_sha256: $inputHash" | Out-File -FilePath "$env:MSIX_BUILD_DIR/summary.txt" -Encoding utf8 -Append
 
       - name: Check for UPX-packed binaries (non-UPX variant check)
         shell: pwsh
@@ -867,9 +868,14 @@ jobs:
           # Startup signal: alive (and identity-matched) after 20 s; cap the whole smoke at 60 s.
           $cap = $launch.AddSeconds(60)
           $aliveUntil = $launch.AddSeconds(20)
+          # Secondary signal (warn only): sample the main window title during the liveness wait,
+          # so the 15 s title deadline is checked before the longer config wait below.
+          $titleBy = $launch.AddSeconds(15)
+          $title = ''
           while ((Get-Date) -lt $aliveUntil) {
             Start-Sleep -Milliseconds 500
             if ($proc.HasExited) { break }
+            if (-not $title -and (Get-Date) -lt $titleBy) { $proc.Refresh(); $title = $proc.MainWindowTitle }
           }
           if ($proc.HasExited) {
             Finish 'early-exit' "exit code $($proc.ExitCode)" $false
@@ -891,13 +897,6 @@ jobs:
           $hasFile = [bool]($dirs | ForEach-Object { Get-ChildItem $_ -Recurse -File -ErrorAction SilentlyContinue } | Select-Object -First 1)
           "config_file_present: $hasFile" | Out-File $summary -Encoding utf8 -Append
 
-          # Secondary signal (warn only): main window title.
-          $titleBy = $launch.AddSeconds(15)
-          $title = ''
-          while ((Get-Date) -lt $titleBy -and -not $title -and -not $proc.HasExited) {
-            $proc.Refresh(); $title = $proc.MainWindowTitle
-            if (-not $title) { Start-Sleep -Milliseconds 500 }
-          }
           if ($title) { 'main_window_title: present' | Out-File $summary -Encoding utf8 -Append }
           else { Write-Output '::warning::no main window title within 15 s'; 'main_window_title: absent (warn)' | Out-File $summary -Encoding utf8 -Append }
 

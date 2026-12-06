@@ -249,6 +249,8 @@ attempted here).
 
 ### Phase 1 progress (2026-12-06)
 
+- The main-window title is sampled during the 20 s liveness wait, so the 15 s warn-only deadline is
+  checked before the config wait.
 - The `config-missing` check uses the `DICOMViewerV3` AppData **directory**, not a config file. `ConfigManager` creates the directory at startup but writes `config.json` only on save, so a clean first launch may have no file. The summary records `config_file_present` separately.
 - Added the `msix_prototype` job and the `build_msix_prototype` dispatch input (default false) to
   `.github/workflows/build.yml`; the job needs `build`, runs only on `workflow_dispatch` with the input
@@ -262,8 +264,8 @@ attempted here).
 - Success-path category: a process still alive under the matching package identity at the cap is
   reported as `timeout-still-running` and treated as a pass; the config check accepts either the real
   `%APPDATA%` path or the package-private redirect and records which.
-- Summary also records the unsigned package SHA-256 and an input-`dist` fingerprint for the
-  determinism comparison. Only the `.msix`, the public `.cer`, and `summary.txt` are uploaded; the key
+- `summary.txt` records the unsigned package SHA-256 (`unsigned_package_sha256`) and the input-`dist`
+  fingerprint (`input_dist_sha256`) for the determinism comparison. Only the `.msix`, the public `.cer`, and `summary.txt` are uploaded; the key
   is created in `CurrentUser\My`, never exported, and removed in an `always()` cleanup step.
 
 ## Phase 2 — Local verification (maintainer, Windows VM)
