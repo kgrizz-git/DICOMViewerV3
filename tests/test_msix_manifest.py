@@ -9,10 +9,14 @@ from __future__ import annotations
 
 import subprocess
 import sys
-import xml.etree.ElementTree as ET
 from pathlib import Path
+from typing import Any
 
 import pytest
+from defusedxml import ElementTree as DefusedET
+
+# Parsed manifest element (xml.etree Element via defusedxml); Any avoids importing xml.etree.
+Element = Any
 
 _ROOT = Path(__file__).resolve().parents[1]
 _SCRIPTS = _ROOT / "scripts"
@@ -34,11 +38,11 @@ def _ver(text: str) -> tuple[int, ...]:
 
 
 @pytest.fixture(scope="module")
-def root() -> ET.Element:
-    return ET.fromstring(bmm.render_manifest(bmm.read_app_version()))
+def root() -> Element:
+    return DefusedET.fromstring(bmm.render_manifest(bmm.read_app_version()))
 
 
-def test_version_is_four_part_from_version_py(root: ET.Element) -> None:
+def test_version_is_four_part_from_version_py(root: Element) -> None:
     version = root.find("m:Identity", _NS).get("Version")
     assert version == bmm.to_msix_version(bmm.read_app_version())
     assert len(version.split(".")) == 4
@@ -58,7 +62,7 @@ def test_to_msix_version_rejects_bad(bad: str) -> None:
         bmm.to_msix_version(bad)
 
 
-def test_exactly_one_full_trust_declaration_form(root: ET.Element) -> None:
+def test_exactly_one_full_trust_declaration_form(root: Element) -> None:
     app = root.find("m:Applications/m:Application", _NS)
     entry_point = "EntryPoint" in app.attrib
     uap10_form = {f"{_UAP10}RuntimeBehavior", f"{_UAP10}TrustLevel"} <= set(app.attrib)
@@ -73,14 +77,14 @@ def test_exactly_one_full_trust_declaration_form(root: ET.Element) -> None:
         assert app.get(f"{_UAP10}TrustLevel") == "mediumIL"
 
 
-def test_run_full_trust_capability(root: ET.Element) -> None:
+def test_run_full_trust_capability(root: Element) -> None:
     names = [
         c.get("Name") for c in root.findall("m:Capabilities/rescap:Capability", _NS)
     ]
     assert "runFullTrust" in names
 
 
-def test_target_device_family_versions(root: ET.Element) -> None:
+def test_target_device_family_versions(root: Element) -> None:
     tdf = root.find("m:Dependencies/m:TargetDeviceFamily", _NS)
     min_v, max_v = tdf.get("MinVersion"), tdf.get("MaxVersionTested")
     assert min_v and max_v, "both MinVersion and MaxVersionTested are required"
@@ -88,21 +92,21 @@ def test_target_device_family_versions(root: ET.Element) -> None:
     assert _ver(min_v) >= (10, 0, 19041, 0)
 
 
-def test_processor_architecture_x64(root: ET.Element) -> None:
+def test_processor_architecture_x64(root: Element) -> None:
     assert root.find("m:Identity", _NS).get("ProcessorArchitecture") == "x64"
 
 
-def test_publisher_matches_cert_subject_constant(root: ET.Element) -> None:
+def test_publisher_matches_cert_subject_constant(root: Element) -> None:
     identity = root.find("m:Identity", _NS)
     assert identity.get("Publisher") == bmm.CERT_SUBJECT
     assert identity.get("Name") == bmm.IDENTITY_NAME
 
 
-def test_no_file_association_extension(root: ET.Element) -> None:
+def test_no_file_association_extension(root: Element) -> None:
     assert root.find(".//m:Extensions", _NS) is None
 
 
-def test_referenced_assets_exist(root: ET.Element) -> None:
+def test_referenced_assets_exist(root: Element) -> None:
     refs = [root.find("m:Properties/m:Logo", _NS).text]
     visual = root.find("m:Applications/m:Application/uap:VisualElements", _NS)
     refs += [visual.get("Square150x150Logo"), visual.get("Square44x44Logo")]
@@ -140,7 +144,7 @@ def test_cli_rejects_mismatched_version(tmp_path: Path) -> None:
     assert result.returncode != 0
 
 
-def test_application_id_and_executable(root: ET.Element) -> None:
+def test_application_id_and_executable(root: Element) -> None:
     app = root.find("m:Applications/m:Application", _NS)
     assert app.get("Id") == bmm.IDENTITY_NAME
     assert app.get("Executable") == bmm.EXECUTABLE_NAME
