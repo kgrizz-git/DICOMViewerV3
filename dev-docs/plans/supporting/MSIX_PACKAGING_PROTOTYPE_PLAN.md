@@ -318,6 +318,14 @@ The VM still confirms these interactively, plus the items CI cannot do.
       - [ ] Config persists across restart; record whether the config file
             lands at the real `%APPDATA%\DICOMViewerV3` path or a
             package-private redirect.
+      - [ ] **Zip-to-Store settings carry-over.** Before installing the
+            package, run the zip build once and change a visible setting so a
+            real `%APPDATA%\DICOMViewerV3\config.json` exists. Then install and
+            launch the package. Record whether the packaged app shows that
+            setting on first launch (reads fall through to the real file) or
+            starts from defaults. Then change a setting in the packaged app and
+            confirm the real `config.json` is unchanged (writes are redirected).
+            This result decides the Phase 3 settings item.
       - [ ] (CI records `private_storage_location`; VM confirms) Study index / private storage (`get_private_app_dir`) lands outside
             the install dir; record whether the path is the real `%LOCALAPPDATA%`
             location or a package-private redirect; confirm the `mpr-cache`
@@ -355,6 +363,19 @@ The VM still confirms these interactively, plus the items CI cannot do.
 - [ ] Update `info/PREPARE_FOR_DISTRIBUTED_RELEASE.md` §3 checklist (packaging
       item + submission-readiness items) and `info/BUILDING_EXECUTABLES.md` with
       the MSIX build steps if the prototype passes.
+- [ ] **Settings separation (decided 2026-12-06: accept the redirect).** CI
+      shows the packaged app writes config to package-private storage, not the
+      real `%APPDATA%`. Keep the platform default. Do not declare the
+      restricted `unvirtualizedResources` capability to opt out: it draws extra
+      Store review for a convenience. The redirect also helps privacy, because
+      uninstalling the Store app removes its config and cached study data.
+      - [ ] Add a user-docs note (Store install section) saying the Store
+            version keeps its own settings, separate from the zip build, and
+            that uninstalling it removes them. Wording depends on the Phase 2
+            carry-over result.
+      - [ ] Fallback, only if Phase 2 shows reads do **not** fall through
+            **and** users ask for it: a one-time "import settings from the zip
+            install" action. Not planned otherwise.
 - [ ] Present the follow-up decision to the maintainer (not executed here):
       Store Individual account (free) + name reservation + privacy policy +
       age rating + full-trust justification → first submission.
