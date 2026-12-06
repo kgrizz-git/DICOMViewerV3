@@ -329,6 +329,30 @@ class TestApply:
             assert panel.apply() is False
 
     @pytest.mark.qt
+    def test_apply_path_change_blocked_while_write_active(
+        self, config_manager: ConfigManager
+    ) -> None:
+        """Verify apply() refuses a DB path change while an index write runs."""
+
+        def _guard(action: str) -> None:
+            raise RuntimeError(
+                f"Cannot {action} while the study index is being updated. "
+                "Wait for the current write to finish, then try again."
+            )
+
+        panel = PrivacyStorageSettingsPanel(
+            config_manager,
+            reject_if_study_index_write_active=_guard,
+        )
+        before = config_manager.get_study_index_db_path()
+        panel.study_index_path.setText("/custom/other_index.db")
+        with patch("gui.privacy_storage_settings.QMessageBox.warning") as warning:
+            assert panel.apply() is False
+        warning.assert_called_once()
+        assert "being updated" in warning.call_args[0][2]
+        assert config_manager.get_study_index_db_path() == before
+
+    @pytest.mark.qt
     def test_apply_mpr_cache_max_mb_failure(
         self, panel: PrivacyStorageSettingsPanel
     ) -> None:

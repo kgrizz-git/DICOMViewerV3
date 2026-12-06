@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
+import pytest
+
 from core.study_index import index_service as isvc
 from core.study_index.index_service import LocalStudyIndexService
 
@@ -182,6 +184,104 @@ def test_clear_all_data_blocked_by_write_thread() -> None:
     svc._write_thread.isRunning.return_value = True
     result = svc.clear_all_data()
     assert result.failed == 1
+
+
+def test_move_database_blocked_by_folder_thread(monkeypatch) -> None:
+    """Moving while folder indexing runs would recreate PHI at the old path."""
+    svc = _service()
+    monkeypatch.setattr(svc, "is_backend_available", lambda: True)
+    svc._folder_thread = MagicMock()
+    svc._folder_thread.isRunning.return_value = True
+    with pytest.raises(RuntimeError, match="folder indexing"):
+        svc.move_database("/tmp/moved-index.sqlite")
+
+
+def test_move_database_blocked_by_write_thread(monkeypatch) -> None:
+    svc = _service()
+    monkeypatch.setattr(svc, "is_backend_available", lambda: True)
+    svc._write_thread = MagicMock()
+    svc._write_thread.isRunning.return_value = True
+    with pytest.raises(RuntimeError, match="being updated"):
+        svc.move_database("/tmp/moved-index.sqlite")
+
+
+def test_import_entries_blocked_by_write_thread(monkeypatch) -> None:
+    svc = _service()
+    monkeypatch.setattr(svc, "is_backend_available", lambda: True)
+    svc._write_thread = MagicMock()
+    svc._write_thread.isRunning.return_value = True
+    with pytest.raises(RuntimeError, match="being updated"):
+        svc.import_entries(
+            [{"study_uid": "1.2.3", "file_path": "/a.dcm", "study_root_path": "/"}]
+        )
+
+
+def test_import_entries_blocked_by_folder_thread(monkeypatch) -> None:
+    svc = _service()
+    monkeypatch.setattr(svc, "is_backend_available", lambda: True)
+    svc._folder_thread = MagicMock()
+    svc._folder_thread.isRunning.return_value = True
+    with pytest.raises(RuntimeError, match="folder indexing"):
+        svc.import_entries(
+            [{"study_uid": "1.2.3", "file_path": "/a.dcm", "study_root_path": "/"}]
+        )
+
+
+def test_delete_grouped_blocked_by_write_thread(monkeypatch) -> None:
+    svc = _service()
+    monkeypatch.setattr(svc, "is_backend_available", lambda: True)
+    svc._write_thread = MagicMock()
+    svc._write_thread.isRunning.return_value = True
+    with pytest.raises(RuntimeError, match="being updated"):
+        svc.delete_grouped_study("1.2.3", "/root")
+
+
+def test_relocate_blocked_by_write_thread(monkeypatch) -> None:
+    svc = _service()
+    monkeypatch.setattr(svc, "is_backend_available", lambda: True)
+    svc._write_thread = MagicMock()
+    svc._write_thread.isRunning.return_value = True
+    with pytest.raises(RuntimeError, match="being updated"):
+        svc.relocate_study("1.2.3", "/old", "/new")
+
+
+def test_move_database_blocked_by_integrity_thread(monkeypatch) -> None:
+    """Moving while an integrity scan runs would recreate the old DB file."""
+    svc = _service()
+    monkeypatch.setattr(svc, "is_backend_available", lambda: True)
+    running = MagicMock()
+    running.isRunning.return_value = True
+    svc.track_integrity_thread(running)
+    with pytest.raises(RuntimeError, match="integrity check"):
+        svc.move_database("/tmp/moved-index.sqlite")
+
+
+def test_public_guard_blocked_by_integrity_thread() -> None:
+    """The Settings path-change guard sees the integrity thread too."""
+    svc = _service()
+    running = MagicMock()
+    running.isRunning.return_value = True
+    svc.track_integrity_thread(running)
+    with pytest.raises(RuntimeError, match="integrity check"):
+        svc.reject_if_index_write_active("change the study index location")
+
+
+def test_guard_sees_older_integrity_scan_after_newer_one_finishes() -> None:
+    """A detached older scan stays guarded when a newer scan registers and ends."""
+    svc = _service()
+    older = MagicMock()
+    older.isRunning.return_value = True
+    older.isFinished.return_value = False
+    newer = MagicMock()
+    newer.isRunning.return_value = False
+    newer.isFinished.return_value = True
+    svc.track_integrity_thread(older)
+    svc.track_integrity_thread(newer)
+    with pytest.raises(RuntimeError, match="integrity check"):
+        svc.reject_if_index_write_active("change the study index location")
+    older.isRunning.return_value = False
+    older.isFinished.return_value = True
+    svc.reject_if_index_write_active("change the study index location")
 
 
 def test_clear_all_data_removes_files(monkeypatch) -> None:

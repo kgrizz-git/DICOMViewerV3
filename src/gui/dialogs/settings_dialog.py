@@ -63,6 +63,7 @@ class SettingsDialog(QDialog):
         manage_wl_presets_callback: Callable[[], None] | None = None,
         clear_study_index_callback: Callable[[], DeletionResult] | None = None,
         clear_mpr_cache_callback: Callable[[], DeletionResult] | None = None,
+        reject_if_study_index_write_active: Callable[[str], None] | None = None,
     ):
         super().__init__(parent)
 
@@ -70,6 +71,7 @@ class SettingsDialog(QDialog):
         self._manage_wl_presets_callback = manage_wl_presets_callback
         self._clear_study_index_callback = clear_study_index_callback
         self._clear_mpr_cache_callback = clear_mpr_cache_callback
+        self._reject_if_study_index_write_active = reject_if_study_index_write_active
         self.setWindowTitle("Settings")
         self.setModal(True)
         self.resize(520, 420)
@@ -220,6 +222,7 @@ class SettingsDialog(QDialog):
             self.config_manager,
             clear_study_index_callback=self._clear_study_index_callback,
             clear_mpr_cache_callback=self._clear_mpr_cache_callback,
+            reject_if_study_index_write_active=self._reject_if_study_index_write_active,
         )
         layout.addWidget(self._privacy_storage_panel)
 
