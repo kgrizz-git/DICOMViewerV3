@@ -78,12 +78,10 @@ def render_manifest(version: str, template: Path = TEMPLATE_PATH) -> str:
 
 
 def generate_assets(out_dir: Path = ASSETS_DIR, icon: Path = ICON_PATH) -> list[Path]:
-    """Generate the Store logos from the icon source (largest frame for ICO input)."""
+    """Generate the Store logos from the square PNG app icon."""
     from PIL import Image
 
     with Image.open(icon) as src:
-        if src.format == "ICO":
-            src.size = max(src.info.get("sizes") or {src.size})
         base = src.convert("RGBA")
     out_dir.mkdir(parents=True, exist_ok=True)
     written = []
@@ -128,7 +126,9 @@ def build(dist: Path, out_dir: Path | None) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(
+        description="Render the MSIX manifest and logo assets."
+    )
     parser.add_argument(
         "--dist", type=Path, help="PyInstaller one-folder output (dist/DICOMViewerV3)"
     )
