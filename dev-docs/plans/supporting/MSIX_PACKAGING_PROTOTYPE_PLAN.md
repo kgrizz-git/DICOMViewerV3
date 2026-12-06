@@ -265,12 +265,19 @@ attempted here).
       - [ ] Custom LUTs (`custom_luts.json`) persist; record whether the file
             lands under the real `%APPDATA%` path or a package-private redirect.
       - [ ] No writes into the package dir (spot-check: `Get-ChildItem` on
-            `InstallLocation` before/after; Process Monitor optional). Enable
-            diagnostics in Settings during the test. `configure_debug_logging()`
-            writes to `get_diagnostics_log_path()`, which on Windows is
+            `InstallLocation` before/after; Process Monitor optional). The
+            diagnostics log path is `get_diagnostics_log_path()`, which on
+            Windows is
             `%LOCALAPPDATA%\DICOMViewerV3\private-storage\diagnostics\debug.jsonl`.
-            Inspect that file and record whether it is at the real path or a
-            package-private redirect.
+            The standard build cannot produce a diagnostic event: every
+            `debug_log()` call site is gated by a `DEBUG_*` flag, and CI
+            requires all of them to be `False`. Enabling diagnostics in
+            Settings only applies the setting and prunes an existing log.
+            So this check **cannot run with the standard build**. Record it as
+            not run, and confirm only that no diagnostics file appears in the
+            install dir. Testing the real write path would need a separate
+            local build with a `DEBUG_*` flag enabled, which must never be
+            committed.
       - [ ] Uninstall leaves no user data behind and re-install works.
 - [ ] Run WACK locally if the CI attempt was unavailable; capture the report.
 - [ ] Record expected-but-out-of-scope behavior: a self-signed sideloaded
@@ -474,7 +481,8 @@ real path vs redirect for config, study index, and custom LUTs; the
 `DEBUG_AGENT_LOG` note was replaced with the actual opt-in diagnostics path
 (`get_diagnostics_log_path()` →
 `%LOCALAPPDATA%\DICOMViewerV3\private-storage\diagnostics\debug.jsonl`);
-the manifest skeleton's `windows.fileTypeAssociation` extension and the unused
+the diagnostics check is marked not runnable with the standard build
+(all `debug_log()` calls are behind `DEBUG_*` flags); the manifest skeleton's `windows.fileTypeAssociation` extension and the unused
 `uap3` namespace were removed (the app does not handle startup/activation file
 arguments) and file associations are marked deferred; the determinism criterion
 now compares the input `DICOMViewerV3-Windows` artifact hashes across the two
