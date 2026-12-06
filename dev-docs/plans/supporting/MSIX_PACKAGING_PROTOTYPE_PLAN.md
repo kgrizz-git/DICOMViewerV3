@@ -1,9 +1,9 @@
 # MSIX Packaging Prototype Plan
 
-**Status:** Ready for review (not started)
+**Status:** Phase 1 implemented (CI job unverified on a runner)
 **Priority:** P1
 **TO_DO ref:** Release / Product — "Prepare for distributed release" §3 (Microsoft Store)
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-06
 
 ## Goal
 
@@ -81,7 +81,7 @@ attempted here).
         declaration; Microsoft documents specifying both as redundant and an
         error if they contradict); `rescap:Capability Name="runFullTrust"`.
       - `assets/` Store logos (44/50/150 PNG) generated with Pillow from the
-        existing `resources/icons/dvv6ldvv6ldvv6ld_edit-removebg-preview.ico`.
+        app icon `resources/icons/app-icon.png`.
       - Minimal manifest skeleton (script fills `Identity.Version`; the
         `Application Id` is the `AppUserModelId` tail used by the Phase 1
         launch check):
@@ -137,9 +137,20 @@ attempted here).
       `Publisher` equals the signing-cert subject constant shared with the
       manifest renderer.
 
+### Phase 0 progress (2026-12-06)
+
+- `dist/` layout confirmed from `DICOMViewerV3.spec` (PyInstaller 6.22.3, default
+  `contents_directory`): `dist/DICOMViewerV3/DICOMViewerV3.exe` at the root, with
+  DLLs/pyd, Qt plugins, resources, and the LGPL `ffmpeg/ffmpeg.exe` under
+  `dist/DICOMViewerV3/_internal/`. The release zip packs `dist/DICOMViewerV3`.
+- Added `windows/msix/AppxManifest.xml` (template), `windows/msix/assets/`
+  (44/50/150 logos generated from the interim DV3 app icon `resources/icons/app-icon.png`, used app-wide until the final product name is chosen), `scripts/build_msix_manifest.py`, and
+  `tests/test_msix_manifest.py`. The script stages into `--out-dir` so `dist/`
+  stays byte-identical to the release zip.
+
 ## Phase 1 — CI packaging + automated boot smoke
 
-- [ ] New job `msix_prototype` in `.github/workflows/build.yml`:
+- [x] New job `msix_prototype` in `.github/workflows/build.yml`:
       `needs: build`, `runs-on: windows-latest`, gated to run only when
       `build_msix_prototype` is true **and** `publish_to_release` is not true
       (`build_msix_prototype` is a new `workflow_dispatch` input, default
@@ -147,7 +158,7 @@ attempted here).
       skips the `DICOMViewerV3-Windows` artifact when `publish_to_release` is
       true, so with it enabled the prototype job would have nothing to
       download). Downloads the `DICOMViewerV3-Windows` artifact.
-- [ ] Steps:
+- [x] Steps:
       1. **Stage, don't mutate**: render into a copy
          (`python scripts/build_msix_manifest.py --dist dist/DICOMViewerV3
          --out-dir build/msix/stage --version "$(python -c 'from src.version
@@ -223,7 +234,7 @@ attempted here).
          `Trusted People` without the private key ever leaving the runner.
          (Fallback documented in Phase 2: extract the signer from the package
          itself with `Get-AuthenticodeSignature` → `$sig.SignerCertificate`.)
-- [ ] Windows App Certification Kit (WACK): **do not attempt on the runner.**
+- [x] Windows App Certification Kit (WACK): **do not attempt on the runner.**
       WACK requires an active interactive user session and cannot run in
       Session 0 (which is where hosted-runner jobs execute) — so `appcert.exe`
       would fail regardless of whether the binary is present
@@ -233,8 +244,27 @@ attempted here).
       the install boot smoke as its signals. (Verified 2026-12-04: Windows SDK
       10.1.26100.9457 on the image supplies makeappx/signtool; VS MSIX Packaging
       workload and Inno Setup 6.7.1 are also present for the fallback chain.)
-- [ ] No changes to the tag-release path (zip/dmg/AppImage) or to
+- [x] No changes to the tag-release path (zip/dmg/AppImage) or to
       `prepare_release`.
+
+### Phase 1 progress (2026-12-06)
+
+- The `config-missing` check uses the `DICOMViewerV3` AppData **directory**, not a config file. `ConfigManager` creates the directory at startup but writes `config.json` only on save, so a clean first launch may have no file. The summary records `config_file_present` separately.
+- Added the `msix_prototype` job and the `build_msix_prototype` dispatch input (default false) to
+  `.github/workflows/build.yml`; the job needs `build`, runs only on `workflow_dispatch` with the input
+  true and `publish_to_release` not true, and has `contents: read` only. Tag path and `prepare_release`
+  are untouched. **Not yet run on a hosted runner**: the PowerShell steps were not executed locally
+  (no `pwsh`), so the first dispatch run is the real test.
+- **Non-UPX variant, as implemented:** `build.yml` never installs UPX, so PyInstaller's `upx=True` is a
+  no-op unless the runner image ships it. Rather than a second full freeze, the job scans the staged PE
+  files for UPX sections and records `upx_scan` in the summary (warns if any are packed). A packed
+  result means Phase 2 needs a real non-UPX rebuild.
+- Success-path category: a process still alive under the matching package identity at the cap is
+  reported as `timeout-still-running` and treated as a pass; the config check accepts either the real
+  `%APPDATA%` path or the package-private redirect and records which.
+- Summary also records the unsigned package SHA-256 and an input-`dist` fingerprint for the
+  determinism comparison. Only the `.msix`, the public `.cer`, and `summary.txt` are uploaded; the key
+  is created in `CurrentUser\My`, never exported, and removed in an `always()` cleanup step.
 
 ## Phase 2 — Local verification (maintainer, Windows VM)
 

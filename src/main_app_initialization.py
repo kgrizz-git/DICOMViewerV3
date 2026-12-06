@@ -62,6 +62,7 @@ from gui.zoom_display_widget import ZoomDisplayWidget
 from metadata.metadata_controller import MetadataController
 from roi.roi_measurement_controller import ROIMeasurementController
 from utils.annotation_clipboard import AnnotationClipboard
+from utils.app_icon import apply_app_icon
 from utils.bundled_fonts import register_fonts_with_qt
 from utils.config_manager import ConfigManager
 from utils.debug_flags import DEBUG_WINDOW_STACKING
@@ -91,6 +92,7 @@ class InitializationMixin:
             # Reuse existing app (tests / embedded); instance() is typed as QCoreApplication.
             self.app = cast(QApplication, existing_app)
         self.app.setApplicationName("DICOM Viewer V3")
+        apply_app_icon(self.app)
         self.app.setStyle(QStyleFactory.create("Fusion"))
         if DEBUG_WINDOW_STACKING:
             from gui.window_stacking_debug import install_window_stacking_trace

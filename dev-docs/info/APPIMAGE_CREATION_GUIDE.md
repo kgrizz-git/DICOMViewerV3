@@ -55,7 +55,7 @@ Before creating an AppImage, ensure you have:
 
 3. **Application icon**
    - PNG format (ideally 256x256 or larger)
-   - Located at: `resources/icons/dvv6ldvv6ldvv6ld_edit-removebg-preview.png`
+   - Located at: `resources/icons/app-icon.png`
 
 4. **Linux system** (for manual creation)
    - Ubuntu, Debian, Fedora, or similar
@@ -128,7 +128,7 @@ chmod +x scripts/create_appimage.sh
 
 The script requires:
 - PyInstaller build in `dist/DICOMViewerV3/`
-- Icon file at `resources/icons/dvv6ldvv6ldvv6ld_edit-removebg-preview.png`
+- Icon file at `resources/icons/app-icon.png`
 - Internet connection (for downloading AppImageTool on first run)
 - Bash shell (standard on Linux)
 
@@ -165,7 +165,7 @@ cd /path/to/DICOMViewerV3
 - Check that `dist/DICOMViewerV3/` directory exists
 
 **Icon not found:**
-- Verify icon exists at `resources/icons/dvv6ldvv6ldvv6ld_edit-removebg-preview.png`
+- Verify icon exists at `resources/icons/app-icon.png`
 - Check file permissions
 
 **AppImageTool download fails:**
@@ -276,11 +276,11 @@ Copy your PNG icon to the AppDir:
 
 ```bash
 # Copy 256x256 icon
-cp resources/icons/dvv6ldvv6ldvv6ld_edit-removebg-preview.png \
+cp resources/icons/app-icon.png \
    AppDir/usr/share/icons/hicolor/256x256/apps/DICOMViewerV3.png
 
 # Optionally create scalable version (SVG) if you have one
-# cp resources/icons/dvv6ldvv6ldvv6ld_edit-removebg-preview.svg \
+# cp resources/icons/app-icon.svg \
 #    AppDir/usr/share/icons/hicolor/scalable/apps/DICOMViewerV3.svg
 ```
 
@@ -407,7 +407,7 @@ Add these steps to `.github/workflows/build.yml` in the Linux build job:
 - name: Copy icon
   if: matrix.os == 'ubuntu-latest'
   run: |
-    cp resources/icons/dvv6ldvv6ldvv6ld_edit-removebg-preview.png \
+    cp resources/icons/app-icon.png \
        AppDir/usr/share/icons/hicolor/256x256/apps/DICOMViewerV3.png
 
 - name: Create AppRun script
@@ -706,7 +706,7 @@ Use this checklist when implementing AppImage creation:
 ### Automated Script Setup (Recommended)
 - [ ] Make script executable: `chmod +x scripts/create_appimage.sh`
 - [ ] Verify PyInstaller build exists: `dist/DICOMViewerV3/`
-- [ ] Verify icon exists: `resources/icons/dvv6ldvv6ldvv6ld_edit-removebg-preview.png`
+- [ ] Verify icon exists: `resources/icons/app-icon.png`
 - [ ] Run script: `./scripts/create_appimage.sh [version]`
 - [ ] Test created AppImage
 - [ ] Verify AppImage file size and location

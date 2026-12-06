@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-06
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-06
+
+- **MSIX prototype CI job (Phase 1).** `build.yml` gained a manual-only `msix_prototype` job (input `build_msix_prototype`, off by default, skipped when `publish_to_release` is set, `contents: read`). It stages the manifest with `scripts/build_msix_manifest.py`, runs `makeappx` validation and pack, signs with an ephemeral self-signed cert whose subject is the manifest Publisher, installs, and boot-smokes through the AppUserModelId with a `GetPackageFullName` identity proof. It uploads the `.msix`, the public `.cer`, and a redacted summary; the private key is never exported. WACK stays a Phase 2 local check. The non-UPX variant is a PE-section scan, since the workflow never installs UPX. Not yet run on a hosted runner. Plan: [`MSIX_PACKAGING_PROTOTYPE_PLAN.md`](plans/supporting/MSIX_PACKAGING_PROTOTYPE_PLAN.md).
 
 ## 2026-12-05
 
