@@ -35,6 +35,12 @@ class _TrackedThread(Protocol):
     def isFinished(self) -> bool: ...
 
 
+def _normalize_index_path(path: str) -> str:
+    """Return the stored form of an index path (as ``metadata_extract`` writes it)."""
+    path = (path or "").strip()
+    return os.path.normpath(os.path.abspath(path)) if path else ""
+
+
 def _safe_remove(path: str) -> None:
     """Best-effort delete; ignore a missing file or a transient OS error."""
     try:
@@ -443,7 +449,11 @@ class LocalStudyIndexService:
             return (0, 0)
         self._reject_if_index_write_active("import into the index")
         store = self._get_ready_store()
-        existing_keys = store.existing_study_file_keys()
+        # Older imports stored paths verbatim, so normalize the existing keys too.
+        existing_keys = {
+            (uid, _normalize_index_path(path))
+            for (uid, path) in store.existing_study_file_keys()
+        }
         existing_paths = {file_path for (_study_uid, file_path) in existing_keys}
         to_add: list[dict[str, Any]] = []
         skipped = 0
@@ -452,9 +462,7 @@ class LocalStudyIndexService:
             raw_file_path = (r.get("file_path") or "").strip()
             # Stored paths are normalized (see ``metadata_extract``); match that
             # form so a ``..`` variant of an indexed path still de-duplicates.
-            file_path = (
-                os.path.normpath(os.path.abspath(raw_file_path)) if raw_file_path else ""
-            )
+            file_path = _normalize_index_path(raw_file_path)
             key = (study_uid, file_path)
             # Path collision must skip even when Study UID differs: upsert_rows would
             # otherwise rewrite patient/study metadata for that unique file_path.
@@ -470,6 +478,10 @@ class LocalStudyIndexService:
             existing_paths.add(file_path)
             normalized_row = dict(r)
             normalized_row["file_path"] = file_path
+            # Keep the study root in the same form so the file stays under it.
+            raw_root = (r.get("study_root_path") or "").strip()
+            if raw_root:
+                normalized_row["study_root_path"] = _normalize_index_path(raw_root)
             to_add.append(normalized_row)
         if to_add:
             store.upsert_rows(to_add)

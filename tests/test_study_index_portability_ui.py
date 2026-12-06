@@ -227,3 +227,38 @@ def test_import_entries_normalizes_dotdot_file_path(tmp_path) -> None:
     paths = {r["file_path"] for r in rows}
     assert os.path.abspath(str(tmp_path / "newfile.dcm")) in paths
     assert new_variant not in paths
+
+
+def test_import_entries_matches_legacy_unnormalized_stored_path(tmp_path) -> None:
+    """A stored ``..`` path from an older import still blocks its normalized twin."""
+    db = tmp_path / "idx.sqlite"
+    passphrase = "pw-legacy"
+    store = StudyIndexStore(str(db), passphrase)
+    store.init_schema()
+    root = os.path.abspath(str(tmp_path))
+    legacy = os.path.join(root, "sub", "..", "shared.dcm")
+    store.upsert_rows([_row(root, legacy, "1.study.alice")])
+
+    svc = _service_for(str(db), passphrase)
+    normalized = os.path.abspath(str(tmp_path / "shared.dcm"))
+    added, skipped = svc.import_entries([_row(root, normalized, "1.study.bob")])
+    assert (added, skipped) == (0, 1)
+    assert len(store.iter_all_entries()) == 1
+
+
+def test_import_entries_normalizes_study_root_path(tmp_path) -> None:
+    """Imported study roots are stored in the same normalized form as file paths."""
+    db = tmp_path / "idx.sqlite"
+    passphrase = "pw-root"
+    store = StudyIndexStore(str(db), passphrase)
+    store.init_schema()
+    root = os.path.abspath(str(tmp_path))
+    root_variant = os.path.join(root, "sub", "..")
+    file_variant = os.path.join(root_variant, "a.dcm")
+
+    svc = _service_for(str(db), passphrase)
+    added, _skipped = svc.import_entries([_row(root_variant, file_variant, "1.study.a")])
+    assert added == 1
+    (row,) = store.iter_all_entries()
+    assert row["study_root_path"] == root
+    assert row["file_path"].startswith(row["study_root_path"])
