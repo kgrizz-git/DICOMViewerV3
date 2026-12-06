@@ -21,7 +21,6 @@ Requirements:
 from __future__ import annotations
 
 from collections.abc import Callable
-from pathlib import Path
 
 from PySide6.QtCore import QBuffer, QIODevice, Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QPixmap
@@ -33,6 +32,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from utils.app_icon import app_icon_path
 from utils.config_manager import ConfigManager
 from version import __version__ as APP_VERSION
 
@@ -77,12 +77,7 @@ def show_about(
 
     # Load icon and convert to base64 for HTML embedding
     icon_html = ""
-    icon_path = (
-        Path(__file__).parent.parent.parent.parent
-        / "resources"
-        / "icons"
-        / "app-icon.png"
-    )
+    icon_path = app_icon_path()
     if icon_path.exists():
         pixmap = QPixmap(str(icon_path))
         # Scale icon to reasonable size (96x96 pixels for inline display)
