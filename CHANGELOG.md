@@ -7,6 +7,7 @@ All notable changes to DICOM Viewer V3 are documented here. The format is based 
 ## [Unreleased]
 
 ### Changed
+- **Interim app icon:** The app, About dialog, Windows/macOS/Linux builds, and the MSIX prototype now use a new DV3 icon (`resources/icons/app-icon.*`) until the final product name is chosen. The previous icon is kept in `resources/icons/alternate/`. **Semantic versioning note: no further bump** (still unreleased `0.5.0`; branding asset only).
 - **CodeRabbit auto-request removed:** CI no longer posts `@coderabbitai review` after the privacy gate; CodeRabbit ignores bot-authored commands, so the comment did nothing. Comment the command yourself to request a review. **Semantic versioning note: no further bump** (still unreleased `0.5.0`; contributor tooling only).
 - **Dependabot lock recompile:** A Dependabot pull request that edits the requirement files gets its hashed locks regenerated with the pinned uv compiler and CI restarted on that commit. **Semantic versioning note: no further bump** (still unreleased `0.5.0`; contributor tooling only).
 - **Dependency floors:** Cine export uses imageio 2.38.1. Contributor tooling is on ruff 0.17.3, lizard 1.24.3, mkdocs-material 9.8.0, zensical 0.0.74, and uv 0.13.5. The optional PHI-tools file pins presidio-analyzer 2.2.365 and presidio-image-redactor 0.0.61 (still `pillow<13`). Locks were recompiled with the pinned uv compiler. **Semantic versioning note: no further bump** (still unreleased `0.5.0`; patch-level dependency updates, no viewer behavior change).

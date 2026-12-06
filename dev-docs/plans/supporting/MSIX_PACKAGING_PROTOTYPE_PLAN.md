@@ -81,7 +81,7 @@ attempted here).
         declaration; Microsoft documents specifying both as redundant and an
         error if they contradict); `rescap:Capability Name="runFullTrust"`.
       - `assets/` Store logos (44/50/150 PNG) generated with Pillow from the
-        existing `resources/icons/dvv6ldvv6ldvv6ld_edit-removebg-preview.ico`.
+        app icon `resources/icons/app-icon.png`.
       - Minimal manifest skeleton (script fills `Identity.Version`; the
         `Application Id` is the `AppUserModelId` tail used by the Phase 1
         launch check):
@@ -144,7 +144,7 @@ attempted here).
   DLLs/pyd, Qt plugins, resources, and the LGPL `ffmpeg/ffmpeg.exe` under
   `dist/DICOMViewerV3/_internal/`. The release zip packs `dist/DICOMViewerV3`.
 - Added `windows/msix/AppxManifest.xml` (template), `windows/msix/assets/`
-  (44/50/150 logos generated from the interim DV3 icon `windows/msix/icon-source.png`, used until the final product name is chosen), `scripts/build_msix_manifest.py`, and
+  (44/50/150 logos generated from the interim DV3 app icon `resources/icons/app-icon.png`, used app-wide until the final product name is chosen), `scripts/build_msix_manifest.py`, and
   `tests/test_msix_manifest.py`. The script stages into `--out-dir` so `dist/`
   stays byte-identical to the release zip.
 

@@ -81,7 +81,7 @@ def show_about(
         Path(__file__).parent.parent.parent.parent
         / "resources"
         / "icons"
-        / "dvv6ldvv6ldvv6ld_edit-removebg-preview.png"
+        / "app-icon.png"
     )
     if icon_path.exists():
         pixmap = QPixmap(str(icon_path))

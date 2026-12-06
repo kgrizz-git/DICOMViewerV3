@@ -346,14 +346,14 @@ jobs:
         run: |
           # Copy icon to multiple sizes for better desktop environment compatibility
           # Desktop environments will use the appropriate size
-          cp resources/icons/dvv6ldvv6ldvv6ld_edit-removebg-preview.png \
+          cp resources/icons/app-icon.png \
              AppDir/usr/share/icons/hicolor/128x128/apps/DICOMViewerV3.png
-          cp resources/icons/dvv6ldvv6ldvv6ld_edit-removebg-preview.png \
+          cp resources/icons/app-icon.png \
              AppDir/usr/share/icons/hicolor/256x256/apps/DICOMViewerV3.png
-          cp resources/icons/dvv6ldvv6ldvv6ld_edit-removebg-preview.png \
+          cp resources/icons/app-icon.png \
              AppDir/usr/share/icons/hicolor/512x512/apps/DICOMViewerV3.png
           # Also add to scalable directory (desktop environments can scale as needed)
-          cp resources/icons/dvv6ldvv6ldvv6ld_edit-removebg-preview.png \
+          cp resources/icons/app-icon.png \
              AppDir/usr/share/icons/hicolor/scalable/apps/DICOMViewerV3.png
 
       - name: Create AppRun script

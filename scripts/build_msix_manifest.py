@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MSIX_DIR = ROOT / "windows" / "msix"
 TEMPLATE_PATH = MSIX_DIR / "AppxManifest.xml"
 ASSETS_DIR = MSIX_DIR / "assets"
-ICON_PATH = MSIX_DIR / "icon-source.png"  # interim DV3 icon until the final name is chosen
+ICON_PATH = ROOT / "resources" / "icons" / "app-icon.png"
 VERSION_FILE = ROOT / "src" / "version.py"
 
 # Shared identity constants (manifest template placeholders; also asserted in tests).
