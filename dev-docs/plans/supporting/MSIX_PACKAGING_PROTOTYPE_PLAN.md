@@ -265,12 +265,12 @@ attempted here).
       - [ ] Custom LUTs (`custom_luts.json`) persist; record whether the file
             lands under the real `%APPDATA%` path or a package-private redirect.
       - [ ] No writes into the package dir (spot-check: `Get-ChildItem` on
-            `InstallLocation` before/after; Process Monitor optional). Opt-in
-            diagnostics (`src/utils/debug_log.py`, enabled from a persisted
-            user setting) write to `get_private_app_dir("diagnostics")/debug.jsonl`
-            (private per-user storage) — if enabled during the test, record
-            whether the file lands at the real path or a package-private
-            redirect.
+            `InstallLocation` before/after; Process Monitor optional). Enable
+            diagnostics in Settings during the test. `configure_debug_logging()`
+            writes to `get_diagnostics_log_path()`, which on Windows is
+            `%LOCALAPPDATA%\DICOMViewerV3\private-storage\diagnostics\debug.jsonl`.
+            Inspect that file and record whether it is at the real path or a
+            package-private redirect.
       - [ ] Uninstall leaves no user data behind and re-install works.
 - [ ] Run WACK locally if the CI attempt was unavailable; capture the report.
 - [ ] Record expected-but-out-of-scope behavior: a self-signed sideloaded
@@ -472,7 +472,8 @@ redirected (copy-on-write) to package-private storage, so the context bullets,
 the Phase 1 functional check, and the Phase 2 checklist now require recording
 real path vs redirect for config, study index, and custom LUTs; the
 `DEBUG_AGENT_LOG` note was replaced with the actual opt-in diagnostics path
-(`src/utils/debug_log.py` → `get_private_app_dir("diagnostics")/debug.jsonl`);
+(`get_diagnostics_log_path()` →
+`%LOCALAPPDATA%\DICOMViewerV3\private-storage\diagnostics\debug.jsonl`);
 the manifest skeleton's `windows.fileTypeAssociation` extension and the unused
 `uap3` namespace were removed (the app does not handle startup/activation file
 arguments) and file associations are marked deferred; the determinism criterion

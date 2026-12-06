@@ -109,7 +109,7 @@ PyInstaller one-folder output specifically**.
 | Bundled `ffmpeg.exe` subprocess (cine export) | Subprocess spawn allowed under full trust | Include in package; no change needed |
 | `%TEMP%` usage | Works | No change |
 | VTK / OpenGL | Works under full trust | No special entitlement |
-| Debug logs | Same AppData redirect question as the user-profile writes row | Diagnostics are opt-in (`src/utils/debug_log.py`, enabled from a persisted user setting) and write to `get_private_app_dir("diagnostics")/debug.jsonl` — private per-user storage (same root as the study index), not the install dir; measure where the file lands under MSIX |
+| Debug logs | Same AppData redirect question as the user-profile writes row | Diagnostics are opt-in (`src/utils/debug_log.py`, enabled from a persisted user setting) and write to `get_diagnostics_log_path()` — on Windows `%LOCALAPPDATA%\DICOMViewerV3\private-storage\diagnostics\debug.jsonl`, under the same private-storage root as the study index, not the install dir; measure where the file lands under MSIX |
 | File associations (DICOM) | Declarable in the manifest | Deferred: the app does not yet handle files passed via activation arguments |
 | Updates | Store auto-update, or `.appinstaller` sideloading | Store auto-update preferred |
 | Store submission extras | Privacy policy URL is **always required** for Win32/Desktop Bridge apps; full-trust use needs a written justification; age-rating (IARC) questionnaire; screenshots; name reservation | Needs a privacy policy (already a Tier 1 readiness item) |
