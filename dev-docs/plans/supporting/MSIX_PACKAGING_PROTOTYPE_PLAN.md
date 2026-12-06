@@ -1,6 +1,6 @@
 # MSIX Packaging Prototype Plan
 
-**Status:** Phase 1 implemented (CI job unverified on a runner)
+**Status:** Phase 1 passed in CI (2026-12-06); Phase 2 local VM checks pending
 **Priority:** P1
 **TO_DO ref:** Release / Product — "Prepare for distributed release" §3 (Microsoft Store)
 **Last updated:** 2026-12-06
@@ -268,7 +268,35 @@ attempted here).
   fingerprint (`input_dist_sha256`) for the determinism comparison. Only the `.msix`, the public `.cer`, and `summary.txt` are uploaded; the key
   is created in `CurrentUser\My`, never exported, and removed in an `always()` cleanup step.
 
+### Phase 1 result (2026-12-06, run 47681516647 at `9c71b7c`)
+
+The first hosted run **passed**. All three platform builds and `msix_prototype` succeeded.
+
+- `makeappx` semantic validation, pack, and unpack round trip passed. Signing with a timestamp worked.
+- `Add-AppxPackage` installed `DICOMViewerV3_0.5.0.0_x64__ez4g2ty2hdwx2`.
+- Launch through the AppUserModelId worked. The `GetPackageFullName` identity proof matched, and the
+  process was still alive at the 60 s cap (`timeout-still-running`, the pass category).
+- **Config writes are redirected.** `config_location: package-private-redirect` and
+  `config_file_present: True`. The packaged app does not share settings with the zip build. Phase 2
+  must confirm this on a VM, and Phase 3 must decide whether that is acceptable.
+- `upx_scan: 0 of 703 PE files carry UPX sections`, so no separate non-UPX rebuild is needed.
+- `main_window_title: absent (warn)`. This is likely because hosted runners have no interactive
+  desktop. Phase 2 checks the title locally.
+- `input_dist_sha256: 87968EDB…` and `unsigned_package_sha256: 4FE66E95…` are recorded for a later
+  determinism comparison.
+
 ## Phase 2 — Local verification (maintainer, Windows VM)
+
+**Runbook:** [`scripts/msix_local_smoke.ps1`](../../../scripts/msix_local_smoke.ps1) (elevated PowerShell, `-ArtifactDir <downloaded artifact folder>`)
+imports the certificate, installs, launches via the AppUserModelId, records the title and the
+config / private-storage / custom-LUT locations, snapshots `InstallLocation`, walks the manual
+checklist (results in `msix-phase2-results-<timestamp>.txt`), and offers uninstall. It was not run locally
+(no `pwsh` on the authoring machine).
+
+**Now automated in CI** (boot-smoke step, not yet run on a hosted runner after this change):
+`private_storage_location` (the `private-storage` subdirectory), `install_dir_unchanged` (category `install-dir-modified`),
+`uninstall_leftover_redirect` (warn only; hard-failure categories `uninstall-failed` / `reinstall-failed`), and the same-package `reinstall` check.
+The VM still confirms these interactively, plus the items CI cannot do.
 
 - [ ] Download the artifact; import the **public** certificate
       (`prototype.cer` from the artifact, or the signer extracted via
@@ -290,13 +318,13 @@ attempted here).
       - [ ] Config persists across restart; record whether the config file
             lands at the real `%APPDATA%\DICOMViewerV3` path or a
             package-private redirect.
-      - [ ] Study index / private storage (`get_private_app_dir`) lands outside
+      - [ ] (CI records `private_storage_location`; VM confirms) Study index / private storage (`get_private_app_dir`) lands outside
             the install dir; record whether the path is the real `%LOCALAPPDATA%`
             location or a package-private redirect; confirm the `mpr-cache`
             subdir lands in the same place.
       - [ ] Custom LUTs (`custom_luts.json`) persist; record whether the file
             lands under the real `%APPDATA%` path or a package-private redirect.
-      - [ ] No writes into the package dir (spot-check: `Get-ChildItem` on
+      - [ ] (CI: `install_dir_unchanged` proves the real package install directory's file list and sizes are unchanged; virtualized writes and same-size overwrites are not detected, so VM / ProcMon covers those) No writes into the package dir (spot-check: `Get-ChildItem` on
             `InstallLocation` before/after; Process Monitor optional). The
             diagnostics log path is `get_diagnostics_log_path()`, which on
             Windows is
@@ -310,7 +338,7 @@ attempted here).
             install dir. Testing the real write path would need a separate
             local build with a `DEBUG_*` flag enabled, which must never be
             committed.
-      - [ ] Uninstall leaves no user data behind and re-install works.
+      - [ ] Uninstall leaves no user data behind and re-install works. Recorded in CI (warn only): `uninstall_leftover_redirect`, `reinstall`; confirm on the VM.
 - [ ] Run WACK locally if the CI attempt was unavailable; capture the report.
 - [ ] Record expected-but-out-of-scope behavior: a self-signed sideloaded
       package may still be blocked by Smart App Control enforcement; the Store

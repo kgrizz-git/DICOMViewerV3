@@ -839,6 +839,17 @@ jobs:
           Write-Host "PackageFullName: $($pkg.PackageFullName)"
           "package_full_name: $($pkg.PackageFullName)" | Out-File $summary -Encoding utf8 -Append
 
+          # Phase 2 automation: snapshot the real package install directory (relative path + size).
+          # A later snapshot proves the file list and sizes are unchanged. It does NOT detect
+          # virtualized writes (redirected elsewhere) or same-size overwrites; the VM / ProcMon
+          # check covers those.
+          function Get-DirSnapshot([string]$dir) {
+            $root = (Resolve-Path $dir).Path.TrimEnd('\')
+            @(Get-ChildItem -Path $root -Recurse -File -Force -ErrorAction SilentlyContinue |
+              ForEach-Object { '{0}|{1}' -f $_.FullName.Substring($root.Length), $_.Length } | Sort-Object)
+          }
+          $installSnapshotBefore = Get-DirSnapshot $pkg.InstallLocation
+
           # Launch through the AppUserModelId so the brokered identity is exercised.
           $launch = Get-Date
           try {
@@ -906,8 +917,60 @@ jobs:
             Finish 'early-exit' "exit code $code" $false
           }
           Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+          Wait-Process -Id $proc.Id -Timeout 15 -ErrorAction SilentlyContinue
           'process_exit_code: unavailable (still running at cap; stopped by harness)' | Out-File $summary -Encoding utf8 -Append
           if (-not $where) { Finish 'config-missing' 'no config directory at real or redirected AppData path' $false }
+
+          # Private storage location (warn only): <app dir>\private-storage per get_private_app_dir().
+          $privReal = Join-Path $env:LOCALAPPDATA 'DICOMViewerV3\private-storage'
+          $privRedirect = Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)\LocalCache\Local\DICOMViewerV3\private-storage"
+          $privWhere = 'none'
+          if (Test-Path $privRedirect) { $privWhere = 'package-private-redirect' }
+          elseif (Test-Path $privReal) { $privWhere = 'real-path' }
+          "private_storage_location: $privWhere" | Out-File $summary -Encoding utf8 -Append
+          if ($privWhere -eq 'none') { Write-Output '::warning::no private storage directory found at real or redirected path' }
+
+          # Install-dir no-writes check: compare against the snapshot taken right after install.
+          $installSnapshotAfter = Get-DirSnapshot $pkg.InstallLocation
+          $unchanged = (($installSnapshotBefore -join "`n") -ceq ($installSnapshotAfter -join "`n"))
+          "install_dir_unchanged: $unchanged" | Out-File $summary -Encoding utf8 -Append
+          if (-not $unchanged) { Finish 'install-dir-modified' 'package install directory file list or sizes changed while the app ran' $false }
+
+          # Uninstall check. Leftover redirect folders are recorded (warn only).
+          $pfn = $pkg.PackageFamilyName
+          $fullName = $pkg.PackageFullName
+          $removeThrew = $false
+          try { Remove-AppxPackage -Package $fullName -ErrorAction Stop } catch { $removeThrew = $true }
+          $stillInstalled = $true
+          for ($i = 0; $i -lt 15; $i++) {
+            if (-not (Get-AppxPackage -Name 'DICOMViewerV3*')) { $stillInstalled = $false; break }
+            Start-Sleep -Seconds 1
+          }
+          "uninstall_remove_threw: $removeThrew" | Out-File $summary -Encoding utf8 -Append
+          "uninstall_removed: $(-not $stillInstalled)" | Out-File $summary -Encoding utf8 -Append
+          if ($stillInstalled) { Finish 'uninstall-failed' 'package still registered after Remove-AppxPackage' $false }
+          $redirectDirs = @(
+            (Join-Path $env:LOCALAPPDATA "Packages\$pfn\LocalCache\Roaming\DICOMViewerV3"),
+            (Join-Path $env:LOCALAPPDATA "Packages\$pfn\LocalCache\Local\DICOMViewerV3")
+          )
+          $leftover = $true
+          for ($i = 0; $i -lt 5; $i++) {  # cleanup can lag the unregister
+            $leftover = [bool]($redirectDirs | Where-Object { Test-Path $_ })
+            if (-not $leftover) { break }
+            Start-Sleep -Seconds 1
+          }
+          "uninstall_leftover_redirect: $leftover" | Out-File $summary -Encoding utf8 -Append
+          if ($leftover) { Write-Output '::warning::package-private redirect folder remains after uninstall' }
+
+          # Reinstall the same signed package, confirm, then remove it.
+          $reinstall = 'failed'
+          try {
+            Add-AppxPackage -Path "$out/DICOMViewerV3.msix" -ErrorAction Stop
+            if (Get-AppxPackage -Name 'DICOMViewerV3*') { $reinstall = 'ok' }
+          } catch { $reinstall = 'failed' }
+          "reinstall: $reinstall" | Out-File $summary -Encoding utf8 -Append
+          Get-AppxPackage -Name 'DICOMViewerV3*' | Remove-AppxPackage -ErrorAction SilentlyContinue
+          if ($reinstall -ne 'ok') { Finish 'reinstall-failed' 'reinstall of the same package failed' $false }
           Finish 'timeout-still-running' 'process alive under package identity; treated as pass' $true
 
       - name: Remove signing certificate (cleanup)
