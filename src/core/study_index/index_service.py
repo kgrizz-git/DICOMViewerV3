@@ -10,7 +10,7 @@ import shutil
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any, Protocol
 
 _logger = logging.getLogger(__name__)
 
@@ -26,8 +26,13 @@ from core.study_index.sqlcipher_store import StudyIndexStore
 from utils.config_manager import ConfigManager
 from utils.privacy.safe_storage import DeletionResult, secure_unlink
 
-if TYPE_CHECKING:
-    from core.study_index.index_integrity_thread import StudyIndexIntegrityThread
+
+class _TrackedThread(Protocol):
+    """The slice of ``QThread`` the write guard needs (avoids an import cycle)."""
+
+    def isRunning(self) -> bool: ...
+
+    def isFinished(self) -> bool: ...
 
 
 def _safe_remove(path: str) -> None:
@@ -64,7 +69,7 @@ class LocalStudyIndexService:
         self._parent = parent_widget
         self._write_thread: StudyIndexWriteThread | None = None
         self._folder_thread: StudyIndexFolderThread | None = None
-        self._integrity_threads: list[StudyIndexIntegrityThread] = []
+        self._integrity_threads: list[_TrackedThread] = []
         self._folder_cancel = False
         self._schema_initialized = False
         self._cached_db_path: str = ""
@@ -316,7 +321,7 @@ class LocalStudyIndexService:
     # --- Move / Export / Import ----------------------------------------------
 
     def track_integrity_thread(
-        self, thread: StudyIndexIntegrityThread | None
+        self, thread: _TrackedThread | None
     ) -> None:
         """Record a GUI-owned integrity thread so the write guard can see it.
 
