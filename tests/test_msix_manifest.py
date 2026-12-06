@@ -40,7 +40,7 @@ def root() -> ET.Element:
 
 def test_version_is_four_part_from_version_py(root: ET.Element) -> None:
     version = root.find("m:Identity", _NS).get("Version")
-    assert version == bmm.read_app_version() + ".0"
+    assert version == bmm.to_msix_version(bmm.read_app_version())
     assert len(version.split(".")) == 4
 
 
@@ -138,3 +138,54 @@ def test_cli_rejects_mismatched_version(tmp_path: Path) -> None:
         check=False,
     )
     assert result.returncode != 0
+
+
+def test_application_id_and_executable(root: ET.Element) -> None:
+    app = root.find("m:Applications/m:Application", _NS)
+    assert app.get("Id") == bmm.IDENTITY_NAME
+    assert app.get("Executable") == bmm.EXECUTABLE_NAME
+
+
+@pytest.mark.parametrize(("name", "size"), list(bmm.LOGO_SIZES.items()))
+def test_committed_logo_sizes(name: str, size: int) -> None:
+    from PIL import Image
+
+    with Image.open(bmm.ASSETS_DIR / name) as img:
+        assert img.size == (size, size)
+
+
+def test_generate_assets_writes_expected_sizes(tmp_path: Path) -> None:
+    from PIL import Image
+
+    written = bmm.generate_assets(out_dir=tmp_path)
+    assert {p.name for p in written} == set(bmm.LOGO_SIZES)
+    for path in written:
+        with Image.open(path) as img:
+            assert img.size == (bmm.LOGO_SIZES[path.name],) * 2
+
+
+def test_unresolved_placeholder_raises(tmp_path: Path) -> None:
+    template = tmp_path / "AppxManifest.xml"
+    template.write_text('<Package Name="{{UNKNOWN}}" />', "utf-8")
+    with pytest.raises(ValueError):
+        bmm.render_manifest("1.2.3", template=template)
+
+
+def test_build_in_place_writes_into_dist(tmp_path: Path) -> None:
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / bmm.EXECUTABLE_NAME).write_bytes(b"MZ")
+    bmm.build(dist, None)
+    assert (dist / "AppxManifest.xml").is_file()
+    assert (dist / "assets" / "StoreLogo.png").is_file()
+
+
+@pytest.mark.parametrize("where", ["parent", "inside"])
+def test_build_refuses_dangerous_out_dir(tmp_path: Path, where: str) -> None:
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / bmm.EXECUTABLE_NAME).write_bytes(b"MZ")
+    out = tmp_path if where == "parent" else dist / "stage"
+    with pytest.raises(ValueError):
+        bmm.build(dist, out)
+    assert (dist / bmm.EXECUTABLE_NAME).is_file()

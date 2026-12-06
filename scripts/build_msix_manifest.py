@@ -96,6 +96,15 @@ def generate_assets(out_dir: Path = ASSETS_DIR, icon: Path = ICON_PATH) -> list[
     return written
 
 
+def _check_safe_out_dir(dist: Path, out_dir: Path) -> None:
+    """Refuse an --out-dir whose deletion would destroy --dist or a whole tree."""
+    out_res, dist_res = out_dir.resolve(), dist.resolve()
+    if out_res == Path(out_res.anchor) or out_res in dist_res.parents:
+        raise ValueError("--out-dir must not be a filesystem root or contain --dist")
+    if dist_res in out_res.parents:
+        raise ValueError("--out-dir must not be inside --dist")
+
+
 def build(dist: Path, out_dir: Path | None) -> str:
     """Render manifest + assets into the package root; return the MSIX version."""
     if not (dist / EXECUTABLE_NAME).is_file():
@@ -105,6 +114,7 @@ def build(dist: Path, out_dir: Path | None) -> str:
         raise FileNotFoundError(f"Missing logo assets in {ASSETS_DIR}: {missing}")
     target = dist
     if out_dir is not None and out_dir.resolve() != dist.resolve():
+        _check_safe_out_dir(dist, out_dir)
         if out_dir.exists():
             shutil.rmtree(out_dir)
         shutil.copytree(dist, out_dir)
@@ -151,10 +161,16 @@ def main(argv: list[str] | None = None) -> int:
     try:
         msix_version = build(args.dist, args.out_dir)
     except FileNotFoundError:
-        print("error: --dist is missing the executable or logo assets", file=sys.stderr)
+        if not (args.dist / EXECUTABLE_NAME).is_file():
+            print(f"error: {EXECUTABLE_NAME} not found in --dist", file=sys.stderr)
+        else:
+            print("error: logo assets missing; run --generate-assets", file=sys.stderr)
         return 1
-    except (OSError, ValueError):
-        print("error: could not render the MSIX manifest", file=sys.stderr)
+    except ValueError:
+        print("error: invalid --out-dir or version (see build())", file=sys.stderr)
+        return 1
+    except OSError:
+        print("error: could not stage or write the MSIX package files", file=sys.stderr)
         return 1
     print(msix_version)
     return 0
