@@ -17,9 +17,10 @@
        msix-phase2-results-<timestamp>.txt into the artifact folder.
     7. Offers uninstall.
   Optional (asked first): the zip-to-Store settings carry-over test. You run the zip build once
-  and change a visible setting before the package is installed, so a real config.json exists.
-  The script then records whether the packaged app reads that setting on first launch, and
-  whether a change made in the packaged app leaves the real config.json untouched.
+  and change a visible setting before the package is installed, so a real
+  dicom_viewer_config.json exists. The script then records whether the packaged app reads that
+  setting on first launch, and whether a change made in the packaged app leaves the real
+  dicom_viewer_config.json untouched.
 
   Safety: no network calls. It never opens, lists or reads DICOM data; when you do the manual
   checklist, use reviewed de-identified fixtures only. It records only fixed strings and
@@ -65,10 +66,17 @@ Record "phase2_run: $(Get-Date -Format 'yyyy-MM-dd')"
 # Relative path + size listing of the real package install directory. Comparing two snapshots
 # proves the file list and sizes are unchanged. It does NOT detect virtualized writes
 # (redirected elsewhere) or same-size overwrites; use Process Monitor for those.
+# Returns an object with .Entries (the listing) and .Complete (False when enumeration errors
+# occurred, e.g. an inaccessible subtree); an incomplete snapshot cannot prove equality.
 function Get-DirSnapshot([string]$dir) {
   $root = (Resolve-Path $dir).Path.TrimEnd('\')
-  @(Get-ChildItem -Path $root -Recurse -File -Force -ErrorAction SilentlyContinue |
+  $enumErrors = @()
+  $entries = @(Get-ChildItem -Path $root -Recurse -File -Force -ErrorAction SilentlyContinue -ErrorVariable enumErrors |
     ForEach-Object { '{0}|{1}' -f $_.FullName.Substring($root.Length), $_.Length } | Sort-Object)
+  [pscustomobject]@{
+    Entries  = $entries
+    Complete = (@($enumErrors).Count -eq 0)
+  }
 }
 
 # Returns 'package-private-redirect', 'real-path' or 'none' for a given subpath.
@@ -84,7 +92,7 @@ Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\LocalMachine\Trusted
 Record 'certificate_imported: True'
 
 # ---- 0. Optional zip-to-Store settings carry-over test (must run before install) ----------
-$realConfig = Join-Path $env:APPDATA 'DICOMViewerV3\config.json'
+$realConfig = Join-Path $env:APPDATA 'DICOMViewerV3\dicom_viewer_config.json'
 $carryover = (Read-Host 'Run the zip-to-Store settings carry-over test? y/n').Trim().ToLower() -eq 'y'
 $realConfigHashBefore = $null
 $existing = Get-AppxPackage -Name 'DICOMViewerV3*' | Select-Object -First 1
@@ -105,7 +113,7 @@ if ($carryover) {
   $present = Test-Path $realConfig
   Record "carryover_real_config_present: $present"
   if ($present) { $realConfigHashBefore = (Get-FileHash $realConfig -Algorithm SHA256).Hash }
-  else { Write-Output 'No real config.json found; the zip build did not save settings. Carry-over results will be inconclusive.' }
+  else { Write-Output 'No real dicom_viewer_config.json found; the zip build did not save settings. Carry-over results will be inconclusive.' }
 }
 
 # A previous run may have left the package installed: offer reuse or a clean reinstall.
@@ -158,7 +166,7 @@ if ($carryover) {
   } else {
     Record 'carryover_real_config_unchanged: inconclusive (no real config before install)'
   }
-  $redirectConfig = Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)\LocalCache\Roaming\DICOMViewerV3\config.json"
+  $redirectConfig = Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)\LocalCache\Roaming\DICOMViewerV3\dicom_viewer_config.json"
   Record "carryover_redirect_config_present: $(Test-Path $redirectConfig)"
 }
 
@@ -168,7 +176,7 @@ if ($carryover) {
 # %LOCALAPPDATA%\Packages\<PackageFamilyName>\LocalCache\{Roaming,Local}.
 $cache = Join-Path $env:LOCALAPPDATA "Packages\$pfn\LocalCache"
 function Report-Locations([string]$prefix) {
-  Record "${prefix}config_location: $(Find-StorageLocation $env:APPDATA (Join-Path $cache 'Roaming') 'DICOMViewerV3')"
+  Record "${prefix}config_location: $(Find-StorageLocation $env:APPDATA (Join-Path $cache 'Roaming') 'DICOMViewerV3\dicom_viewer_config.json')"
   # get_private_app_dir('private-storage') -> <LOCALAPPDATA>\DICOMViewerV3\private-storage
   Record "${prefix}private_storage_location: $(Find-StorageLocation $env:LOCALAPPDATA (Join-Path $cache 'Local') 'DICOMViewerV3\private-storage')"
   Record "${prefix}custom_luts_location: $(Find-StorageLocation $env:APPDATA (Join-Path $cache 'Roaming') 'DICOMViewerV3\custom_luts.json')"
@@ -204,8 +212,12 @@ Report-Locations 'post_'
 Get-PackagedProcess | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Seconds 3
 $installAfter = Get-DirSnapshot $pkg.InstallLocation
-$unchanged = (($installBefore -join "`n") -ceq ($installAfter -join "`n"))
-Record "install_dir_unchanged: $unchanged"
+if (-not $installBefore.Complete -or -not $installAfter.Complete) {
+  Record 'install_dir_unchanged: inconclusive (snapshot incomplete)'
+} else {
+  $unchanged = (($installBefore.Entries -join "`n") -ceq ($installAfter.Entries -join "`n"))
+  Record "install_dir_unchanged: $unchanged"
+}
 
 # ---- 7. Optional uninstall ------------------------------------------------------------------
 $ans = (Read-Host 'Uninstall the package now and check for leftover data? y/n').Trim().ToLower()

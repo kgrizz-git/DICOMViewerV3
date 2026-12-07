@@ -251,7 +251,7 @@ attempted here).
 
 - The main-window title is sampled during the 20 s liveness wait, so the 15 s warn-only deadline is
   checked before the config wait.
-- The `config-missing` check uses the `DICOMViewerV3` AppData **directory**, not a config file. `ConfigManager` creates the directory at startup but writes `config.json` only on save, so a clean first launch may have no file. The summary records `config_file_present` separately.
+- The `config-missing` check uses the `DICOMViewerV3` AppData **directory**, not a config file. `ConfigManager` creates the directory at startup but writes `dicom_viewer_config.json` only on save, so a clean first launch may have no file. The summary records `config_file_present` separately.
 - Added the `msix_prototype` job and the `build_msix_prototype` dispatch input (default false) to
   `.github/workflows/build.yml`; the job needs `build`, runs only on `workflow_dispatch` with the input
   true and `publish_to_release` not true, and has `contents: read` only. Tag path and `prepare_release`
@@ -320,11 +320,11 @@ The VM still confirms these interactively, plus the items CI cannot do.
             package-private redirect.
       - [ ] **Zip-to-Store settings carry-over.** Before installing the
             package, run the zip build once and change a visible setting so a
-            real `%APPDATA%\DICOMViewerV3\config.json` exists. Then install and
+            real `%APPDATA%\DICOMViewerV3\dicom_viewer_config.json` exists. Then install and
             launch the package. Record whether the packaged app shows that
             setting on first launch (reads fall through to the real file) or
             starts from defaults. Then change a setting in the packaged app and
-            confirm the real `config.json` is unchanged (writes are redirected).
+            confirm the real `dicom_viewer_config.json` is unchanged (writes are redirected).
             This result decides the Phase 3 settings item.
             `scripts/msix_local_smoke.ps1` offers this test first (answer `y`),
             removes any installed package so the result is clean, and records
