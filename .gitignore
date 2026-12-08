@@ -379,6 +379,8 @@ dev-docs/security/dependabot-*.csv
 .AppleDouble
 .LSOverride
 Icon?
+# Icon? targets the macOS "Icon\r" file but also matches the icons/ folder on case-insensitive filesystems.
+!resources/icons/
 
 # Claude Code — local per-user permission grants (machine-specific, not for shared history)
 .claude/settings.local.json

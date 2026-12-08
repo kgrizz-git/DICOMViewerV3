@@ -1,9 +1,9 @@
 # MSIX Packaging Prototype Plan
 
-**Status:** Ready for review (not started)
+**Status:** Phase 1 passed in CI (2026-12-06); Phase 2 local VM checks pending
 **Priority:** P1
 **TO_DO ref:** Release / Product — "Prepare for distributed release" §3 (Microsoft Store)
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-06
 
 ## Goal
 
@@ -81,7 +81,7 @@ attempted here).
         declaration; Microsoft documents specifying both as redundant and an
         error if they contradict); `rescap:Capability Name="runFullTrust"`.
       - `assets/` Store logos (44/50/150 PNG) generated with Pillow from the
-        existing `resources/icons/dvv6ldvv6ldvv6ld_edit-removebg-preview.ico`.
+        app icon `resources/icons/app-icon.png`.
       - Minimal manifest skeleton (script fills `Identity.Version`; the
         `Application Id` is the `AppUserModelId` tail used by the Phase 1
         launch check):
@@ -137,9 +137,20 @@ attempted here).
       `Publisher` equals the signing-cert subject constant shared with the
       manifest renderer.
 
+### Phase 0 progress (2026-12-06)
+
+- `dist/` layout confirmed from `DICOMViewerV3.spec` (PyInstaller 6.22.3, default
+  `contents_directory`): `dist/DICOMViewerV3/DICOMViewerV3.exe` at the root, with
+  DLLs/pyd, Qt plugins, resources, and the LGPL `ffmpeg/ffmpeg.exe` under
+  `dist/DICOMViewerV3/_internal/`. The release zip packs `dist/DICOMViewerV3`.
+- Added `windows/msix/AppxManifest.xml` (template), `windows/msix/assets/`
+  (44/50/150 logos generated from the interim DV3 app icon `resources/icons/app-icon.png`, used app-wide until the final product name is chosen), `scripts/build_msix_manifest.py`, and
+  `tests/test_msix_manifest.py`. The script stages into `--out-dir` so `dist/`
+  stays byte-identical to the release zip.
+
 ## Phase 1 — CI packaging + automated boot smoke
 
-- [ ] New job `msix_prototype` in `.github/workflows/build.yml`:
+- [x] New job `msix_prototype` in `.github/workflows/build.yml`:
       `needs: build`, `runs-on: windows-latest`, gated to run only when
       `build_msix_prototype` is true **and** `publish_to_release` is not true
       (`build_msix_prototype` is a new `workflow_dispatch` input, default
@@ -147,7 +158,7 @@ attempted here).
       skips the `DICOMViewerV3-Windows` artifact when `publish_to_release` is
       true, so with it enabled the prototype job would have nothing to
       download). Downloads the `DICOMViewerV3-Windows` artifact.
-- [ ] Steps:
+- [x] Steps:
       1. **Stage, don't mutate**: render into a copy
          (`python scripts/build_msix_manifest.py --dist dist/DICOMViewerV3
          --out-dir build/msix/stage --version "$(python -c 'from src.version
@@ -223,7 +234,7 @@ attempted here).
          `Trusted People` without the private key ever leaving the runner.
          (Fallback documented in Phase 2: extract the signer from the package
          itself with `Get-AuthenticodeSignature` → `$sig.SignerCertificate`.)
-- [ ] Windows App Certification Kit (WACK): **do not attempt on the runner.**
+- [x] Windows App Certification Kit (WACK): **do not attempt on the runner.**
       WACK requires an active interactive user session and cannot run in
       Session 0 (which is where hosted-runner jobs execute) — so `appcert.exe`
       would fail regardless of whether the binary is present
@@ -233,10 +244,59 @@ attempted here).
       the install boot smoke as its signals. (Verified 2026-12-04: Windows SDK
       10.1.26100.9457 on the image supplies makeappx/signtool; VS MSIX Packaging
       workload and Inno Setup 6.7.1 are also present for the fallback chain.)
-- [ ] No changes to the tag-release path (zip/dmg/AppImage) or to
+- [x] No changes to the tag-release path (zip/dmg/AppImage) or to
       `prepare_release`.
 
+### Phase 1 progress (2026-12-06)
+
+- The main-window title is sampled during the 20 s liveness wait, so the 15 s warn-only deadline is
+  checked before the config wait.
+- The `config-missing` check uses the `DICOMViewerV3` AppData **directory**, not a config file. `ConfigManager` creates the directory at startup but writes `dicom_viewer_config.json` only on save, so a clean first launch may have no file. The summary records `config_file_present` separately.
+- Added the `msix_prototype` job and the `build_msix_prototype` dispatch input (default false) to
+  `.github/workflows/build.yml`; the job needs `build`, runs only on `workflow_dispatch` with the input
+  true and `publish_to_release` not true, and has `contents: read` only. Tag path and `prepare_release`
+  are untouched. **Not yet run on a hosted runner**: the PowerShell steps were not executed locally
+  (no `pwsh`), so the first dispatch run is the real test.
+- **Non-UPX variant, as implemented:** `build.yml` never installs UPX, so PyInstaller's `upx=True` is a
+  no-op unless the runner image ships it. Rather than a second full freeze, the job scans the staged PE
+  files for UPX sections and records `upx_scan` in the summary (warns if any are packed). A packed
+  result means Phase 2 needs a real non-UPX rebuild.
+- Success-path category: a process still alive under the matching package identity at the cap is
+  reported as `timeout-still-running` and treated as a pass; the config check accepts either the real
+  `%APPDATA%` path or the package-private redirect and records which.
+- `summary.txt` records the unsigned package SHA-256 (`unsigned_package_sha256`) and the input-`dist`
+  fingerprint (`input_dist_sha256`) for the determinism comparison. Only the `.msix`, the public `.cer`, and `summary.txt` are uploaded; the key
+  is created in `CurrentUser\My`, never exported, and removed in an `always()` cleanup step.
+
+### Phase 1 result (2026-12-06, run 47681516647 at `9c71b7c`)
+
+The first hosted run **passed**. All three platform builds and `msix_prototype` succeeded.
+
+- `makeappx` semantic validation, pack, and unpack round trip passed. Signing with a timestamp worked.
+- `Add-AppxPackage` installed `DICOMViewerV3_0.5.0.0_x64__ez4g2ty2hdwx2`.
+- Launch through the AppUserModelId worked. The `GetPackageFullName` identity proof matched, and the
+  process was still alive at the 60 s cap (`timeout-still-running`, the pass category).
+- **Config writes are redirected.** `config_location: package-private-redirect` and
+  `config_file_present: True`. The packaged app does not share settings with the zip build. Phase 2
+  must confirm this on a VM, and Phase 3 must decide whether that is acceptable.
+- `upx_scan: 0 of 703 PE files carry UPX sections`, so no separate non-UPX rebuild is needed.
+- `main_window_title: absent (warn)`. This is likely because hosted runners have no interactive
+  desktop. Phase 2 checks the title locally.
+- `input_dist_sha256: 87968EDB…` and `unsigned_package_sha256: 4FE66E95…` are recorded for a later
+  determinism comparison.
+
 ## Phase 2 — Local verification (maintainer, Windows VM)
+
+**Runbook:** [`scripts/msix_local_smoke.ps1`](../../../scripts/msix_local_smoke.ps1) (elevated PowerShell, `-ArtifactDir <downloaded artifact folder>`)
+imports the certificate, installs, launches via the AppUserModelId, records the title and the
+config / private-storage / custom-LUT locations, snapshots `InstallLocation`, walks the manual
+checklist (results in `msix-phase2-results-<timestamp>.txt`), and offers uninstall. It was not run locally
+(no `pwsh` on the authoring machine).
+
+**Now automated in CI** (boot-smoke step, not yet run on a hosted runner after this change):
+`private_storage_location` (the `private-storage` subdirectory), `install_dir_unchanged` (category `install-dir-modified`),
+`uninstall_leftover_redirect` (warn only; hard-failure categories `uninstall-failed` / `reinstall-failed`), and the same-package `reinstall` check.
+The VM still confirms these interactively, plus the items CI cannot do.
 
 - [ ] Download the artifact; import the **public** certificate
       (`prototype.cer` from the artifact, or the signer extracted via
@@ -258,13 +318,25 @@ attempted here).
       - [ ] Config persists across restart; record whether the config file
             lands at the real `%APPDATA%\DICOMViewerV3` path or a
             package-private redirect.
-      - [ ] Study index / private storage (`get_private_app_dir`) lands outside
+      - [ ] **Zip-to-Store settings carry-over.** Before installing the
+            package, run the zip build once and switch the theme to **light** (the
+            built-in default is dark, so only light shows an import) so a
+            real `%APPDATA%\DICOMViewerV3\dicom_viewer_config.json` exists. Then install and
+            launch the package. Record whether the packaged app shows that
+            setting on first launch (reads fall through to the real file) or
+            starts from defaults. Then change a setting in the packaged app and
+            confirm the real `dicom_viewer_config.json` is unchanged (writes are redirected).
+            This result decides the Phase 3 settings item.
+            `scripts/msix_local_smoke.ps1` offers this test first (answer `y`),
+            removes any installed package so the result is clean, and records
+            `carryover_*` lines in the results file.
+      - [ ] (CI records `private_storage_location`; VM confirms) Study index / private storage (`get_private_app_dir`) lands outside
             the install dir; record whether the path is the real `%LOCALAPPDATA%`
             location or a package-private redirect; confirm the `mpr-cache`
             subdir lands in the same place.
       - [ ] Custom LUTs (`custom_luts.json`) persist; record whether the file
             lands under the real `%APPDATA%` path or a package-private redirect.
-      - [ ] No writes into the package dir (spot-check: `Get-ChildItem` on
+      - [ ] (CI: `install_dir_unchanged` proves the real package install directory's file list and sizes are unchanged; virtualized writes and same-size overwrites are not detected, so VM / ProcMon covers those) No writes into the package dir (spot-check: `Get-ChildItem` on
             `InstallLocation` before/after; Process Monitor optional). The
             diagnostics log path is `get_diagnostics_log_path()`, which on
             Windows is
@@ -278,7 +350,7 @@ attempted here).
             install dir. Testing the real write path would need a separate
             local build with a `DEBUG_*` flag enabled, which must never be
             committed.
-      - [ ] Uninstall leaves no user data behind and re-install works.
+      - [ ] Uninstall leaves no user data behind and re-install works. Recorded in CI (warn only): `uninstall_leftover_redirect`, `reinstall`; confirm on the VM.
 - [ ] Run WACK locally if the CI attempt was unavailable; capture the report.
 - [ ] Record expected-but-out-of-scope behavior: a self-signed sideloaded
       package may still be blocked by Smart App Control enforcement; the Store
@@ -295,6 +367,19 @@ attempted here).
 - [ ] Update `info/PREPARE_FOR_DISTRIBUTED_RELEASE.md` §3 checklist (packaging
       item + submission-readiness items) and `info/BUILDING_EXECUTABLES.md` with
       the MSIX build steps if the prototype passes.
+- [ ] **Settings separation (decided 2026-12-06: accept the redirect).** CI
+      shows the packaged app writes config to package-private storage, not the
+      real `%APPDATA%`. Keep the platform default. Do not declare the
+      restricted `unvirtualizedResources` capability to opt out: it draws extra
+      Store review for a convenience. The redirect also helps privacy, because
+      uninstalling the Store app removes its config and cached study data.
+      - [ ] Add a user-docs note (Store install section) saying the Store
+            version keeps its own settings, separate from the zip build, and
+            that uninstalling it removes them. Wording depends on the Phase 2
+            carry-over result.
+      - [ ] Fallback, only if Phase 2 shows reads do **not** fall through
+            **and** users ask for it: a one-time "import settings from the zip
+            install" action. Not planned otherwise.
 - [ ] Present the follow-up decision to the maintainer (not executed here):
       Store Individual account (free) + name reservation + privacy policy +
       age rating + full-trust justification → first submission.

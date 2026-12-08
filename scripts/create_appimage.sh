@@ -21,7 +21,7 @@
 #
 # Requirements:
 #   - PyInstaller build must exist in dist/DICOMViewerV3/
-#   - Icon must exist at resources/icons/dvv6ldvv6ldvv6ld_edit-removebg-preview.png
+#   - Icon must exist at resources/icons/app-icon.png
 #   - Run from project root directory
 #
 
@@ -47,7 +47,7 @@ APPIMAGE_NAME="${APP_NAME}-${VERSION}-${ARCH}.AppImage"
 # Directories
 APPDIR="${PROJECT_ROOT}/AppDir"
 DIST_DIR="${PROJECT_ROOT}/dist/${APP_NAME}"
-ICON_SOURCE="${PROJECT_ROOT}/resources/icons/dvv6ldvv6ldvv6ld_edit-removebg-preview.png"
+ICON_SOURCE="${PROJECT_ROOT}/resources/icons/app-icon.png"
 APPIMAGETOOL_URL="https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage"
 APPIMAGETOOL="${PROJECT_ROOT}/appimagetool-x86_64.AppImage"
 

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MSIX manifest template (prototype). Rendered by scripts/build_msix_manifest.py,
+  which substitutes the double-brace placeholders. Publisher is a prototype-only
+  placeholder: the signing certificate subject must equal it, and the real
+  Publisher string from Partner Center must be used verbatim at submission.
+  No file associations are declared (deferred; see MSIX_PACKAGING_PROTOTYPE_PLAN.md).
+-->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap uap10 rescap">
+  <Identity Name="{{IDENTITY_NAME}}" Publisher="{{PUBLISHER}}" ProcessorArchitecture="x64" Version="{{VERSION}}" />
+  <Properties>
+    <DisplayName>DICOM Viewer V3</DisplayName>
+    <PublisherDisplayName>Prototype</PublisherDisplayName>
+    <Logo>assets\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Applications>
+    <Application Id="DICOMViewerV3" Executable="DICOMViewerV3.exe"
+                 uap10:RuntimeBehavior="packagedClassicApp"
+                 uap10:TrustLevel="mediumIL">
+      <uap:VisualElements DisplayName="DICOM Viewer V3" Square150x150Logo="assets\Square150x150Logo.png" Square44x44Logo="assets\Square44x44Logo.png" Description="Advanced DICOM viewer (research/education; not for diagnostic use)" BackgroundColor="transparent" />
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

@@ -260,7 +260,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon='resources/icons/dvv6ldvv6ldvv6ld_edit-removebg-preview.ico',  # Windows icon
+    icon='resources/icons/app-icon.ico',  # Windows icon
 )
 
 coll = COLLECT(
@@ -280,13 +280,13 @@ coll = COLLECT(
 app = BUNDLE(
     coll,
     name='DICOMViewerV3.app',
-    icon='resources/icons/dvv6ldvv6ldvv6ld_edit-removebg-preview.icns',  # macOS icon
+    icon='resources/icons/app-icon.icns',  # macOS icon
     bundle_identifier='com.dicomviewer.v3',
     info_plist={
         'NSPrincipalClass': 'NSApplication',
         'NSHighResolutionCapable': 'True',
         'CFBundleShortVersionString': _app_version,
         'CFBundleVersion': _app_version,
-        'CFBundleIconFile': 'dvv6ldvv6ldvv6ld_edit-removebg-preview',  # Icon name without .icns extension
+        'CFBundleIconFile': 'app-icon',  # Icon name without .icns extension
     },
 )
