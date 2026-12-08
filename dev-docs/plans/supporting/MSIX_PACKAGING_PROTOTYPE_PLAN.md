@@ -319,7 +319,8 @@ The VM still confirms these interactively, plus the items CI cannot do.
             lands at the real `%APPDATA%\DICOMViewerV3` path or a
             package-private redirect.
       - [ ] **Zip-to-Store settings carry-over.** Before installing the
-            package, run the zip build once and change a visible setting so a
+            package, run the zip build once and switch the theme to **light** (the
+            built-in default is dark, so only light shows an import) so a
             real `%APPDATA%\DICOMViewerV3\dicom_viewer_config.json` exists. Then install and
             launch the package. Record whether the packaged app shows that
             setting on first launch (reads fall through to the real file) or

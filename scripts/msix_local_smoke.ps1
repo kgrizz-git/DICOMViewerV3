@@ -17,7 +17,7 @@
        msix-phase2-results-<timestamp>.txt into the artifact folder.
     7. Offers uninstall.
   Optional (asked first): the zip-to-Store settings carry-over test. You run the zip build once
-  and change a visible setting before the package is installed, so a real
+  and switch the theme to light (non-default) before the package is installed, so a real
   dicom_viewer_config.json exists. The script then records whether the packaged app reads that
   setting on first launch, and whether a change made in the packaged app leaves the real
   dicom_viewer_config.json untouched.
@@ -107,8 +107,10 @@ if ($carryover) {
   }
   Write-Output ''
   Write-Output 'Now run the ZIP build of DICOM Viewer V3 (not the package).'
-  Write-Output 'Change one setting you can see at a glance (for example the theme), close the app,'
-  Write-Output 'and note which setting you changed.'
+  # The built-in default theme is dark (config_manager default_config), so only a non-default
+  # value can tell imported settings apart from a fresh default start.
+  Write-Output 'Switch the theme to LIGHT (the default is dark), then close the app.'
+  Write-Output 'If it is already light, keep it light; do not pick dark.'
   Read-Host 'Press Enter when the zip build is closed' | Out-Null
   $present = Test-Path $realConfig
   Record "carryover_real_config_present: $present"
@@ -156,9 +158,9 @@ Record "main_window_title: $(if ($title) { 'present' } else { 'absent' })"
 
 # ---- 3b. Carry-over observations (only if the test was selected) ---------------------------
 if ($carryover) {
-  do { $ans = (Read-Host 'Does the packaged app show the setting you changed in the zip build? y/n').Trim().ToLower() } until ($ans -in @('y', 'n'))
+  do { $ans = (Read-Host 'Does the packaged app open in the LIGHT theme (set in the zip build)? y/n').Trim().ToLower() } until ($ans -in @('y', 'n'))
   Record "carryover_reads_fall_through: $(if ($ans -eq 'y') { 'yes' } else { 'no' })"
-  Write-Output 'In the packaged app, change a DIFFERENT visible setting so it saves its config.'
+  Write-Output 'In the packaged app, change a DIFFERENT setting (not the theme) so it saves its config.'
   Read-Host 'Press Enter once the setting is changed' | Out-Null
   if ($realConfigHashBefore) {
     $realNow = if (Test-Path $realConfig) { (Get-FileHash $realConfig -Algorithm SHA256).Hash } else { '' }
