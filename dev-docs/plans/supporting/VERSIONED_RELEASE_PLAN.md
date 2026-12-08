@@ -1,7 +1,8 @@
 # Versioned Release Plan
 
-**Status:** Not started  
-**Priority:** P0  
+**Status:** CI/docs path implemented; first-release execution and licensing remain<br>
+**Priority:** P0<br>
+**Last updated:** 2026-12-07<br>
 **TO_DO ref:** Release / Product — "Make versioned release with executables"
 
 ---
@@ -10,33 +11,61 @@
 
 Establish a repeatable release process that produces versioned, downloadable executables for Windows, macOS, and Linux, published as GitHub Releases with changelogs and attribution.
 
+### Current state (2026-12-07)
+
+The release mechanics described by this plan are already in the workflow; this
+plan was marked "Not started" and is reconciled below so it does not duplicate
+them.
+
+- **Release creation:** `.github/workflows/build.yml` builds on `v*` tag pushes
+  and manual publish runs. `prepare_release` creates the release shell, and
+  each platform matrix job uploads its asset with `softprops/action-gh-release`
+  (full commit SHA pin).
+- **Versioned assets:** the workflow derives the version from the tag (or
+  `release_tag_name`) and names the Windows zip, macOS DMG, and Linux AppImage
+  with it.
+- **Tag validation:** manual publish validates the strict
+  `vX.Y.Z` / `vX.Y.Z-pre` form and refuses to reuse a tag that points at a
+  different commit.
+- **Version consistency:** `scripts/check_release_version.py` now fails the
+  release before any platform build when the tag does not exactly equal `v` plus
+  `src/version.py` `__version__`.
+- **Archive documents:** `scripts/stage_release_documents.py` adds
+  `CHANGELOG.md` and an available third-party notice to each archive without
+  changing the frozen app layout.
+- **Release process docs:** [RELEASE_CHECKLIST.md](../../RELEASE_CHECKLIST.md)
+  and [RELEASE_NOTES_TEMPLATE.md](../../RELEASE_NOTES_TEMPLATE.md) exist and are
+  linked from [RELEASING.md](../../RELEASING.md).
+
+**Differences from the original plan, recorded rather than duplicated:**
+
+- Publishing is per platform on the existing matrix jobs, not a terminal
+  all-platform `release` job. A failed platform can therefore leave a partial
+  release; the checklist verifies all three assets before the release is
+  announced.
+- The release body uses GitHub's generated release notes instead of a
+  `CHANGELOG.md`-section extractor.
+
 ### Prior work
 
 - **Version source:** `src/version.py` → `__version__ = "0.5.0"`.
 - **Changelog:** `CHANGELOG.md` follows Keep a Changelog + SemVer.
 - **SemVer guide:** `dev-docs/info/SEMANTIC_VERSIONING_GUIDE.md`.
 - **Releases guide:** `dev-docs/info/GITHUB_RELEASES_AND_VERSIONING.md` — describes tags, releases, and the intended workflow.
-- **Build workflow:** `.github/workflows/build.yml` — builds PyInstaller executables on all 3 platforms on tag push. Produces artifacts but does not create a GitHub Release automatically.
+- **Build workflow:** `.github/workflows/build.yml` — builds PyInstaller executables on all 3 platforms on tag push and publishes GitHub Releases.
 - **Spec file:** `DICOMViewerV3.spec` — PyInstaller config.
-- **Release doc:** `dev-docs/RELEASING.md` (if exists) — release procedure notes.
+- **Release doc:** `dev-docs/RELEASING.md` — release procedure and archive contents.
 
 ---
 
 ## Phase 1 — Pre-release checklist definition
 
-- [ ] Create `dev-docs/RELEASE_CHECKLIST.md` with the following steps:
-  1. All planned features/fixes for this release are merged to `main`.
-  2. `CHANGELOG.md` [Unreleased] section is finalized — move items to `[x.y.z] — YYYY-MM-DD`.
-  3. `src/version.py` `__version__` is bumped to the release version.
-  4. `BUNDLED_PACKAGES_AND_FONTS_LICENSES.md` "Last updated" and basis version are current.
-  5. `LICENSE` and `THIRD_PARTY_LICENSES.md` exist and are up to date (see [License plan](LICENSE_AND_COMPLIANCE_PLAN.md)).
-  6. All tests pass locally and in CI.
-  7. Manual smoke test on at least one platform (open folder, view, export, 3D, fusion, pylinac).
-  8. Commit version bump + changelog finalization.
-  9. Create annotated Git tag: `git tag -a v0.5.0 -m "Release v0.5.0"`.
-  10. Push tag: `git push origin v0.5.0`.
-  11. CI builds executables; verify artifacts download and run.
-  12. Create GitHub Release from tag with release notes (see Phase 3).
+- [x] Create `dev-docs/RELEASE_CHECKLIST.md`. **Done:** the checklist records the
+      pre-tag, tag/publish, and post-release gates, and links to
+      [RELEASING.md](../../RELEASING.md) for commands instead of copying them.
+      Its attribution item records the open blocker: `LICENSE` and a generated
+      `THIRD_PARTY_LICENSES.md` are not in the repository yet
+      ([License & Library Compliance Plan](LICENSE_AND_COMPLIANCE_PLAN.md)).
 
 ---
 
@@ -44,96 +73,115 @@ Establish a repeatable release process that produces versioned, downloadable exe
 
 ### 2a. Extend `build.yml` to create a Release
 
-- [ ] After all three platform build jobs succeed, add a `release` job that:
-  - Downloads all three platform artifacts.
-  - Creates a GitHub Release using `gh release create` or `softprops/action-gh-release`.
-  - Attaches executables as release assets (`.zip` for Windows, `.dmg` or `.app.zip` for macOS, `.AppImage` for Linux).
-  - Uses the tag name as the release title.
-  - Extracts the relevant `CHANGELOG.md` section for the release body (use a script or action like `mindsers/changelog-reader-action`).
-  - Marks as pre-release if version contains `-alpha`, `-beta`, `-rc`.
-- [ ] Only trigger the release job on tag pushes matching `v*`.
+- [x] Release creation is implemented in `.github/workflows/build.yml` as
+      per-platform publish steps on the existing three matrix jobs. This is
+      simpler than a separate `release` job that downloads all artifacts:
+      `prepare_release` creates the release shell synchronously, then each
+      platform attaches its own file.
+- [x] Assets are attached: `.zip` for Windows, `.dmg` for macOS, `.AppImage`
+      for Linux.
+- [x] The release title uses the tag name (`Release <tag>`).
+- [x] The body uses GitHub's `generate_release_notes: true`; a separate
+      `CHANGELOG.md`-section extractor was not added because the generated body
+      already satisfies the release-note intent. The release notes template
+      links readers to the changelog.
+- [x] A `-pre` suffix publishes the release as a pre-release.
+- [x] Releases are created only for `v*` tag pushes and explicit manual publish
+      runs; ordinary manual/branch runs only upload 30-day artifacts.
 
 ### 2b. Version consistency check
 
-- [ ] Add a CI step (all platforms) that verifies `src/version.py` matches the Git tag:
-  ```python
-  import version
-  import os
-  tag = os.environ.get("GITHUB_REF_NAME", "")
-  assert tag == f"v{version.__version__}", f"Tag {tag} != v{version.__version__}"
-  ```
-- [ ] Fail the build if they don't match (prevents releasing with wrong version).
+- [x] `scripts/check_release_version.py` compares the tag to
+      `src/version.py` `__version__`. The comparison is **exact, including any
+      `-pre` suffix**: version `1.2.3-rc1` requires tag `v1.2.3-rc1`; the suffix
+      is not stripped. The tag is validated with the same strict
+      `vX.Y.Z` / `vX.Y.Z-pre` form as the manual publish input.
+- [x] The check runs in `prepare_release` for tag pushes and manual publish runs
+      and is a no-op for ordinary manual/branch runs.
+- [x] Qt-free coverage lives in `tests/test_check_release_version.py`.
 
 ---
 
 ## Phase 3 — Release notes template
 
-- [ ] Define a release notes template in `dev-docs/RELEASE_NOTES_TEMPLATE.md`:
-  ```markdown
-  ## What's New in vX.Y.Z
-
-  ### Highlights
-  - [1-3 user-facing highlights]
-
-  ### All Changes
-  [Extracted from CHANGELOG.md]
-
-  ### Known Issues
-  - [Any known issues in this release]
-
-  ### Installation
-  - **Windows:** Download `DICOMViewerV3-Windows.zip`, extract, run `DICOMViewerV3.exe`.
-  - **macOS:** Download `DICOMViewerV3-macOS.dmg` (or `.app.zip`), open, drag to Applications.
-  - **Linux:** Download `DICOMViewerV3-Linux.AppImage`, `chmod +x`, run.
-
-  ### System Requirements
-  - Windows 10/11, macOS 12+, Ubuntu 22.04+ (or equivalent)
-  - No Python installation required
-
-  ### License
-  [License name] — see LICENSE file.
-  ```
+- [x] `dev-docs/RELEASE_NOTES_TEMPLATE.md` defines the release body:
+      highlights, full changes, known issues, installation, bundled documents,
+      system requirements, and license. It uses the actual asset names and
+      points at the third-party notice that ships today.
 
 ---
 
 ## Phase 4 — Artifact naming and structure
 
-- [ ] Standardize artifact names with version: `DICOMViewerV3-v0.5.0-Windows.zip`, `DICOMViewerV3-v0.5.0-macOS.dmg`, `DICOMViewerV3-v0.5.0-Linux.AppImage`.
-- [ ] Update `DICOMViewerV3.spec` or CI scripts to include version in output directory/filename.
-- [ ] Include `LICENSE`, `THIRD_PARTY_LICENSES.md`, and `CHANGELOG.md` inside each platform archive.
-- [ ] Windows: consider an NSIS/Inno Setup installer as an alternative to a raw zip (defer to follow-up if complexity is too high for first release).
-- [ ] macOS: if code-signing is set up (see `dev-docs/info/CODE_SIGNING_AND_NOTARIZATION.md`), sign and notarize the `.app` before packaging.
+- [x] Assets are versioned by the workflow:
+      `DICOMViewerV3-<version>-Windows.zip`,
+      `DICOMViewerV3-<version>-macOS.dmg`, and
+      `DICOMViewerV3-<version>-x86_64.AppImage`. The version has no leading `v`
+      in the filename (for example `DICOMViewerV3-0.5.0-Windows.zip`).
+- [x] Version extraction happens in `build.yml`, so `DICOMViewerV3.spec` does
+      not need a versioned output name.
+- [x] `CHANGELOG.md` and an available third-party notice are included in each
+      Windows zip, macOS DMG, and Linux AppImage via
+      `scripts/stage_release_documents.py`. The frozen app output is unchanged,
+      so the existing verify steps and `msix_prototype` staging still see the
+      same `dist/DICOMViewerV3` tree.
+- [x] `LICENSE` is copied when present. **Not present today:** the project
+      license is undecided ([License & Library Compliance Plan](LICENSE_AND_COMPLIANCE_PLAN.md)
+      Phase 1b), so current archives omit it and the checklist keeps the blocker
+      visible. `THIRD_PARTY_LICENSES.md` is generated and gitignored, so a normal
+      CI checkout ships the tracked
+      `dev-docs/info/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md` inventory instead.
+- [ ] Windows installer (NSIS/Inno Setup). **Deferred:** zip-only for the first
+      release; revisit after it ships.
+- [ ] macOS signing and notarization. **Deferred:** credentials are not
+      available; unsigned builds ship with the documented Gatekeeper
+      "Open Anyway" instruction.
 
 ---
 
 ## Phase 5 — First release execution
 
-- [ ] Complete all items from the pre-release checklist (Phase 1).
-- [ ] Decide on the version number for the first formal release:
-  - `v0.5.0` (current) — signals pre-1.0 / beta.
-  - `v1.0.0` — signals production-ready. **Requires:** license decided, all P0 bugs resolved, manual QA pass.
-  - **Recommendation:** Ship `v0.5.0` as a "beta" GitHub Release first, then iterate toward `v1.0.0`.
-- [ ] Tag, push, verify CI creates the Release with attached executables.
-- [ ] Download and smoke-test each platform's executable from the GitHub Release page.
-- [ ] Update `README.md` with a "Download" section linking to the latest release.
+- [ ] Complete every item in [RELEASE_CHECKLIST.md](../../RELEASE_CHECKLIST.md).
+      **Deferred:** no tag has been created with this process yet.
+- [ ] Decide the first release version (`v0.5.0` beta vs `v1.0.0`).
+      **Deferred:** maintainer decision; recommendation remains `v0.5.0` as a
+      beta.
+- [ ] Tag, push, and verify CI creates the release with attached executables.
+      **Deferred:** first-release execution.
+- [ ] Download and smoke-test each platform's release asset. **Deferred:** no
+      release exists yet.
+- [ ] Add a README download section/badge. **Deferred:** tracked in
+      `dev-docs/TO_DO.md` under Release / Product; add after the first tagged
+      release.
 
 ---
 
 ## Phase 6 — Post-release process
 
-- [ ] After release, start a new `[Unreleased]` section in `CHANGELOG.md`.
-- [ ] Bump `src/version.py` to the next dev version after the release (for a `0.5.0` release, `0.6.0-dev`).
-- [ ] Document the release process in `dev-docs/RELEASING.md` (or update if it exists).
+- [ ] Start a new `[Unreleased]` section after a release. **Deferred until the
+      first release; procedure is in [RELEASING.md](../../RELEASING.md) and the
+      checklist.**
+- [ ] Bump `src/version.py` to the next development version. **Deferred:** runs
+      after the first release (for `0.5.0`, the suggested next value is
+      `0.6.0-dev`).
+- [x] Document the release process in [RELEASING.md](../../RELEASING.md).
+      **Done:** added the exact tag/version rule, links to the checklist and
+      template, and the archive-document contract.
 
 ---
 
 ## Open questions
 
-1. **First release version:** `v0.5.0` (beta/pre-release) or `v1.0.0` (production)? Recommend `v0.5.0` first.
-2. **Code signing:** macOS notarization is documented but may not be set up with credentials. Is this needed for the first release, or can it be unsigned with a "open anyway" instruction?
-3. **Windows installer:** Zip-only for now, or invest in an NSIS/Inno Setup installer? Recommend zip for first release.
-4. **Update checker:** Should the app check for new versions on startup? Defer to post-first-release.
-5. **Dependency on License plan:** The release should include `LICENSE` — this plan depends on [LICENSE_AND_COMPLIANCE_PLAN.md](LICENSE_AND_COMPLIANCE_PLAN.md) Phase 1 at minimum.
+1. **First release version:** `v0.5.0` (beta/pre-release) or `v1.0.0`
+   (production)? Recommendation remains `v0.5.0`; deferred to the maintainer.
+2. **Code signing:** macOS notarization is documented but credentials are not
+   set up. Deferred; unsigned builds need a clear "Open Anyway" instruction.
+3. **Windows installer:** zip for the first release; installer deferred.
+4. **Update checker:** no in-app update check; deferred to post-first-release.
+5. **Dependency on License plan:** still open. `LICENSE` and
+   `THIRD_PARTY_LICENSES.md` are not available, so archives carry the tracked
+   bundled-packages notice and no project license. This is a blocker for a
+   commercially cleared release, not for the CI packaging path.
 
 ---
 
@@ -141,11 +189,14 @@ Establish a repeatable release process that produces versioned, downloadable exe
 
 | File | Change |
 |------|--------|
-| `.github/workflows/build.yml` | Release job, version check, artifact naming |
+| `.github/workflows/build.yml` | Existing release publish steps reconciled; version check and archive documents added |
+| `scripts/check_release_version.py` | **New** — exact tag/version comparison |
+| `scripts/stage_release_documents.py` | **New** — stage changelog, third-party notice, optional license |
+| `tests/test_check_release_version.py` | **New** — Qt-free version check tests |
+| `tests/test_stage_release_documents.py` | **New** — Qt-free staging tests |
 | `dev-docs/RELEASE_CHECKLIST.md` | **New** |
 | `dev-docs/RELEASE_NOTES_TEMPLATE.md` | **New** |
-| `dev-docs/RELEASING.md` | Update with final process |
-| `src/version.py` | Version bump on each release |
-| `CHANGELOG.md` | Finalize [Unreleased] → [x.y.z] |
-| `DICOMViewerV3.spec` | Version in artifact name |
-| `README.md` | Download section |
+| `dev-docs/RELEASING.md` | Links, exact tag rule, archive contents |
+| `src/version.py` | Version bump on each release (unchanged here) |
+| `CHANGELOG.md` | Finalize `[Unreleased]` → `[x.y.z]` (unchanged here) |
+| `README.md` | Download section/badge (deferred) |

@@ -1,8 +1,10 @@
 # Release checklist (semantic versioning)
 
-**Last updated:** 2026-09-30
+**Last updated:** 2026-12-07
 
 Use this checklist when cutting a new release so version, changelog, and Git tags stay in sync. The app version is defined in **`src/version.py`** (`__version__`); **`CHANGELOG.md`** repeats it in the **Current version** line at the top for readability—keep those two in sync whenever you bump the version.
+
+For the per-release gate list, use [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). For the GitHub release body, start from [RELEASE_NOTES_TEMPLATE.md](RELEASE_NOTES_TEMPLATE.md). This file remains the command and policy reference; those two are the tick list and the user-facing text.
 
 ## When to bump version
 
@@ -33,6 +35,10 @@ See [dev-docs/info/SEMANTIC_VERSIONING_GUIDE.md](info/SEMANTIC_VERSIONING_GUIDE.
      ```bash
      git tag -a vX.Y.Z -m "Release vX.Y.Z"
      ```
+   - The tag must be exactly `v` plus `__version__`, including any pre-release
+     suffix: version `1.2.3-rc1` requires tag `v1.2.3-rc1` (the suffix is not
+     stripped). CI enforces this in `prepare_release` with
+     `scripts/check_release_version.py` before any platform build starts.
 
 6. **Push branch and tags**
    - Scan the release commit and review its findings before pushing. The
@@ -66,6 +72,21 @@ See [dev-docs/info/SEMANTIC_VERSIONING_GUIDE.md](info/SEMANTIC_VERSIONING_GUIDE.
       )
       ```
     - To fully retire a release instead: `gh release delete <tag> --cleanup-tag --yes` (removes assets, release, and git tag together; unblocks tag name reuse). See [BUILDING_EXECUTABLES.md](info/BUILDING_EXECUTABLES.md) for the full rotation practice.
+
+## Release archive contents
+
+`scripts/stage_release_documents.py` stages the documents that ship beside the
+frozen app; the PyInstaller output itself is not modified. Each Windows zip,
+macOS DMG, and Linux AppImage contains `CHANGELOG.md`, plus:
+
+- `THIRD_PARTY_LICENSES.md` when it has been generated for the release
+  (the file is gitignored), otherwise the tracked
+  [`BUNDLED_PACKAGES_AND_FONTS_LICENSES.md`](info/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md)
+  inventory.
+- `LICENSE` when the repository has one. It does not exist yet; the decision is
+  tracked in the [License & Library Compliance Plan](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md),
+  so current archives omit it and the release checklist keeps that blocker
+  visible.
 
 ## Quick reference
 

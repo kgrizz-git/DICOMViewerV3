@@ -1,6 +1,6 @@
 # Building Executables for DICOM Viewer V3
 
-**Last updated:** 2026-12-04
+**Last updated:** 2026-12-07
 
 This guide explains how to compile the DICOM Viewer V3 application into standalone executables for macOS, Windows, and Linux.
 
@@ -326,7 +326,7 @@ Consider creating distribution packages:
 
 ## Step 5: One-File vs One-Folder Distribution
 
-The project’s **`DICOMViewerV3.spec`** already uses a **one-folder** (`onedir`) layout: `EXE` with **`exclude_binaries=True`**, then **`COLLECT`**, then **`BUNDLE`** on macOS. Distribute the whole `dist/DICOMViewerV3/` directory (or the `.app` on macOS). The **Build Executables** workflow already packages this as a portable, no-install zip (`DICOMViewerV3-<version>-Windows.zip` — extract and run `DICOMViewerV3.exe`; no administrator rights required).
+The project’s **`DICOMViewerV3.spec`** already uses a **one-folder** (`onedir`) layout: `EXE` with **`exclude_binaries=True`**, then **`COLLECT`**, then **`BUNDLE`** on macOS. Distribute the whole `dist/DICOMViewerV3/` directory (or the `.app` on macOS). The **Build Executables** workflow already packages this as a portable, no-install zip (`DICOMViewerV3-<version>-Windows.zip` — extract and run `DICOMViewerV3\DICOMViewerV3.exe`; no administrator rights required). The zip also carries `CHANGELOG.md` and a third-party notice at its root.
 
 The structural idea for the shipped one-folder build matches:
 
@@ -465,10 +465,11 @@ A GitHub Actions workflow file is already included in the project at `.github/wo
 
 1. **Trigger automatically** when you push a version tag (e.g., `v1.0.0`)
 2. **Build on all platforms** simultaneously (Windows, macOS, Linux)
-3. **Upload artifacts** (**30-day** **`retention-days`** in **`build.yml`**; see **`dev-docs/info/GITHUB_ACTIONS_STORAGE_AND_BILLING.md`** for **GB-hour** artifact storage on small plans) for tag pushes and manual runs **without** **Publish to a GitHub Release** checked — **skipped** when a manual run publishes a release. Platform-specific artifact paths: **Windows** `dist/DICOMViewerV3*` (one-folder PyInstaller output; release assets use a **`DICOMViewerV3-*-Windows.zip`** instead), **macOS** a `.dmg` containing only `DICOMViewerV3.app`, **Linux** the `.AppImage`. PyInstaller’s **`build/`** folder is **never** uploaded — reproduce analysis issues locally. Per-OS size commands and a **baseline table** template: **`dev-docs/info/PYINSTALLER_BUNDLE_SIZE_AND_BASELINES.md`**. **GitHub Releases** remain the long-lived distribution path.
+3. **Upload artifacts** (**30-day** **`retention-days`** in **`build.yml`**; see **`dev-docs/info/GITHUB_ACTIONS_STORAGE_AND_BILLING.md`** for **GB-hour** artifact storage on small plans) for tag pushes and manual runs **without** **Publish to a GitHub Release** checked — **skipped** when a manual run publishes a release. Platform-specific artifact paths: **Windows** `dist/DICOMViewerV3*` (one-folder PyInstaller output; release assets use a **`DICOMViewerV3-*-Windows.zip`** instead), **macOS** a `.dmg` containing `DICOMViewerV3.app` plus the release documents, **Linux** the `.AppImage`. PyInstaller’s **`build/`** folder is **never** uploaded — reproduce analysis issues locally. Per-OS size commands and a **baseline table** template: **`dev-docs/info/PYINSTALLER_BUNDLE_SIZE_AND_BASELINES.md`**. **GitHub Releases** remain the long-lived distribution path.
 4. **Log bundle sizes** after each build (`du -sh` on `dist/` outputs; on macOS, drill-down under `.app/Contents/` plus **top 10 largest** entries under `Frameworks/` and `Resources/` via `sort -hr | head -10`) so regressions show up in the Actions log without uploading extra bytes.
 5. **Create releases** with executables attached when you push tags
 6. **Stage the offline documentation bundle** before freezing (`pip install --require-hashes -r requirements-docs.txt`, then `python scripts/build_offline_docs.py`), and **verify** the frozen output contains `resources/help/docs/index.html` — every run, including plain test builds, so Help → Documentation works offline in shipped executables. See [Release step: staging the offline doc bundle](#release-step-staging-the-offline-doc-bundle).
+7. **Validate the release tag before building**: on a tag push or manual publish run, `scripts/check_release_version.py` requires the tag to equal `v` plus `src/version.py` `__version__`, including any `-pre` suffix. Ordinary branch builds skip the check.
 
 ### How to Use
 
@@ -536,7 +537,7 @@ GitHub Actions provides two ways to store and distribute your built executables:
 5. Scroll down to the "Artifacts" section at the bottom
 6. Download the artifact for your platform:
    - `DICOMViewerV3-Windows` (contains one-folder PyInstaller output)
-   - `DICOMViewerV3-macOS` (contains macOS `.dmg` with only `DICOMViewerV3.app`)
+   - `DICOMViewerV3-macOS` (contains macOS `.dmg` with `DICOMViewerV3.app` and release documents)
    - `DICOMViewerV3-Linux` (contains `DICOMViewerV3-<version>-x86_64.AppImage`)
 
 **Note:** Artifacts are ZIP files. After downloading, extract them to access the executables.

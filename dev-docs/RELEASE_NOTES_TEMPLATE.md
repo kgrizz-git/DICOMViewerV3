@@ -1,0 +1,53 @@
+# Release Notes Template
+
+**Last updated:** 2026-12-07
+
+Copy this file into the GitHub Release body and replace every bracket
+placeholder. Keep **Highlights** to three user-facing items; the full change
+list belongs in `CHANGELOG.md`, which also ships inside every archive.
+Release assets are named `DICOMViewerV3-X.Y.Z-Windows.zip`,
+`DICOMViewerV3-X.Y.Z-macOS.dmg`, and
+`DICOMViewerV3-X.Y.Z-x86_64.AppImage`.
+
+---
+
+## What's New in vX.Y.Z
+
+### Highlights
+
+- [1-3 user-facing highlights]
+
+### All Changes
+
+[Link to the `CHANGELOG.md` section for this version, or paste it here]
+
+### Known Issues
+
+- [Any known issues in this release]
+
+### Installation
+
+- **Windows:** Download `DICOMViewerV3-X.Y.Z-Windows.zip`, extract it, and run
+  `DICOMViewerV3\DICOMViewerV3.exe`. No Python installation or administrator
+  rights are required.
+- **macOS:** Download `DICOMViewerV3-X.Y.Z-macOS.dmg`, open it, and drag
+  `DICOMViewerV3.app` to Applications. Unsigned builds require the documented
+  Gatekeeper "Open Anyway" step.
+- **Linux:** Download `DICOMViewerV3-X.Y.Z-x86_64.AppImage`, run
+  `chmod +x DICOMViewerV3-X.Y.Z-x86_64.AppImage`, then launch it.
+
+### Bundled Documents
+
+Each archive includes `CHANGELOG.md` and a third-party notice
+(`THIRD_PARTY_LICENSES.md` when generated, otherwise
+`BUNDLED_PACKAGES_AND_FONTS_LICENSES.md`). `LICENSE` is included once the
+project license decision lands.
+
+### System Requirements
+
+- Windows 10/11, macOS 12+, Ubuntu 22.04+ (or an equivalent distribution)
+- No Python installation required
+
+### License
+
+[License name or "License decision pending"] — see the bundled notice files.
