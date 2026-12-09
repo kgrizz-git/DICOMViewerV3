@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-06
+**Last updated:** 2026-12-09
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-09
+
+- **Flaky perf-gate tests.** Three tests passed alone but failed intermittently in the full `-n auto` + coverage run on a loaded host. `tests/perf_budget.py` adds `fastest_pair` (interleaved small/large timing, fastest observation per side) and `assert_near_linear`; `test_get_all_tags_mode_b_perf_gate_enhanced_multiframe` now compares 1,000 vs 4,000 enhanced frames (6.8x limit; a dominant quadratic term is 16x, and a quadratic term comparable to the linear cost at 1,000 frames is also caught), while `test_panel_stripe_recompute_scales_near_linearly` keeps 40 vs 320 tags (24x limit) because that 8x size ratio already makes a comparable quadratic term about 36x. The pylinac nuclear e2e test replaces the 30 s wall-clock poll loop with a `QEventLoop` and a 120 s hang guard, then always joins the worker before result assertions; on a timeout it requests interruption and quits, and terminates as a last resort, so a running `QThread` cannot outlive the test and abort the xdist worker. Verified 5/5 alone and in full runs: 8,461 passed, 15 skipped, 70.7 s with coverage. Guidance: [`TESTING_GUIDANCE.md`](info/TESTING_GUIDANCE.md#timing-and-performance-regressions).
 
 ## 2026-12-06
 

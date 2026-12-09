@@ -89,8 +89,9 @@ class _FakeApp:
 
 
 def test_nuclear_qc_end_to_end_preferred_iaea_or_synthetic(qapp, tmp_path, monkeypatch) -> None:
-    import time
+    import contextlib
 
+    from PySide6.QtCore import QEventLoop, QTimer
     from PySide6.QtWidgets import QApplication
 
     sample = _preferred_planar_sample()
@@ -122,19 +123,68 @@ def test_nuclear_qc_end_to_end_preferred_iaea_or_synthetic(qapp, tmp_path, monke
 
     fac.open_nuclear_qc_analysis()
 
-    # Pump events until the queued cross-thread result is delivered (or time out).
-    # Polling avoids a race where a fast worker finishes before we'd start a loop.
+    # Wait on the event loop for the queued cross-thread result. The watchdog
+    # only guards against a hung worker; it is not a performance budget. The
+    # full suite runs one coverage-instrumented process per core, so a normally
+    # ~2 s analysis can spend a long time waiting for CPU on a loaded host.
     worker = app._qa_worker
     assert worker is not None, "worker was not started"
-    deadline = time.time() + 30
-    while "result" not in captured and time.time() < deadline:
-        QApplication.processEvents()
-        worker.wait(20)  # block up to 20 ms for thread completion (not a sleep)
+    timed_out = {"value": False}
+    if "result" not in captured and not worker.isFinished():
+        loop = QEventLoop()
+        watchdog = QTimer()
+        watchdog.setSingleShot(True)
+
+        def _on_watchdog() -> None:
+            timed_out["value"] = True
+            loop.quit()
+
+        watchdog.timeout.connect(_on_watchdog)
+        worker.result_ready.connect(loop.quit)
+        worker.finished.connect(loop.quit)
+        try:
+            # Deliver a result that was emitted just before these connections
+            # were added: Qt snapshots receivers at emit time, so that emission
+            # cannot call loop.quit().
+            QApplication.processEvents()
+            if "result" not in captured and not worker.isFinished():
+                watchdog.start(120_000)
+                loop.exec()
+        finally:
+            watchdog.stop()
+            for signal, slot in (
+                (watchdog.timeout, _on_watchdog),
+                (worker.result_ready, loop.quit),
+                (worker.finished, loop.quit),
+            ):
+                with contextlib.suppress(RuntimeError, TypeError):
+                    signal.disconnect(slot)
     QApplication.processEvents()
+
+    # Always join before asserting. run() emits the result as its final
+    # statement, so a joined worker is about to exit; an unjoined one can be
+    # destroyed with this test frame, and "QThread: Destroyed while thread is
+    # still running" aborts the whole xdist worker. The escalation below runs
+    # only when the watchdog has already reported a stuck analysis.
+    if not worker.wait(5_000):
+        worker.requestInterruption()
+        worker.quit()
+        stopped = worker.wait(5_000)
+        if not stopped:
+            worker.terminate()
+            stopped = worker.wait(5_000)
+        raise AssertionError(
+            "QA worker outlived the result wait and was stopped during teardown "
+            f"(stopped: {stopped}, running: {worker.isRunning()}, "
+            f"watchdog fired: {timed_out['value']})"
+        )
 
     # Result captured and successful.
     result = captured.get("result")
-    assert result is not None, "no result reached the result dialog"
+    assert result is not None, (
+        "no result reached the result dialog "
+        f"(watchdog fired: {timed_out['value']})"
+    )
     assert result.success is True, result.errors
     assert result.metrics["frame_count"] >= 1
     assert result.pylinac_analysis_profile["module"] == "pylinac.nuclear"
