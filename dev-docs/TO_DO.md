@@ -40,6 +40,14 @@ sections below and in [`ICEBOX.md`](ICEBOX.md).
 4. **Prepare for distributed release** — rename/fork process + Mac App Store
    distribution plan + stale-doc updates. See
    [`PREPARE_FOR_DISTRIBUTED_RELEASE.md`](info/PREPARE_FOR_DISTRIBUTED_RELEASE.md).
+5. **[P1] DICOM File Info: list every file in the series** — the **DICOM File
+   Info…** context-menu item (image viewer, series navigator, and main menu)
+   shows only the first file of a series. Show all file names, ideally as an
+   expandable list, so a multi-file series can be inspected without guessing.
+6. **[P1] Split and extract multi-frame files** — split a multi-frame DICOM
+   into single-frame instances, and extract selected frames into a new file
+   or files. Needs valid per-frame UIDs and per-frame functional-group
+   handling, and must respect the export de-identification options.
 
 Release blockers (license compliance, versioned executables) live in
 [Release / Product](#release--product) and are a separate track from this queue.
