@@ -1,6 +1,6 @@
 # Release Notes Template
 
-**Last updated:** 2026-12-07
+**Last updated:** 2026-12-09
 
 Copy this file into the GitHub Release body and replace every bracket
 placeholder. Keep **Highlights** to three user-facing items; the full change
@@ -52,7 +52,7 @@ project license decision lands.
 
 ### System Requirements
 
-- Windows 10/11, macOS 12+, Ubuntu 22.04+ (or an equivalent distribution)
+- Windows 10/11, macOS [MIN_MACOS]+ (fill in the floor verified for this release; see RELEASE_CHECKLIST.md), Ubuntu 22.04+ (or an equivalent distribution)
 - No Python installation required
 
 ### License

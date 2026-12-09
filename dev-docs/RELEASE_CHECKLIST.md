@@ -1,6 +1,6 @@
 # Release Checklist
 
-**Last updated:** 2026-12-07
+**Last updated:** 2026-12-09
 
 Use this gate list for every tagged release. Commands, tag creation, the
 SonarQube pre-push gate, and asset rotation stay in
@@ -50,6 +50,15 @@ that procedure. The GitHub release body starts from
       the license decision adds it.
 - [ ] Release notes are prepared from [RELEASE_NOTES_TEMPLATE.md](RELEASE_NOTES_TEMPLATE.md).
 - [ ] Each platform's downloaded executable is smoke-tested from the release page.
+- [ ] The minimum macOS version is verified and filled into the release notes
+      (`[MIN_MACOS]`). The bundle sets no `LSMinimumSystemVersion`, so the
+      `.app` declares and reports no minimum; the bundled binaries carry their
+      own `minos`, and only the launch test establishes the floor. The deployment targets disagree: PySide6 6.12.0
+      is tagged `macosx_14_0`, its Qt frameworks are built with `minos 14.4`,
+      and its binding modules (`QtWidgets.abi3.so`, `Shiboken.abi3.so`) with
+      `minos 26.0` (checked 2026-12-09 with `vtool -show-build` on the PyPI
+      wheel). Launch the release DMG on the oldest macOS you intend to support
+      before stating a floor.
 
 ## After the release
 
