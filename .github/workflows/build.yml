@@ -46,13 +46,14 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.publish_to_release == true)
         shell: bash
         env:
-          # Manual publish wins over the mounted ref so a dispatch on a tag
-          # validates the same tag the release publish steps use.
-          RELEASE_TAG: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_to_release == true) && inputs.release_tag_name || (startsWith(github.ref, 'refs/tags/') && github.ref_name || '') }}
+          # Must be the same expression the publish steps use for tag_name.
+          RELEASE_TAG: ${{ inputs.release_tag_name || github.ref_name }}
+          MANUAL_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_to_release == true }}
+          RELEASE_TAG_INPUT: ${{ inputs.release_tag_name }}
         run: |
           # Exact comparison, including any -pre suffix. This runs before the
           # release shell is created. Ordinary manual/branch runs skip it.
-          if [ -z "$RELEASE_TAG" ]; then
+          if [ "$MANUAL_PUBLISH" = "true" ] && [ -z "$RELEASE_TAG_INPUT" ]; then
             echo "Error: release_tag_name is required when publish_to_release is checked." >&2
             exit 1
           fi
