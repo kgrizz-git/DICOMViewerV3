@@ -3,7 +3,8 @@
 **Last updated:** 2026-12-09
 
 Copy this file into the GitHub Release body and replace every bracket
-placeholder. Keep **Highlights** to three user-facing items; the full change
+placeholder and every `X.Y.Z` with the full release version, including any
+pre-release suffix (for example `0.6.0-beta.1`). Keep **Highlights** to three user-facing items; the full change
 list belongs in `CHANGELOG.md`, which also ships inside every archive.
 Release assets are named `DICOMViewerV3-X.Y.Z-Windows.zip`,
 `DICOMViewerV3-X.Y.Z-macOS.dmg`, and

@@ -21,7 +21,7 @@ maintenance-log entries, plan archiving) — not a follow-up.
 
 ## Next up
 
-**Max 5.** This is the queue, not a second backlog — everything else lives in the
+**Max 5**, except for maintainer-flagged high-priority items. This is the queue, not a second backlog — everything else lives in the
 sections below and in [`ICEBOX.md`](ICEBOX.md).
 
 > **Top-up rule:** when this list drops below **3**, refill it back toward 5
@@ -41,8 +41,9 @@ sections below and in [`ICEBOX.md`](ICEBOX.md).
    distribution plan + stale-doc updates. See
    [`PREPARE_FOR_DISTRIBUTED_RELEASE.md`](info/PREPARE_FOR_DISTRIBUTED_RELEASE.md).
 5. **[P1] DICOM File Info: list every file in the series** — the **DICOM File
-   Info…** context-menu item (image viewer, series navigator, and main menu)
-   shows only the first file of a series. Show all file names, ideally as an
+   Info…** item shows a single file. From the series navigator it shows the
+   first file of the series; from the image viewer and main menu it shows the
+   current slice's file (keep that behavior). Show all file names, ideally as an
    expandable list, so a multi-file series can be inspected without guessing.
 6. **[P1] Split and extract multi-frame files** — split a multi-frame DICOM
    into single-frame instances, and extract selected frames into a new file
@@ -90,7 +91,7 @@ Release blockers (license compliance, versioned executables) live in
 - [ ] **[P2]** **Look-up tables (LUTs & colormaps)** — **Steps:** follow [`AGENT_SMOKE.md` §LUT](orchestration/AGENT_SMOKE.md): Linear shows no change; a color map renders RGB with correct orientation and **I** does not double-invert; the curve editor (breakpoints, freehand, interpolation, Undo, the dotted ramp and dashed display trace); histogram curves, checkboxes, and the composed-curve edge drag; **Save Current As…** survives a restart under **Saved**; **Edit Colors…**; **Import Colormap…** from a `.csv`; **Use as Default for** a modality, then open another series of it; **Show LUT Label** and privacy mode; **From DICOM (VOI LUT)** on a file with a VOI LUT Sequence; PNG export and cine match the viewport. **Pass:** each step behaves as described and exports match the screen. **Archived plan:** [LUTs & colormaps](plans/completed/LUTS_AND_COLORMAPS_PLAN.md)
 - [ ] **[P1]** **Pillow 13 major bump (app lane)** — **Env:** native macOS/Windows with the `requirements.txt` lock installed (Pillow 13.0.0). **Steps:** run an ACR CT and an ACR MRI QA analysis through pylinac, with module images enabled, and confirm results and the XLSX Images sheet; export a still PNG and JPG with overlays and an export scale above 1; export a short cine as GIF and MP4; build a compare-mode combined PDF report and open it. **Pass:** QA values match the pre-bump results, exports match the screen, cine plays, the PDF opens with every page. **Context:** [`security/pip-audit-exceptions.md`](../security/pip-audit-exceptions.md) (the PHI-tooling lane stays on Pillow 12.x until `presidio-image-redactor` allows Pillow 13).
 
-- [ ] **[P2]** **Minimum macOS for the release build** — **Env:** the oldest macOS you have (record its version). **Steps:** download the latest `DICOMViewerV3-*-macOS.dmg` build artifact, open it, launch the app (Gatekeeper **Open Anyway** if needed), open a de-identified series, and quit. **Pass/record:** whether it launches and displays an image; if it fails, record the macOS version and the crash or dyld message category only (no paths or user names). **Why:** PySide6 is pinned to 6.11.2, whose binding modules target `minos 15.0` and Qt frameworks `minos 13.0`, so the expected floor is macOS 15 but is untested. The result fills `[MIN_MACOS]` in [`RELEASE_NOTES_TEMPLATE.md`](RELEASE_NOTES_TEMPLATE.md) and decides whether to set `LSMinimumSystemVersion`. See [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md).
+- [ ] **[P2]** **Minimum macOS for the release build** — **Env:** the oldest macOS you have (record its version). **Steps:** download the `DICOMViewerV3-*-macOS.dmg` from the release being documented (or a build of its exact release commit), open it, launch the app (Gatekeeper **Open Anyway** if needed), open a de-identified series, and quit. **Pass/record:** whether it launches and displays an image; if it fails, record the macOS version and the crash or dyld message category only (no paths or user names). **Why:** PySide6 is pinned to 6.11.2, whose binding modules target `minos 15.0` and Qt frameworks `minos 13.0`, so the expected floor is macOS 15 but is untested. The result fills `[MIN_MACOS]` in [`RELEASE_NOTES_TEMPLATE.md`](RELEASE_NOTES_TEMPLATE.md) and decides whether to set `LSMinimumSystemVersion`. See [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md).
 - [ ] **[P1]** **MSIX prototype Phase 2 on a Windows VM** — **Steps:** download the latest `DICOMViewerV3-msix-prototype` artifact from a `build.yml` run dispatched with `build_msix_prototype: true`, then run `scripts/msix_local_smoke.ps1 -ArtifactDir <folder>` in an elevated PowerShell (answer `y` to the carry-over test). **Pass:** the results file shows the app launching under package identity and the checklist items pass. Record the carry-over result for the Phase 3 settings decision. **Plan:** [MSIX packaging prototype](plans/supporting/MSIX_PACKAGING_PROTOTYPE_PLAN.md) Phase 2.
 
 ## Validation / QA
