@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import time
-
+from perf_budget import assert_near_linear, fastest_pair
 from pydicom.dataset import Dataset
 from pydicom.tag import Tag
 from PySide6.QtCore import QRect
@@ -228,10 +227,17 @@ def test_bottom_rule_color_does_not_mutate_the_dark_token() -> None:
 
 
 def test_panel_stripe_recompute_scales_near_linearly(qapp) -> None:
-    """Two expanded trees: stripe recompute must stay near-linear (not O(n²))."""
+    """Two expanded trees: stripe recompute must stay near-linear (not O(n²)).
+
+    The sizes differ 8x, so linear growth costs 8x and a dominant quadratic
+    term costs 64x. The 3x allowance (a 24x limit) leaves room for Qt and
+    scheduler noise while still failing a quadratic term that is merely
+    comparable to the linear cost at 40 tags (about 33x with the measured fixed overhead). This ratio
+    already has enough leverage, so it does not need smaller base sizes.
+    """
     from gui.metadata_table_model import assign_group_stripe_parity
 
-    small_n, large_n = 40, 160
+    small_n, large_n = 40, 320
     small_panel = MetadataPanel()
     large_panel = MetadataPanel()
     small_panel.set_dataset(_dataset_with_tag_count(small_n))
@@ -243,20 +249,26 @@ def test_panel_stripe_recompute_scales_near_linearly(qapp) -> None:
     assert first_group.childCount() > 1
     assert first_group.child(1).data(0, STRIPE_PARITY_ROLE) == 1
 
-    start = time.perf_counter()
-    for _ in range(25):
-        assign_group_stripe_parity(small_panel.tree_widget)
-    small_s = time.perf_counter() - start
+    def _recompute(panel: MetadataPanel) -> None:
+        for _ in range(25):
+            assign_group_stripe_parity(panel.tree_widget)
 
-    start = time.perf_counter()
-    for _ in range(25):
-        assign_group_stripe_parity(large_panel.tree_widget)
-    large_s = time.perf_counter() - start
+    # Warm the lazy per-item data before either measurement.
+    _recompute(small_panel)
+    _recompute(large_panel)
 
-    ratio = large_n / small_n
-    assert small_s > 0.0
-    assert large_s / small_s < ratio * 3.0
-    assert large_s < 2.0
+    small_s, large_s = fastest_pair(
+        lambda: _recompute(small_panel),
+        lambda: _recompute(large_panel),
+        repeats=3,
+    )
+    assert_near_linear(
+        small_s,
+        large_s,
+        size_ratio=large_n / small_n,
+        allowance=3.0,
+        label="stripe recompute (40 -> 320 tags)",
+    )
 
 
 def test_themed_heading_fill_and_name_column_stripe(qapp) -> None:

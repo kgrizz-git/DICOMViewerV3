@@ -14,6 +14,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
 import pydicom
+from perf_budget import assert_near_linear, fastest_pair
 from pydicom.dataset import Dataset
 from pydicom.sequence import Sequence
 
@@ -23,6 +24,30 @@ from core.tag_export_union import union_tags_across_datasets
 FIXTURES_DIR = os.path.join(os.path.dirname(__file__), "fixtures")
 
 RDSR_FIXTURES_DIR = os.path.join(FIXTURES_DIR, "dicom_rdsr")
+
+
+def _enhanced_multiframe_dataset(frame_count: int) -> Dataset:
+    """Build an enhanced multi-frame dataset with per-frame functional groups."""
+    frames = []
+    for frame_index in range(frame_count):
+        plane_position = Dataset()
+        plane_position.ImagePositionPatient = [0.0, 0.0, float(frame_index)]
+        pixel_measures = Dataset()
+        pixel_measures.PixelSpacing = [0.5, 0.5]
+        pixel_measures.SliceThickness = "1.0"
+        frame_content = Dataset()
+        frame_content.InStackPositionNumber = frame_index + 1
+        frame_content.StackID = "1"
+
+        frame = Dataset()
+        frame.PlanePositionSequence = Sequence([plane_position])
+        frame.PixelMeasuresSequence = Sequence([pixel_measures])
+        frame.FrameContentSequence = Sequence([frame_content])
+        frames.append(frame)
+
+    dataset = Dataset()
+    dataset.PerFrameFunctionalGroupsSequence = Sequence(frames)
+    return dataset
 
 
 class TestDICOMParser(unittest.TestCase):
@@ -289,38 +314,42 @@ class TestDICOMParser(unittest.TestCase):
         produces tens of thousands of rows, and it is what decides whether the tag
         tree can be populated eagerly or must be built lazily on expand.
 
-        The budget catches a super-linear regression, not a slow machine: a dev laptop
-        parses this in ~85ms and a shared CI runner in ~500ms, so anything under a
-        second is within the noise of where it runs.
+        Scaling is measured inside this run: 4x the frames must cost less than
+        6.8x. A dominant O(n^2) term costs 16x, and because the small size is
+        only 1000 frames, a quadratic term that is merely comparable to the
+        linear cost there also exceeds the limit. That is stricter than a
+        wall-clock budget while still tolerating a loaded, traced runner.
         """
-        frames = []
-        for frame_index in range(2000):
-            plane_position = Dataset()
-            plane_position.ImagePositionPatient = [0.0, 0.0, float(frame_index)]
-            pixel_measures = Dataset()
-            pixel_measures.PixelSpacing = [0.5, 0.5]
-            pixel_measures.SliceThickness = "1.0"
-            frame_content = Dataset()
-            frame_content.InStackPositionNumber = frame_index + 1
-            frame_content.StackID = "1"
+        small_ds = _enhanced_multiframe_dataset(1000)
+        large_ds = _enhanced_multiframe_dataset(4000)
 
-            frame = Dataset()
-            frame.PlanePositionSequence = Sequence([plane_position])
-            frame.PixelMeasuresSequence = Sequence([pixel_measures])
-            frame.FrameContentSequence = Sequence([frame_content])
-            frames.append(frame)
+        def _parse(ds: Dataset) -> dict[str, object]:
+            # A fresh parser per call avoids the per-dataset tag cache.
+            return DICOMParser(ds).get_all_tags(
+                include_private=True, include_sequences=True
+            )
 
-        ds = Dataset()
-        ds.PerFrameFunctionalGroupsSequence = Sequence(frames)
-        parser = DICOMParser(ds)
+        # Untimed runs warm pydicom name/value access and guard the guard: if
+        # this stops producing a big tree, the scaling comparison means nothing.
+        small_tags = _parse(small_ds)
+        large_tags = _parse(large_ds)
+        self.assertGreater(len(small_tags), 12000)
+        self.assertGreater(len(large_tags), 48000)
+        # Do not hold both warm-up trees while the timed runs allocate more.
+        del small_tags, large_tags
 
-        start = time.perf_counter()
-        tags = parser.get_all_tags(include_private=True, include_sequences=True)
-        elapsed_ms = (time.perf_counter() - start) * 1000
-
-        # Guard the guard: if this stops producing a big tree, the budget means nothing.
-        self.assertGreater(len(tags), 20000)
-        self.assertLess(elapsed_ms, 2000)
+        small_s, large_s = fastest_pair(
+            lambda: _parse(small_ds),
+            lambda: _parse(large_ds),
+            repeats=3,
+        )
+        assert_near_linear(
+            small_s,
+            large_s,
+            size_ratio=4.0,
+            allowance=1.7,
+            label="get_all_tags (1000 -> 4000 frames)",
+        )
 
     def test_union_tags_across_datasets_merges_keys(self):
         """Export dialog union: tags present only on different instances all appear."""
