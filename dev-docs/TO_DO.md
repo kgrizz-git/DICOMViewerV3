@@ -1,6 +1,6 @@
 # To-Do Checklist
 
-**Last updated:** 2026-11-07
+**Last updated:** 2026-12-10
 
 ---
 
@@ -21,7 +21,9 @@ maintenance-log entries, plan archiving) — not a follow-up.
 
 ## Next up
 
-**Max 5**, except for maintainer-flagged high-priority items. This is the queue, not a second backlog — everything else lives in the
+**Max 5.** Only entries tagged **(maintainer exception)** may exceed the limit;
+a **[P1]** label alone is not an exception. The maintainer adds the tag when
+queuing an item. This is the queue, not a second backlog — everything else lives in the
 sections below and in [`ICEBOX.md`](ICEBOX.md).
 
 > **Top-up rule:** when this list drops below **3**, refill it back toward 5
@@ -40,12 +42,12 @@ sections below and in [`ICEBOX.md`](ICEBOX.md).
 4. **Prepare for distributed release** — rename/fork process + Mac App Store
    distribution plan + stale-doc updates. See
    [`PREPARE_FOR_DISTRIBUTED_RELEASE.md`](info/PREPARE_FOR_DISTRIBUTED_RELEASE.md).
-5. **[P1] DICOM File Info: list every file in the series** — the **DICOM File
+5. **(maintainer exception)** **[P1] DICOM File Info: list every file in the series** — the **DICOM File
    Info…** item shows a single file. From the series navigator it shows the
    first file of the series; from the image viewer and main menu it shows the
    current slice's file (keep that behavior). Show all file names, ideally as an
    expandable list, so a multi-file series can be inspected without guessing.
-6. **[P1] Split and extract multi-frame files** — split a multi-frame DICOM
+6. **(maintainer exception)** **[P1] Split and extract multi-frame files** — split a multi-frame DICOM
    into single-frame instances, and extract selected frames into a new file
    or files. Needs valid per-frame UIDs and per-frame functional-group
    handling, and must respect the export de-identification options.
