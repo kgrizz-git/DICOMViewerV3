@@ -1,0 +1,81 @@
+# Release Checklist
+
+**Last updated:** 2026-12-09
+
+Use this gate list for every tagged release. Commands, tag creation, the
+SonarQube pre-push gate, and asset rotation stay in
+[RELEASING.md](RELEASING.md); this file is the tick list, not a second copy of
+that procedure. The GitHub release body starts from
+[RELEASE_NOTES_TEMPLATE.md](RELEASE_NOTES_TEMPLATE.md).
+
+## Before the tag
+
+- [ ] Every feature and fix planned for this release is merged to `main`.
+- [ ] `CHANGELOG.md` is final: move `[Unreleased]` entries into a new
+      `[X.Y.Z] - YYYY-MM-DD` section, keep an empty `[Unreleased]`, update the
+      compare links, and make the **Current version** line match
+      `src/version.py`.
+- [ ] `src/version.py` `__version__` is bumped to the release version using
+      [SEMANTIC_VERSIONING_GUIDE.md](info/SEMANTIC_VERSIONING_GUIDE.md).
+- [ ] [BUNDLED_PACKAGES_AND_FONTS_LICENSES.md](info/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md)
+      has a current **Last updated** date and basis version.
+- [ ] Attribution files are settled:
+      `LICENSE` and a generated `THIRD_PARTY_LICENSES.md` are **not yet in the
+      repository** ([License & Library Compliance Plan](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md)
+      Phase 1/3a). Until they exist, release archives carry the tracked
+      [BUNDLED_PACKAGES_AND_FONTS_LICENSES.md](info/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md)
+      notice and omit `LICENSE`. Do not present that as a commercially cleared
+      release; the blocker stays open.
+- [ ] All tests pass locally and in CI, and the pre-push SonarQube gate passes
+      for the exact release commit ([RELEASING.md](RELEASING.md) step 6).
+- [ ] Manual smoke test on at least one platform: open a folder, view images,
+      export, open 3D, use fusion, and run pylinac QA.
+
+## Tag and publish
+
+- [ ] Version bump and changelog finalization are committed.
+- [ ] The tag is annotated and is exactly `v` plus `__version__`, including any
+      pre-release suffix (version `1.2.3-rc1` requires tag `v1.2.3-rc1`).
+      `prepare_release` runs `scripts/check_release_version.py` and stops the
+      build before a mismatch can be released.
+- [ ] `vX.Y.Z` is pushed and the **Build Executables** workflow succeeds.
+- [ ] The GitHub Release assets exist for all three platforms:
+      `DICOMViewerV3-X.Y.Z-Windows.zip`,
+      `DICOMViewerV3-X.Y.Z-macOS.dmg`, and
+      `DICOMViewerV3-X.Y.Z-x86_64.AppImage`. A pre-release keeps its suffix in the name
+      (tag `v0.5.0-rc1` gives `DICOMViewerV3-0.5.0-rc1-Windows.zip`).
+- [ ] Each archive contains `CHANGELOG.md` and a third-party notice
+      (`THIRD_PARTY_LICENSES.md` when generated, otherwise
+      `BUNDLED_PACKAGES_AND_FONTS_LICENSES.md`). `LICENSE` is also present once
+      the license decision adds it.
+- [ ] Release notes are prepared from [RELEASE_NOTES_TEMPLATE.md](RELEASE_NOTES_TEMPLATE.md).
+- [ ] Each platform's downloaded executable is smoke-tested from the release page.
+- [ ] The minimum macOS version is verified and filled into the release notes
+      (`[MIN_MACOS]`). The bundle sets no `LSMinimumSystemVersion`, so the
+      `.app` declares and reports no minimum; the bundled binaries carry their
+      own `minos`, and only the launch test establishes the floor. PySide6 is pinned to 6.11.2,
+      whose binding modules (`QtWidgets.abi3.so`, `Shiboken.abi3.so`) are built
+      with `minos 15.0` and whose Qt frameworks with `minos 13.0` (checked
+      2026-12-09 with `vtool -show-build` on the PyPI wheel), so the expected
+      floor is macOS 15. Launch the release DMG on the oldest macOS you intend to support
+      before stating a floor.
+
+## After the release
+
+- [ ] Start a fresh `[Unreleased]` section in `CHANGELOG.md`.
+- [ ] Advance `src/version.py` to the next development version (for example,
+      `0.6.0-dev` after a `0.5.0` release) and keep the changelog **Current
+      version** line in sync.
+- [ ] Rotate old release assets per [RELEASING.md](RELEASING.md) step 8.
+
+## Deferred
+
+These are intentionally not part of the current release path:
+
+- **Windows installer (NSIS/Inno Setup):** zip-only for the first release;
+  revisit after the first release ships.
+- **macOS signing and notarization:** deferred until credentials are available;
+  unsigned builds need the documented Gatekeeper "Open Anyway" instruction.
+- **First-release execution:** no tag has been created yet; this happens when
+  the maintainer cuts the first release.
+- **README download badge/section:** add after the first tagged release ships.

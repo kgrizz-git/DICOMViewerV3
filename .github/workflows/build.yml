@@ -39,8 +39,25 @@ jobs:
       contents: write
     steps:
       - name: Checkout code
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_to_release == true
+        if: (github.event_name == 'workflow_dispatch' && inputs.publish_to_release == true) || startsWith(github.ref, 'refs/tags/')
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Check release tag matches app version
+        if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.publish_to_release == true)
+        shell: bash
+        env:
+          # Must be the same expression the publish steps use for tag_name.
+          RELEASE_TAG: ${{ inputs.release_tag_name || github.ref_name }}
+          MANUAL_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_to_release == true }}
+          RELEASE_TAG_INPUT: ${{ inputs.release_tag_name }}
+        run: |
+          # Exact comparison, including any -pre suffix. This runs before the
+          # release shell is created. Ordinary manual/branch runs skip it.
+          if [ "$MANUAL_PUBLISH" = "true" ] && [ -z "$RELEASE_TAG_INPUT" ]; then
+            echo "Error: release_tag_name is required when publish_to_release is checked." >&2
+            exit 1
+          fi
+          python3 scripts/check_release_version.py --tag "$RELEASE_TAG" --version-file src/version.py
 
       - name: Validate release inputs
         if: github.event_name == 'workflow_dispatch' && inputs.publish_to_release == true
@@ -326,6 +343,13 @@ jobs:
           cp -r dist/DICOMViewerV3/* AppDir/usr/bin/
           chmod +x AppDir/usr/bin/DICOMViewerV3
 
+      - name: Stage release documents (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          # Documents are added to the AppDir only; AppDir/usr/bin stays the
+          # unchanged PyInstaller output.
+          python scripts/stage_release_documents.py --dest AppDir/usr/share/doc/DICOMViewerV3
+
       - name: Create desktop entry
         if: matrix.os == 'ubuntu-latest'
         run: |
@@ -408,6 +432,14 @@ jobs:
             echo "Error: AppImage not created"
             exit 1
           fi
+          if [ ! -f "AppDir/usr/share/doc/DICOMViewerV3/CHANGELOG.md" ]; then
+            echo "Error: CHANGELOG.md missing from AppDir documents"
+            exit 1
+          fi
+          if [ ! -f "AppDir/usr/share/doc/DICOMViewerV3/THIRD_PARTY_LICENSES.md" ] && [ ! -f "AppDir/usr/share/doc/DICOMViewerV3/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md" ]; then
+            echo "Error: no third-party notice in AppDir documents"
+            exit 1
+          fi
           file DICOMViewerV3-${VERSION}-x86_64.AppImage
 
       - name: Verify executable exists
@@ -449,7 +481,21 @@ jobs:
             VERSION="latest"
           fi
           ZIP_NAME="DICOMViewerV3-${VERSION}-Windows.zip"
-          python -m zipfile -c "${ZIP_NAME}" dist/DICOMViewerV3
+          # Stage the documents beside the app, then add them as extra archive
+          # members. dist/DICOMViewerV3 is the unchanged PyInstaller output.
+          rm -rf packaging/windows
+          python scripts/stage_release_documents.py --dest packaging/windows
+          python -m zipfile -c "${ZIP_NAME}" dist/DICOMViewerV3 packaging/windows/*
+          # zipfile silently skips missing paths, so confirm the documents made it in.
+          MEMBERS="$(python -m zipfile -l "${ZIP_NAME}")"
+          if ! grep -Eq '(^| )CHANGELOG\.md ' <<<"${MEMBERS}"; then
+            echo "Error: CHANGELOG.md missing from ${ZIP_NAME}" >&2
+            exit 1
+          fi
+          if ! grep -Eq '(^| )(THIRD_PARTY_LICENSES|BUNDLED_PACKAGES_AND_FONTS_LICENSES)\.md ' <<<"${MEMBERS}"; then
+            echo "Error: no third-party notice in ${ZIP_NAME}" >&2
+            exit 1
+          fi
           ls -lh "${ZIP_NAME}"
 
       - name: Create DMG (macOS)
@@ -471,6 +517,8 @@ jobs:
           rm -rf packaging/macos
           mkdir -p packaging/macos
           cp -R dist/DICOMViewerV3.app packaging/macos/
+          # Documents live at the DMG root; the .app bundle is unchanged.
+          python scripts/stage_release_documents.py --dest packaging/macos
           hdiutil create -volname "DICOMViewerV3" -srcfolder packaging/macos -ov -format UDZO "${DMG_NAME}"
           ls -lh "${DMG_NAME}"
 
@@ -497,7 +545,17 @@ jobs:
             hdiutil detach "${MOUNT_POINT}" -quiet || true
             exit 1
           fi
-          EXTRA_ITEMS=$(ls -A "${MOUNT_POINT}" | rg -v '^DICOMViewerV3\.app$' || true)
+          if [ ! -f "${MOUNT_POINT}/CHANGELOG.md" ]; then
+            echo "Error: CHANGELOG.md not found in DMG root"
+            hdiutil detach "${MOUNT_POINT}" -quiet || true
+            exit 1
+          fi
+          if [ ! -f "${MOUNT_POINT}/THIRD_PARTY_LICENSES.md" ] && [ ! -f "${MOUNT_POINT}/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md" ]; then
+            echo "Error: no third-party notice found in DMG root"
+            hdiutil detach "${MOUNT_POINT}" -quiet || true
+            exit 1
+          fi
+          EXTRA_ITEMS=$(ls -A "${MOUNT_POINT}" | rg -v '^(DICOMViewerV3\.app|CHANGELOG\.md|LICENSE|LICENSE\.txt|LICENSE\.md|THIRD_PARTY_LICENSES\.md|BUNDLED_PACKAGES_AND_FONTS_LICENSES\.md)$' || true)
           if [ -n "${EXTRA_ITEMS}" ]; then
             echo "Error: unexpected items found in DMG root:"
             echo "${EXTRA_ITEMS}"
@@ -550,7 +608,7 @@ jobs:
           # Releases remain canonical via softprops/action-gh-release; shorter retention limits GB-hours.
           retention-days: 30
 
-      # macOS artifact: DMG containing only DICOMViewerV3.app
+      # macOS artifact: DMG containing DICOMViewerV3.app plus the release documents
       - name: Upload build artifacts (macOS)
         if: matrix.os == 'macos-latest' && inputs.publish_to_release != true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
