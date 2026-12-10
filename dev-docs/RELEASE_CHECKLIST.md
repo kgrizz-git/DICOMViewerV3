@@ -53,11 +53,11 @@ that procedure. The GitHub release body starts from
 - [ ] The minimum macOS version is verified and filled into the release notes
       (`[MIN_MACOS]`). The bundle sets no `LSMinimumSystemVersion`, so the
       `.app` declares and reports no minimum; the bundled binaries carry their
-      own `minos`, and only the launch test establishes the floor. The deployment targets disagree: PySide6 6.12.0
-      is tagged `macosx_14_0`, its Qt frameworks are built with `minos 14.4`,
-      and its binding modules (`QtWidgets.abi3.so`, `Shiboken.abi3.so`) with
-      `minos 26.0` (checked 2026-12-09 with `vtool -show-build` on the PyPI
-      wheel). Launch the release DMG on the oldest macOS you intend to support
+      own `minos`, and only the launch test establishes the floor. PySide6 is pinned to 6.11.2,
+      whose binding modules (`QtWidgets.abi3.so`, `Shiboken.abi3.so`) are built
+      with `minos 15.0` and whose Qt frameworks with `minos 13.0` (checked
+      2026-12-09 with `vtool -show-build` on the PyPI wheel), so the expected
+      floor is macOS 15. Launch the release DMG on the oldest macOS you intend to support
       before stating a floor.
 
 ## After the release
