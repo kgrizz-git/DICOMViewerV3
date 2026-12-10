@@ -1,6 +1,6 @@
 # Building Executables for DICOM Viewer V3
 
-**Last updated:** 2026-12-07
+**Last updated:** 2026-12-10
 
 This guide explains how to compile the DICOM Viewer V3 application into standalone executables for macOS, Windows, and Linux.
 
@@ -212,6 +212,16 @@ dist/DICOMViewerV3 --decoder-fixture-smoke tests/fixtures/dicom_decoder   # Linu
 ```
 
 The command prints JSON with `passed: true` when all nine reviewed synthetic fixtures decode to the expected pixel hashes. It also enforces the exact allowlisted GDCM stderr diagnostic for the 12-bit JPEG Extended fixture. No paths or PHI appear in the output.
+
+CI runs the frozen check on Windows, macOS, and Linux after the PyInstaller build and before packaging. The checker enforces the same contract, inventories bundle-relative GDCM native assets, and writes the path-free JSON report (for release evidence, point `--report` outside the checkout; a gitignored `tmp/` path is fine for a local check):
+
+```bash
+python scripts/check_frozen_decoder.py \
+  --executable <frozen-executable> \
+  --fixtures tests/fixtures/dicom_decoder \
+  --bundle <bundle-root> \
+  --report <report-outside-checkout>.json
+```
 
 For release evidence, inventory GDCM assets in the bundle:
 

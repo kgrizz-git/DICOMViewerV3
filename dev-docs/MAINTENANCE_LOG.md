@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-10
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-10
+
+- **Frozen decoder smoke automated in release builds.** `.github/workflows/build.yml` now runs `scripts/check_frozen_decoder.py` after the PyInstaller build on Windows, macOS, and Linux, before packaging. The stdlib-only checker invokes `<frozen executable> --decoder-fixture-smoke tests/fixtures/dicom_decoder` with a timeout and enforces the fixed GDCM release contract: child exit 0, GDCM 3.2.6 for the four classic-JPEG syntaxes, all nine fixtures matching their approved hashes, and per-fixture `diagnostic_matches`/`child_exit_matches`. Top-level stderr must stay empty; the `.51` allowance remains scoped to that fixture's isolated child process, so accepting the line at the top level is a failure. The checker also writes a bundle-relative GDCM native-asset inventory (path, SHA-256, size), rejects any `pylibjpeg-libjpeg`/`pylibjpeg_libjpeg`/libjpeg-GPL artifact, treats any non-GDCM `libjpeg` copy (Pillow, OpenCV) as review-only, and uploads the path-free JSON report as a 7-day artifact. Asset selection and forbidden/review-only classification are shared with `scripts/report_gdcm_bundle_inventory.py` through `scripts/gdcm_bundle_assets.py`, so the CI gate and release inventory cannot disagree. The path-free guard detects absolute-path tokens anywhere in a report string and refuses to write a leaking report. Tests: `tests/test_check_frozen_decoder.py` (including a drift check against `src/core/decoder_fixture_contract.py`). Plan: [`GDCM_DECODER_PRODUCTIONIZATION_PLAN.md`](plans/supporting/GDCM_DECODER_PRODUCTIONIZATION_PLAN.md). The clean-environment record, startup/bundle-size record, and private-corpus run stay manual.
 
 ## 2026-12-09
 
