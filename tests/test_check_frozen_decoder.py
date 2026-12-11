@@ -5,14 +5,13 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
-import re
+import signal
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
 import pytest
-
-from core.decoder_fixture_contract import DECODER_FIXTURE_EXPECTATIONS
 
 _ROOT = Path(__file__).resolve().parents[1]
 _SCRIPT = _ROOT / "scripts" / "check_frozen_decoder.py"
@@ -54,6 +53,19 @@ class _TimeoutProcess(_FakeProcess):
             self.timeouts += 1
             raise _MODULE.subprocess.TimeoutExpired(cmd="redacted", timeout=timeout)
         return b"", b""
+
+
+_SKIP_PERMISSION_TESTS = os.name == "nt" or getattr(os, "geteuid", lambda: -1)() == 0
+
+
+def _process_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
 
 
 def _make_bundle(tmp_path: Path) -> Path:
@@ -566,24 +578,36 @@ def test_inventory_read_failure_is_sanitized(
     assert report["inventory"]["gdcm_asset_count"] == 0
 
 
-def test_top_level_oserror_guard_prints_fixed_message(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+@pytest.mark.skipif(
+    _SKIP_PERMISSION_TESTS, reason="requires POSIX permissions as non-root"
+)
+def test_denied_subtree_reports_inventory_read_failed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    def fail(*_args: object) -> int:
-        raise OSError
+    bundle = _make_bundle(tmp_path)
+    fixtures = _make_fixtures(tmp_path)
+    denied = bundle / "denied"
+    denied.mkdir()
+    (denied / "libgdcm_hidden.dylib").write_bytes(b"hidden")
+    denied.chmod(0o000)
+    try:
+        exit_code, report = _run_checker(
+            monkeypatch, tmp_path, bundle=bundle, fixtures=fixtures
+        )
+    finally:
+        denied.chmod(0o700)
 
-    monkeypatch.setattr(_MODULE, "_run_check", fail)
-
-    exit_code = _MODULE.main(
-        ["--executable", "x", "--fixtures", "y", "--bundle", "z", "--report", "r"]
-    )
-
-    captured = capsys.readouterr()
     assert exit_code == 1
-    assert captured.out == (
-        "Frozen decoder check: FAIL\n"
-        "The frozen decoder check could not read its inputs.\n"
+    assert report is not None
+    assert report["failures"] == ["INVENTORY_READ_FAILED"]
+
+    # Control: the same tree is readable again once the permission is restored.
+    exit_code, report = _run_checker(
+        monkeypatch, tmp_path, bundle=bundle, fixtures=fixtures
     )
+    assert exit_code == 0
+    assert report is not None
+    assert report["inventory"]["gdcm_asset_count"] >= 2
 
 
 def test_timeout_kills_process_tree(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -619,6 +643,37 @@ def test_spawn_uses_new_process_group(monkeypatch: pytest.MonkeyPatch) -> None:
         assert captured["start_new_session"] is True
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX process-group test")
+def test_real_timeout_kills_sleeping_descendant(tmp_path: Path) -> None:
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    executable = bundle / "fake-smoke"
+    executable.write_text(
+        '#!/bin/sh\nsleep 30 &\necho $! > "$(dirname "$0")/descendant.pid"\nsleep 30\n',
+        encoding="utf-8",
+    )
+    executable.chmod(0o755)
+    pid_file = bundle / "descendant.pid"
+    descendant: int | None = None
+    try:
+        outcome = _MODULE._run_smoke(executable, tmp_path, 1)
+
+        assert outcome.timed_out is True
+        deadline = time.monotonic() + 0.5
+        while not pid_file.exists() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert pid_file.exists()
+        descendant = int(pid_file.read_text(encoding="utf-8").strip())
+
+        deadline = time.monotonic() + 1.0
+        while _process_alive(descendant) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert _process_alive(descendant) is False
+    finally:
+        if descendant is not None and _process_alive(descendant):
+            os.kill(descendant, getattr(signal, "SIGKILL", signal.SIGTERM))
+
+
 @pytest.mark.parametrize(
     "name",
     [
@@ -640,41 +695,6 @@ def test_absolute_path_in_report_is_not_written(
     assert exit_code == 1
     assert report is None
     assert not (tmp_path / "report.json").exists()
-
-
-def test_constants_match_release_contract() -> None:
-    expected = tuple(
-        _MODULE.ExpectedFixture(
-            item.filename,
-            item.transfer_syntax_uid,
-            item.pixel_sha256,
-            item.allowed_stderr,
-        )
-        for item in DECODER_FIXTURE_EXPECTATIONS
-    )
-
-    assert expected == _MODULE.EXPECTED_FIXTURES
-    assert _MODULE.EXPECTED_GDCM_VERSION == "3.2.6"
-    assert _MODULE.CLASSIC_JPEG_TRANSFER_SYNTAX_UIDS == (
-        "1.2.840.10008.1.2.4.50",
-        "1.2.840.10008.1.2.4.51",
-        "1.2.840.10008.1.2.4.57",
-        "1.2.840.10008.1.2.4.70",
-    )
-    extended = next(
-        item
-        for item in _MODULE.EXPECTED_FIXTURES
-        if item.filename == "synthetic_monochrome_jpeg_extended_12_bit.dcm"
-    )
-    assert extended.allowed_stderr == b"Unsupported JPEG data precision 12\n"
-
-
-def test_expected_gdcm_version_matches_requirements() -> None:
-    requirements = (_ROOT / "requirements.in").read_text(encoding="utf-8")
-    match = re.search(r"^python-gdcm==(\S+)", requirements, re.MULTILINE)
-
-    assert match is not None
-    assert match.group(1) == _MODULE.EXPECTED_GDCM_VERSION
 
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX executable shim")

@@ -12,6 +12,7 @@ module inspects DICOM data or prints output.
 from __future__ import annotations
 
 import hashlib
+import os
 from pathlib import Path
 
 GDCM_MARKER = "gdcm"
@@ -32,9 +33,20 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _raise_walk_error(error: OSError) -> None:
+    """Propagate directory-read errors instead of silently skipping a subtree."""
+    raise error
+
+
 def bundle_files(bundle: Path) -> list[Path]:
     """Return every file under the bundle as a sorted relative path."""
-    files = [path.relative_to(bundle) for path in bundle.rglob("*") if path.is_file()]
+    files: list[Path] = []
+    for root, _directories, names in os.walk(bundle, onerror=_raise_walk_error):
+        root_path = Path(root)
+        for name in names:
+            path = root_path / name
+            if path.is_file():
+                files.append(path.relative_to(bundle))
     return sorted(files, key=Path.as_posix)
 
 
@@ -53,6 +65,12 @@ def is_forbidden_jpeg_artifact(relative: Path) -> bool:
     if any(part.startswith(FORBIDDEN_JPEG_PLUGIN_PREFIXES) for part in parts):
         return True
     if "libjpeg-gpl" in name:
+        return True
+    # PyInstaller can relocate a native extension module out of the plugin
+    # package; ``_libjpeg*.so``/``.pyd`` still identifies the removed plugin.
+    if name.startswith("_libjpeg") and any(
+        extension in name for extension in NATIVE_EXTENSIONS
+    ):
         return True
     # A libjpeg shared library under pylibjpeg is the removed plugin's payload;
     # a benign Python module (``pylibjpeg/libjpeg.py``) is not a native artifact.

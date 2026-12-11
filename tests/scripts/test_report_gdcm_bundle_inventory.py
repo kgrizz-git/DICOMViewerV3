@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import sys
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -11,6 +12,14 @@ _SPEC = importlib.util.spec_from_file_location("report_gdcm_bundle_inventory", _
 assert _SPEC and _SPEC.loader
 _MODULE = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(_MODULE)
+
+_CHECKER_SPEC = importlib.util.spec_from_file_location(
+    "check_frozen_decoder_overlap", _ROOT / "scripts" / "check_frozen_decoder.py"
+)
+assert _CHECKER_SPEC and _CHECKER_SPEC.loader
+_CHECKER = importlib.util.module_from_spec(_CHECKER_SPEC)
+sys.modules.setdefault("check_frozen_decoder_overlap", _CHECKER)
+_CHECKER_SPEC.loader.exec_module(_CHECKER)
 
 
 def test_build_inventory_uses_relative_paths_and_distinguishes_plugin_names(
@@ -75,3 +84,32 @@ def test_forbidden_artifacts_are_excluded_from_review_only_list(tmp_path: Path) 
     assert inventory["other_libjpeg_paths_requiring_component_review"] == [
         "PIL/libjpeg.62.4.0.dylib"
     ]
+
+
+def test_checker_and_report_inventories_agree(tmp_path: Path) -> None:
+    for relative in (
+        "Contents/Frameworks/libgdcmMSFF.3.2.6.dylib",
+        "pylibjpeg_libjpeg.libs/libgdcm_overlap.so",
+        "pylibjpeg_libjpeg.libs/libjpeg-9e5c.dylib",
+        "PIL/.dylibs/libjpeg.62.4.0.dylib",
+    ):
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(relative.encode())
+
+    report_inventory = _MODULE.build_inventory(tmp_path)
+    checker_inventory, failures = _CHECKER._build_inventory(tmp_path)
+
+    assert failures == ["FORBIDDEN_JPEG_PLUGIN_PRESENT"]
+    assert checker_inventory["gdcm_asset_count"] == 1
+    assert [asset["path"] for asset in checker_inventory["gdcm_assets"]] == [
+        asset["path"] for asset in report_inventory["gdcm_assets"]
+    ]
+    assert (
+        checker_inventory["forbidden_jpeg_plugin_paths"]
+        == report_inventory["pylibjpeg_libjpeg_paths"]
+    )
+    assert (
+        checker_inventory["other_libjpeg_paths_requiring_component_review"]
+        == report_inventory["other_libjpeg_paths_requiring_component_review"]
+    )

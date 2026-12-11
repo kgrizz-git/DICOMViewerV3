@@ -42,7 +42,7 @@ def build_inventory(bundle: Path) -> dict[str, object]:
         "gdcm_assets": [
             {"path": relative.as_posix(), "sha256": sha256_file(bundle / relative)}
             for relative in files
-            if is_gdcm_asset(relative)
+            if relative not in forbidden_set and is_gdcm_asset(relative)
         ],
         # Historical key name; holds all forbidden GPL JPEG artifacts. Forbidden
         # paths are excluded from the review-only list, matching the CI gate.
