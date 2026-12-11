@@ -208,7 +208,7 @@ python src/main.py --decoder-fixture-smoke tests/fixtures/dicom_decoder
 # Frozen executable (path varies by platform):
 dist/DICOMViewerV3/DICOMViewerV3.exe --decoder-fixture-smoke tests/fixtures/dicom_decoder   # Windows
 dist/DICOMViewerV3.app/Contents/MacOS/DICOMViewerV3 --decoder-fixture-smoke tests/fixtures/dicom_decoder   # macOS
-dist/DICOMViewerV3 --decoder-fixture-smoke tests/fixtures/dicom_decoder   # Linux
+dist/DICOMViewerV3/DICOMViewerV3 --decoder-fixture-smoke tests/fixtures/dicom_decoder   # Linux
 ```
 
 The command prints JSON with `passed: true` when all nine reviewed synthetic fixtures decode to the expected pixel hashes. It also enforces the exact allowlisted GDCM stderr diagnostic for the 12-bit JPEG Extended fixture. No paths or PHI appear in the output.

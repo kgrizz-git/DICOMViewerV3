@@ -13,7 +13,9 @@ _MODULE = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(_MODULE)
 
 
-def test_build_inventory_uses_relative_paths_and_distinguishes_plugin_names(tmp_path: Path) -> None:
+def test_build_inventory_uses_relative_paths_and_distinguishes_plugin_names(
+    tmp_path: Path,
+) -> None:
     gdcm = tmp_path / "Contents" / "Frameworks" / "libgdcmMSFF.3.2.dylib"
     gdcm.parent.mkdir(parents=True)
     gdcm.write_bytes(b"gdcm")
@@ -23,7 +25,9 @@ def test_build_inventory_uses_relative_paths_and_distinguishes_plugin_names(tmp_
     pillow = tmp_path / "Contents" / "Frameworks" / "PIL" / "libjpeg.62.dylib"
     pillow.parent.mkdir(parents=True)
     pillow.write_bytes(b"pillow")
-    old_plugin = tmp_path / "Contents" / "Resources" / "pylibjpeg_libjpeg" / "plugin.dylib"
+    old_plugin = (
+        tmp_path / "Contents" / "Resources" / "pylibjpeg_libjpeg" / "plugin.dylib"
+    )
     old_plugin.parent.mkdir(parents=True)
     old_plugin.write_bytes(b"old")
 
@@ -44,4 +48,30 @@ def test_build_inventory_uses_relative_paths_and_distinguishes_plugin_names(tmp_
     ]
     assert inventory["other_libjpeg_paths_requiring_component_review"] == [
         "Contents/Frameworks/PIL/libjpeg.62.dylib"
+    ]
+
+
+def test_forbidden_artifacts_are_excluded_from_review_only_list(tmp_path: Path) -> None:
+    for relative in (
+        "pylibjpeg_libjpeg-2.4.0.dist-info/METADATA",
+        "pylibjpeg_libjpeg.libs/libjpeg-9e5c.dylib",
+    ):
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"gpl")
+    pillow = tmp_path / "PIL" / "libjpeg.62.4.0.dylib"
+    pillow.parent.mkdir(parents=True)
+    pillow.write_bytes(b"pillow")
+    benign = tmp_path / "_internal" / "pylibjpeg" / "libjpeg.py"
+    benign.parent.mkdir(parents=True)
+    benign.write_bytes(b"# module")
+
+    inventory = _MODULE.build_inventory(tmp_path)
+
+    assert inventory["pylibjpeg_libjpeg_paths"] == [
+        "pylibjpeg_libjpeg-2.4.0.dist-info/METADATA",
+        "pylibjpeg_libjpeg.libs/libjpeg-9e5c.dylib",
+    ]
+    assert inventory["other_libjpeg_paths_requiring_component_review"] == [
+        "PIL/libjpeg.62.4.0.dylib"
     ]

@@ -319,6 +319,7 @@ jobs:
 
       - name: Verify frozen decoder contract and GDCM inventory
         shell: bash
+        timeout-minutes: 20
         # The --decoder-fixture-smoke path exits in src/main.py before any Qt
         # import, so no display is required. Keep the offscreen platform set as
         # a headless safety net if that early exit ever changes.

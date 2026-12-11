@@ -5,9 +5,10 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
-import subprocess
+import re
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -24,6 +25,37 @@ _SPEC.loader.exec_module(_MODULE)
 _CLASSIC_JPEG_UIDS = _MODULE.CLASSIC_JPEG_TRANSFER_SYNTAX_UIDS
 
 
+class _FakeProcess:
+    """Stand-in for subprocess.Popen in checker tests."""
+
+    def __init__(self, stdout: bytes, stderr: bytes, returncode: int) -> None:
+        self._stdout = stdout
+        self._stderr = stderr
+        self.returncode = returncode
+        self.pid = 2**31 - 1
+
+    def communicate(self, timeout: float | None = None) -> tuple[bytes, bytes]:
+        _ = timeout
+        return self._stdout, self._stderr
+
+    def kill(self) -> None:
+        self.returncode = -9
+
+
+class _TimeoutProcess(_FakeProcess):
+    """First communicate() timed out; the post-kill communicate() reaps."""
+
+    def __init__(self) -> None:
+        super().__init__(b"", b"", -9)
+        self.timeouts = 0
+
+    def communicate(self, timeout: float | None = None) -> tuple[bytes, bytes]:
+        if timeout is not None:
+            self.timeouts += 1
+            raise _MODULE.subprocess.TimeoutExpired(cmd="redacted", timeout=timeout)
+        return b"", b""
+
+
 def _make_bundle(tmp_path: Path) -> Path:
     bundle = tmp_path / "bundle"
     gdcm_dir = bundle / "Contents" / "Frameworks"
@@ -35,27 +67,27 @@ def _make_bundle(tmp_path: Path) -> Path:
 def _make_fixtures(tmp_path: Path) -> Path:
     fixtures = tmp_path / "fixtures"
     fixtures.mkdir()
-    for name, _uid in _MODULE.EXPECTED_FIXTURES:
-        (fixtures / name).write_bytes(b"fixture")
+    for expected in _MODULE.EXPECTED_FIXTURES:
+        (fixtures / expected.filename).write_bytes(b"fixture")
     return fixtures
 
 
-def _valid_payload() -> dict[str, object]:
+def _valid_payload() -> dict[str, Any]:
     fixtures = [
         {
-            "fixture": name,
-            "transfer_syntax_uid": uid,
+            "fixture": expected.filename,
+            "transfer_syntax_uid": expected.transfer_syntax_uid,
             "shape": [4, 4],
             "dtype": "uint16",
             "hash_matches": True,
             "diagnostic_matches": True,
             "child_exit_matches": True,
         }
-        for name, uid in _MODULE.EXPECTED_FIXTURES
+        for expected in _MODULE.EXPECTED_FIXTURES
     ]
     backends: dict[str, list[list[str]]] = {}
-    for _name, uid in _MODULE.EXPECTED_FIXTURES:
-        backends.setdefault(uid, [["GDCM", "3.2.6"]])
+    for expected in _MODULE.EXPECTED_FIXTURES:
+        backends.setdefault(expected.transfer_syntax_uid, [["GDCM", "3.2.6"]])
     backends["1.2.840.10008.1.2.1"] = []
     backends["1.2.840.10008.1.2.4.80"] = [["JPEG-LS", "1.5.1"]]
     backends["1.2.840.10008.1.2.4.90"] = [["pylibjpeg", "2.0.0"]]
@@ -72,7 +104,7 @@ def _run_checker(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     *,
-    payload: dict[str, object] | None = None,
+    payload: dict[str, Any] | None = None,
     stdout: bytes | None = None,
     stderr: bytes = b"",
     returncode: int = 0,
@@ -83,7 +115,7 @@ def _run_checker(
     executable: Path | None = None,
     create_executable: bool = True,
     report_file: Path | None = None,
-) -> tuple[int, dict[str, object] | None]:
+) -> tuple[int, dict[str, Any] | None]:
     bundle = bundle if bundle is not None else _make_bundle(tmp_path)
     fixtures = fixtures if fixtures is not None else _make_fixtures(tmp_path)
     executable = executable if executable is not None else bundle / "DICOMViewerV3"
@@ -92,28 +124,26 @@ def _run_checker(
         executable.write_bytes(b"exe")
 
     if timeout:
-
-        def fake_run(*_args, **_kwargs):
-            raise _MODULE.subprocess.TimeoutExpired(cmd="redacted", timeout=1)
-
+        process: _FakeProcess | None = _TimeoutProcess()
+        monkeypatch.setattr(_MODULE, "_kill_process_tree", lambda _proc: None)
     elif launch_failed:
 
-        def fake_run(*_args, **_kwargs):
+        def fake_spawn(*_args: object) -> _FakeProcess:
             raise OSError
 
+        monkeypatch.setattr(_MODULE, "_spawn_smoke", fake_spawn)
+        process = None
     else:
         body = (
             stdout
             if stdout is not None
             else json.dumps(payload or _valid_payload()).encode()
         )
+        process = _FakeProcess(body, stderr, returncode)
 
-        def fake_run(*_args, **_kwargs):
-            return subprocess.CompletedProcess(
-                args=[], returncode=returncode, stdout=body, stderr=stderr
-            )
+    if process is not None:
+        monkeypatch.setattr(_MODULE, "_spawn_smoke", lambda *_args: process)
 
-    monkeypatch.setattr(_MODULE.subprocess, "run", fake_run)
     report_file = report_file if report_file is not None else tmp_path / "report.json"
     exit_code = _MODULE.main(
         [
@@ -127,7 +157,7 @@ def _run_checker(
             str(report_file),
         ]
     )
-    report = (
+    report: dict[str, Any] | None = (
         json.loads(report_file.read_text(encoding="utf-8"))
         if report_file.is_file()
         else None
@@ -186,6 +216,47 @@ def test_missing_gdcm_backend_for_classic_jpeg_fails(
     assert exit_code == 1
     assert report is not None
     assert "GDCM_BACKEND_MISSING" in report["failures"]
+
+
+def test_wrong_gdcm_version_on_non_classic_uid_fails(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    payload = _valid_payload()
+    payload["decoder_backends"]["1.2.840.10008.1.2.4.90"] = [["GDCM", "3.2.5"]]
+
+    exit_code, report = _run_checker(monkeypatch, tmp_path, payload=payload)
+
+    assert exit_code == 1
+    assert report is not None
+    assert report["failures"] == ["GDCM_VERSION_MISMATCH"]
+    assert report["smoke"]["gdcm_version"] is None
+
+
+def test_smoke_not_passed_fails(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    payload = _valid_payload()
+    payload["passed"] = False
+
+    exit_code, report = _run_checker(monkeypatch, tmp_path, payload=payload)
+
+    assert exit_code == 1
+    assert report is not None
+    assert report["failures"] == ["SMOKE_NOT_PASSED"]
+
+
+def test_extra_named_fixture_with_matching_count_fails(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    payload = _valid_payload()
+    payload["fixtures"][-1]["fixture"] = "synthetic_extra_unreviewed.dcm"
+    assert payload["fixture_count"] == len(payload["fixtures"])
+
+    exit_code, report = _run_checker(monkeypatch, tmp_path, payload=payload)
+
+    assert exit_code == 1
+    assert report is not None
+    assert "FIXTURE_SET_MISMATCH" in report["failures"]
 
 
 def test_hash_mismatch_fails(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -288,6 +359,46 @@ def test_forbidden_libjpeg_plugin_fails(
     ]
 
 
+def test_metadata_and_libs_forbidden_shapes_fail_bundle(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    bundle = _make_bundle(tmp_path)
+    for relative in (
+        "pylibjpeg_libjpeg-2.4.0.dist-info/METADATA",
+        "pylibjpeg_libjpeg.libs/libjpeg-9e5c.dylib",
+    ):
+        path = bundle / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"gpl")
+
+    exit_code, report = _run_checker(monkeypatch, tmp_path, bundle=bundle)
+
+    assert exit_code == 1
+    assert report is not None
+    forbidden = report["inventory"]["forbidden_jpeg_plugin_paths"]
+    assert "pylibjpeg_libjpeg-2.4.0.dist-info/METADATA" in forbidden
+    assert "pylibjpeg_libjpeg.libs/libjpeg-9e5c.dylib" in forbidden
+    assert (
+        "pylibjpeg_libjpeg.libs/libjpeg-9e5c.dylib"
+        not in report["inventory"]["other_libjpeg_paths_requiring_component_review"]
+    )
+
+
+def test_benign_pylibjpeg_python_module_does_not_fail(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    bundle = _make_bundle(tmp_path)
+    module = bundle / "_internal" / "pylibjpeg" / "libjpeg.py"
+    module.parent.mkdir(parents=True)
+    module.write_bytes(b"# benign plugin module")
+
+    exit_code, report = _run_checker(monkeypatch, tmp_path, bundle=bundle)
+
+    assert exit_code == 0
+    assert report is not None
+    assert report["inventory"]["forbidden_jpeg_plugin_paths"] == []
+
+
 def test_pillow_libjpeg_is_review_only_not_failure(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -326,14 +437,12 @@ def test_missing_fixture_input_skips_smoke_and_fails(
     fixtures.mkdir()
     calls = 0
 
-    def fake_run(*_args, **_kwargs):
+    def fake_spawn(*_args: object) -> _FakeProcess:
         nonlocal calls
         calls += 1
-        return subprocess.CompletedProcess(
-            args=[], returncode=0, stdout=b"{}", stderr=b""
-        )
+        return _FakeProcess(b"{}", b"", 0)
 
-    monkeypatch.setattr(_MODULE.subprocess, "run", fake_run)
+    monkeypatch.setattr(_MODULE, "_spawn_smoke", fake_spawn)
     bundle = _make_bundle(tmp_path)
     executable = bundle / "DICOMViewerV3"
     executable.write_bytes(b"exe")
@@ -419,6 +528,97 @@ def test_unwritable_report_path_fails(
     assert report is None
 
 
+def test_inventory_read_failure_is_sanitized(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    bundle = _make_bundle(tmp_path)
+    fixtures = _make_fixtures(tmp_path)
+    executable = bundle / "DICOMViewerV3"
+    executable.write_bytes(b"exe")
+    monkeypatch.setattr(
+        _MODULE,
+        "_spawn_smoke",
+        lambda *_args: _FakeProcess(json.dumps(_valid_payload()).encode(), b"", 0),
+    )
+
+    def unreadable(*_args: object) -> list[Path]:
+        raise OSError
+
+    monkeypatch.setattr(_MODULE, "bundle_files", unreadable)
+    report_file = tmp_path / "report.json"
+
+    exit_code = _MODULE.main(
+        [
+            "--executable",
+            str(executable),
+            "--fixtures",
+            str(fixtures),
+            "--bundle",
+            str(bundle),
+            "--report",
+            str(report_file),
+        ]
+    )
+
+    assert exit_code == 1
+    report = json.loads(report_file.read_text(encoding="utf-8"))
+    assert report["failures"] == ["INVENTORY_READ_FAILED"]
+    assert report["inventory"]["gdcm_asset_count"] == 0
+
+
+def test_top_level_oserror_guard_prints_fixed_message(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def fail(*_args: object) -> int:
+        raise OSError
+
+    monkeypatch.setattr(_MODULE, "_run_check", fail)
+
+    exit_code = _MODULE.main(
+        ["--executable", "x", "--fixtures", "y", "--bundle", "z", "--report", "r"]
+    )
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert captured.out == (
+        "Frozen decoder check: FAIL\n"
+        "The frozen decoder check could not read its inputs.\n"
+    )
+
+
+def test_timeout_kills_process_tree(monkeypatch: pytest.MonkeyPatch) -> None:
+    process = _TimeoutProcess()
+    killed: list[object] = []
+    monkeypatch.setattr(_MODULE, "_spawn_smoke", lambda *_args: process)
+    monkeypatch.setattr(_MODULE, "_kill_process_tree", lambda proc: killed.append(proc))
+
+    outcome = _MODULE._run_smoke(Path("exe"), Path("fixtures"), 1)
+
+    assert outcome.timed_out is True
+    assert outcome.exit_code is None
+    assert killed == [process]
+    assert process.timeouts == 1
+
+
+def test_spawn_uses_new_process_group(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: dict[str, Any] = {}
+
+    def fake_popen(*_args: object, **kwargs: Any) -> _FakeProcess:
+        captured.update(kwargs)
+        return _FakeProcess(b"", b"", 0)
+
+    monkeypatch.setattr(_MODULE.subprocess, "Popen", fake_popen)
+
+    _MODULE._spawn_smoke(Path("exe"), Path("fixtures"))
+
+    if "creationflags" in captured:
+        assert captured["creationflags"] == getattr(
+            _MODULE.subprocess, "CREATE_NEW_PROCESS_GROUP", 0
+        )
+    else:
+        assert captured["start_new_session"] is True
+
+
 @pytest.mark.parametrize(
     "name",
     [
@@ -442,38 +642,14 @@ def test_absolute_path_in_report_is_not_written(
     assert not (tmp_path / "report.json").exists()
 
 
-@pytest.mark.parametrize(
-    "value",
-    [
-        "Contents/MacOS/DICOMViewerV3",
-        "_internal/gdcm/libgdcmMSFF.dylib",
-        "./relative/path",
-        "../relative/path",
-        "1.2.840.10008.1.2.4.51",
-        "frozen-decoder-check/v1",
-    ],
-)
-def test_path_guard_allows_relative_values(value: str) -> None:
-    assert _MODULE._is_path_free({"value": value}) is True
-
-
-def test_path_guard_detects_embedded_absolute_tokens() -> None:
-    assert _MODULE._is_path_free({"value": "prefix:/Users/example/x"}) is False
-    assert _MODULE._is_path_free({"value": "C:\\Users\\example"}) is False
-    assert _MODULE._is_path_free({"value": "\\\\server\\share"}) is False
-
-
-def test_root_guard_detects_embedded_local_root(tmp_path: Path) -> None:
-    root = tmp_path / "bundle"
-
-    assert _MODULE._contains_local_root({"value": str(root)}, (root,)) is True
-    assert _MODULE._contains_local_root({"value": "Contents/bundle"}, (root,)) is False
-    assert _MODULE._contains_local_root({"value": root.as_posix()}, (root,)) is True
-
-
 def test_constants_match_release_contract() -> None:
     expected = tuple(
-        (item.filename, item.transfer_syntax_uid)
+        _MODULE.ExpectedFixture(
+            item.filename,
+            item.transfer_syntax_uid,
+            item.pixel_sha256,
+            item.allowed_stderr,
+        )
         for item in DECODER_FIXTURE_EXPECTATIONS
     )
 
@@ -485,6 +661,20 @@ def test_constants_match_release_contract() -> None:
         "1.2.840.10008.1.2.4.57",
         "1.2.840.10008.1.2.4.70",
     )
+    extended = next(
+        item
+        for item in _MODULE.EXPECTED_FIXTURES
+        if item.filename == "synthetic_monochrome_jpeg_extended_12_bit.dcm"
+    )
+    assert extended.allowed_stderr == b"Unsupported JPEG data precision 12\n"
+
+
+def test_expected_gdcm_version_matches_requirements() -> None:
+    requirements = (_ROOT / "requirements.in").read_text(encoding="utf-8")
+    match = re.search(r"^python-gdcm==(\S+)", requirements, re.MULTILINE)
+
+    assert match is not None
+    assert match.group(1) == _MODULE.EXPECTED_GDCM_VERSION
 
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX executable shim")

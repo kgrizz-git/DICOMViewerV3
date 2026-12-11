@@ -23,7 +23,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import signal
 import subprocess
 import sys
 from collections.abc import Sequence
@@ -56,18 +58,67 @@ CLASSIC_JPEG_TRANSFER_SYNTAX_UIDS = (
     "1.2.840.10008.1.2.4.70",
 )
 
-# Mirrors src/core/decoder_fixture_contract.py. tests/test_check_frozen_decoder.py
-# fails if these drift from the reviewed release contract.
-EXPECTED_FIXTURES: tuple[tuple[str, str], ...] = (
-    ("synthetic_rgb_no_color_markers_jpeg_baseline.dcm", "1.2.840.10008.1.2.4.50"),
-    ("synthetic_monochrome_uncompressed_12_bit.dcm", "1.2.840.10008.1.2.1"),
-    ("synthetic_monochrome_uncompressed_16_bit.dcm", "1.2.840.10008.1.2.1"),
-    ("synthetic_monochrome_jpeg_extended_12_bit.dcm", "1.2.840.10008.1.2.4.51"),
-    ("synthetic_monochrome_jpeg_lossless_p14.dcm", "1.2.840.10008.1.2.4.57"),
-    ("synthetic_monochrome_jpeg_lossless_sv1.dcm", "1.2.840.10008.1.2.4.70"),
-    ("synthetic_monochrome_jpegls_lossless.dcm", "1.2.840.10008.1.2.4.80"),
-    ("synthetic_monochrome_jpeg2000_lossless_16_bit.dcm", "1.2.840.10008.1.2.4.90"),
-    ("synthetic_monochrome_rle_lossless.dcm", "1.2.840.10008.1.2.5"),
+
+@dataclass(frozen=True)
+class ExpectedFixture:
+    """One reviewed synthetic fixture from the release contract."""
+
+    filename: str
+    transfer_syntax_uid: str
+    pixel_sha256: str
+    allowed_stderr: bytes = b""
+
+
+# Mirrors src/core/decoder_fixture_contract.py, including the approved pixel
+# hashes and the exact `.51` stderr allowance. tests/test_check_frozen_decoder.py
+# fails if any field drifts from the reviewed release contract.
+EXPECTED_FIXTURES: tuple[ExpectedFixture, ...] = (
+    ExpectedFixture(
+        "synthetic_rgb_no_color_markers_jpeg_baseline.dcm",
+        "1.2.840.10008.1.2.4.50",
+        "9d2130c830f7b173b355f25270a9eacbac1f5045acebd757a7f9264a1ef03c28",
+    ),
+    ExpectedFixture(
+        "synthetic_monochrome_uncompressed_12_bit.dcm",
+        "1.2.840.10008.1.2.1",
+        "05c899747e8b1cbb4eeef12f342374b56424ed3932572f79d928a89e2f25f68e",
+    ),
+    ExpectedFixture(
+        "synthetic_monochrome_uncompressed_16_bit.dcm",
+        "1.2.840.10008.1.2.1",
+        "f5ca7eb45ebf49f510773f1fb5a4edb8978a7116a4116d0bebe0d4f5e79d0332",
+    ),
+    ExpectedFixture(
+        "synthetic_monochrome_jpeg_extended_12_bit.dcm",
+        "1.2.840.10008.1.2.4.51",
+        "8cb01fc3dac525da7d1868dfb1b8aaf8524f75dbf226712c579eb0f226a1b6dc",
+        b"Unsupported JPEG data precision 12\n",
+    ),
+    ExpectedFixture(
+        "synthetic_monochrome_jpeg_lossless_p14.dcm",
+        "1.2.840.10008.1.2.4.57",
+        "05c899747e8b1cbb4eeef12f342374b56424ed3932572f79d928a89e2f25f68e",
+    ),
+    ExpectedFixture(
+        "synthetic_monochrome_jpeg_lossless_sv1.dcm",
+        "1.2.840.10008.1.2.4.70",
+        "05c899747e8b1cbb4eeef12f342374b56424ed3932572f79d928a89e2f25f68e",
+    ),
+    ExpectedFixture(
+        "synthetic_monochrome_jpegls_lossless.dcm",
+        "1.2.840.10008.1.2.4.80",
+        "05c899747e8b1cbb4eeef12f342374b56424ed3932572f79d928a89e2f25f68e",
+    ),
+    ExpectedFixture(
+        "synthetic_monochrome_jpeg2000_lossless_16_bit.dcm",
+        "1.2.840.10008.1.2.4.90",
+        "f5ca7eb45ebf49f510773f1fb5a4edb8978a7116a4116d0bebe0d4f5e79d0332",
+    ),
+    ExpectedFixture(
+        "synthetic_monochrome_rle_lossless.dcm",
+        "1.2.840.10008.1.2.5",
+        "05c899747e8b1cbb4eeef12f342374b56424ed3932572f79d928a89e2f25f68e",
+    ),
 )
 
 # The removed GPL libjpeg plugin classification lives in
@@ -78,9 +129,11 @@ EXPECTED_FIXTURES: tuple[tuple[str, str], ...] = (
 # bundle paths (``_internal/gdcm/libgdcm.so``), transfer-syntax UIDs, and the
 # report schema string (``frozen-decoder-check/v1``) must not match.
 _ABSOLUTE_PATH_TOKENS = (
-    re.compile(r"(?<![\w.~/-])/(?=[\w.-])"),
-    re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:[\\/]"),
-    re.compile(r"\\\\"),
+    re.compile(r"(?<![\w.~/-])/(?=[\w.-])"),  # POSIX /x
+    re.compile(r"(?<![\w.~:/-])//[^/\s]+"),  # forward-slash UNC //server
+    re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:[\\/]"),  # Windows C:\ or C:/
+    re.compile(r"\\\\"),  # backslash UNC \\server
+    re.compile(r"(?<![\w.~:/-])\\(?=[\w.-])"),  # rooted \Users
 )
 
 FAILURE_MESSAGES = {
@@ -119,21 +172,54 @@ class SmokeProcess:
     stderr: bytes
 
 
+def _spawn_smoke(executable: Path, fixtures: Path) -> subprocess.Popen[bytes]:
+    """Start the frozen smoke in its own process group so timeouts can kill grandchildren."""
+    command = [str(executable), SMOKE_FLAG, str(fixtures)]
+    if os.name == "nt":
+        return subprocess.Popen(
+            command,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
+        )
+    return subprocess.Popen(
+        command,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        start_new_session=True,
+    )
+
+
+def _kill_process_tree(process: subprocess.Popen[bytes]) -> None:
+    """Kill the smoke child and any grandchildren; fall back to the direct child."""
+    try:
+        if os.name == "nt":
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(process.pid)],
+                capture_output=True,
+                check=False,
+            )
+        else:
+            os.killpg(  # pyright: ignore[reportAttributeAccessIssue]
+                os.getpgid(process.pid),  # pyright: ignore[reportAttributeAccessIssue]
+                signal.SIGKILL,  # pyright: ignore[reportAttributeAccessIssue]
+            )
+    except OSError:
+        process.kill()
+
+
 def _run_smoke(executable: Path, fixtures: Path, timeout: int) -> SmokeProcess:
     try:
-        completed = subprocess.run(
-            [str(executable), SMOKE_FLAG, str(fixtures)],
-            capture_output=True,
-            check=False,
-            timeout=timeout,
-        )
-    except subprocess.TimeoutExpired:
-        return SmokeProcess(True, False, None, b"", b"")
+        process = _spawn_smoke(executable, fixtures)
     except OSError:
         return SmokeProcess(False, True, None, b"", b"")
-    return SmokeProcess(
-        False, False, completed.returncode, completed.stdout, completed.stderr
-    )
+    try:
+        stdout, stderr = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        _kill_process_tree(process)
+        process.communicate()
+        return SmokeProcess(True, False, None, b"", b"")
+    return SmokeProcess(False, False, process.returncode, stdout, stderr)
 
 
 def _empty_smoke_section() -> dict[str, object]:
@@ -199,15 +285,17 @@ def _fixture_failures(entries: list[dict[str, object]]) -> list[str]:
         if isinstance(entry.get("fixture"), str)
     }
     hash_ok = diagnostic_ok = child_ok = syntax_ok = True
-    for name, uid in EXPECTED_FIXTURES:
-        entry = by_name.get(name)
+    for expected in EXPECTED_FIXTURES:
+        entry = by_name.get(expected.filename)
         if entry is None:
             hash_ok = diagnostic_ok = child_ok = syntax_ok = False
             continue
         hash_ok = hash_ok and entry["hash_matches"] is True
         diagnostic_ok = diagnostic_ok and entry["diagnostic_matches"] is True
         child_ok = child_ok and entry["child_exit_matches"] is True
-        syntax_ok = syntax_ok and entry["transfer_syntax_uid"] == uid
+        syntax_ok = (
+            syntax_ok and entry["transfer_syntax_uid"] == expected.transfer_syntax_uid
+        )
     failures: list[str] = []
     if not hash_ok:
         failures.append("FIXTURE_HASH_MISMATCH")
@@ -272,7 +360,7 @@ def _fixture_set_mismatch(entries: list[dict[str, object]], count: int) -> bool:
         name = entry.get("fixture")
         if isinstance(name, str):
             reported_names.append(name)
-    expected_names = sorted(name for name, _uid in EXPECTED_FIXTURES)
+    expected_names = sorted(expected.filename for expected in EXPECTED_FIXTURES)
     return sorted(reported_names) != expected_names
 
 
@@ -328,7 +416,11 @@ def _build_inventory(bundle: Path) -> tuple[dict[str, object], list[str]]:
     forbidden: list[str] = []
     review: list[str] = []
     failures: list[str] = []
-    for relative in bundle_files(bundle):
+    try:
+        files = bundle_files(bundle)
+    except OSError:
+        return _empty_inventory_section(), ["INVENTORY_READ_FAILED"]
+    for relative in files:
         if is_forbidden_jpeg_artifact(relative):
             forbidden.append(relative.as_posix())
             continue
@@ -395,7 +487,7 @@ def _write_report(report_file: Path, report: dict[str, object]) -> bool:
 
 def _fixtures_complete(fixtures: Path) -> bool:
     return fixtures.is_dir() and all(
-        (fixtures / name).is_file() for name, _uid in EXPECTED_FIXTURES
+        (fixtures / expected.filename).is_file() for expected in EXPECTED_FIXTURES
     )
 
 
@@ -443,7 +535,7 @@ def _emit_result(
     return 0 if passed else 1
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def _run_check(argv: Sequence[str] | None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--executable", required=True, type=Path)
     parser.add_argument("--fixtures", required=True, type=Path)
@@ -482,6 +574,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         "inventory": inventory_section,
     }
     return _emit_result(report, failures, args.report, (executable, fixtures, bundle))
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    try:
+        return _run_check(argv)
+    except OSError:
+        # Fixed message only: a traceback would echo local paths and native state.
+        print("Frozen decoder check: FAIL")
+        print("The frozen decoder check could not read its inputs.")
+        return 1
 
 
 if __name__ == "__main__":

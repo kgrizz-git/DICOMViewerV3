@@ -16,7 +16,11 @@ from pathlib import Path
 
 GDCM_MARKER = "gdcm"
 GDCM_PACKAGE_PARTS = frozenset({"_gdcm"})
-FORBIDDEN_JPEG_PLUGIN_PARTS = frozenset({"pylibjpeg_libjpeg", "pylibjpeg-libjpeg"})
+# Prefix match also catches wheel metadata and vendored-library containers:
+# ``pylibjpeg_libjpeg-*.dist-info/...`` and
+# ``pylibjpeg_libjpeg.libs/libjpeg-*.dylib``.
+FORBIDDEN_JPEG_PLUGIN_PREFIXES = ("pylibjpeg_libjpeg", "pylibjpeg-libjpeg")
+NATIVE_EXTENSIONS = (".so", ".dylib", ".dll", ".pyd")
 
 
 def sha256_file(path: Path) -> str:
@@ -46,13 +50,24 @@ def is_forbidden_jpeg_artifact(relative: Path) -> bool:
     """Return whether a file is a removed GPL libjpeg plugin or libjpeg-GPL copy."""
     parts = {part.lower() for part in relative.parts}
     name = relative.name.lower()
-    if FORBIDDEN_JPEG_PLUGIN_PARTS.intersection(parts):
+    if any(part.startswith(FORBIDDEN_JPEG_PLUGIN_PREFIXES) for part in parts):
         return True
     if "libjpeg-gpl" in name:
         return True
-    return "pylibjpeg" in parts and name.startswith("libjpeg")
+    # A libjpeg shared library under pylibjpeg is the removed plugin's payload;
+    # a benign Python module (``pylibjpeg/libjpeg.py``) is not a native artifact.
+    return (
+        "pylibjpeg" in parts
+        and name.startswith("libjpeg")
+        and any(extension in name for extension in NATIVE_EXTENSIONS)
+    )
 
 
 def is_review_only_libjpeg(relative: Path) -> bool:
-    """Return whether a libjpeg copy is non-GDCM and needs component attribution only."""
-    return relative.name.lower().startswith("libjpeg") and not is_gdcm_asset(relative)
+    """Return whether a native libjpeg copy is non-GDCM and needs attribution only."""
+    name = relative.name.lower()
+    return (
+        name.startswith("libjpeg")
+        and not is_gdcm_asset(relative)
+        and any(extension in name for extension in NATIVE_EXTENSIONS)
+    )
