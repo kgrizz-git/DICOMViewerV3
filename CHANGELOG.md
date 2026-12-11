@@ -2,9 +2,13 @@
 
 All notable changes to DICOM Viewer V3 are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [dev-docs/info/SEMANTIC_VERSIONING_GUIDE.md](dev-docs/info/SEMANTIC_VERSIONING_GUIDE.md) for version increment rules.
 
-**Current version:** `0.5.0` — kept in sync with [`src/version.py`](src/version.py) (`__version__`). This is the canonical app version even when changes are only listed under **[Unreleased]** between formal tagged releases; bump both together when you cut a release or intentionally advance the project version.
+**Current version:** `0.5.0-beta.1` — kept in sync with [`src/version.py`](src/version.py) (`__version__`). This is the canonical app version even when changes are only listed under **[Unreleased]** between formal tagged releases; bump both together when you cut a release or intentionally advance the project version.
 
 ## [Unreleased]
+
+## [0.5.0-beta.1] - 2026-12-11
+
+First pre-release build of 0.5.0 for early testers. Unsigned; see the release notes for first-launch steps.
 
 ### Changed
 - **PySide6 pinned to 6.11.2 for older macOS:** PySide6 6.12 builds its binding modules for macOS 26 even though its wheels are tagged for macOS 14, so the 6.12-based macOS build could need macOS 26. Version 6.11.2 targets macOS 15 for the bindings and macOS 13 for Qt. The exact minimum macOS is still being confirmed by a launch test. **Semantic versioning note: no further bump** (still unreleased `0.5.0`; dependency pin, no feature change).
@@ -1013,7 +1017,8 @@ All notable changes to DICOM Viewer V3 are documented here. The format is based 
 ### Notes
 - No official release has been made yet. Version 0.1.0 marks initial development; move to 1.0.0 when the public API is stable (see dev-docs/info/SEMANTIC_VERSIONING_GUIDE.md).
 
-[Unreleased]: https://github.com/kgrizz-git/DICOMViewerV3/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/kgrizz-git/DICOMViewerV3/compare/v0.5.0-beta.1...HEAD
+[0.5.0-beta.1]: https://github.com/kgrizz-git/DICOMViewerV3/compare/v0.4.0...v0.5.0-beta.1
 [0.4.0]: https://github.com/kgrizz-git/DICOMViewerV3/compare/v0.1.2...v0.4.0
 [0.1.2]: https://github.com/kgrizz-git/DICOMViewerV3/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/kgrizz-git/DICOMViewerV3/compare/v0.1.0...v0.1.1
