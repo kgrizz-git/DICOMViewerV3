@@ -1,7 +1,7 @@
 # GDCM Decoder Release Validation Plan
 
 **Status:** In progress — release evidence and cross-platform validation remaining
-**Last updated:** 2026-07-29  
+**Last updated:** 2026-12-10  
 **Priority:** P0 — commercial-release Tier 0 blocker  
 **Branch:** `plan/gdcm-decoder-productionization`  
 **TO_DO ref:** Release / Product → “Replace GPL `pylibjpeg-libjpeg` with selected `python-gdcm` + verify decode”
@@ -45,10 +45,11 @@ are preserved in the [archived implementation record](../completed/GDCM_DECODER_
 
 For each macOS, Windows, and Linux target:
 
-- [ ] Create a clean, requirements-only release environment. Record Python, OS, CPU, exact wheel
-      filenames/SHA-256 values, and installed package versions; do not record local paths.
+- [ ] **Manual (release environment):** Create a clean, requirements-only release environment.
+      Record Python, OS, CPU, exact wheel filenames/SHA-256 values, and installed package versions;
+      do not record local paths. CI does not provide this record.
 - [ ] Run the focused synthetic tests before packaging, then build with `DICOMViewerV3.spec`.
-- [ ] Run the frozen executable, not the build interpreter:
+- [ ] **CI-automated:** Run the frozen executable, not the build interpreter:
 
   ```text
   <frozen-executable> --decoder-fixture-smoke <reviewed-synthetic-fixture-directory>
@@ -56,9 +57,19 @@ For each macOS, Windows, and Linux target:
 
   Preserve the path-free JSON report outside the checkout. It must report GDCM 3.2.6 and pass all
   nine fixtures, including the isolated `.51` diagnostic/hash contract.
+
+  The `Verify frozen decoder contract and GDCM inventory` step in
+  [`.github/workflows/build.yml`](../../../.github/workflows/build.yml) now runs
+  `scripts/check_frozen_decoder.py` on every Windows, macOS, and Linux build after the
+  PyInstaller build and before packaging. It enforces the contract above, records a bundle-relative
+  GDCM native-asset inventory (SHA-256 and sizes), rejects any `pylibjpeg-libjpeg`/
+  `pylibjpeg_libjpeg`/libjpeg-GPL artifact, and uploads the path-free JSON report as the
+  `frozen-decoder-report-<os>` artifact (7-day retention). Leave this unchecked until a run on each
+  target is reviewed for release evidence.
 - [ ] Record startup result and before/after bundle size using the same build mode.
-- [ ] Run the approved private corpus through the frozen artifact. Record only safe aggregate
-      outcomes; any new failure, unexpected native output, or reference mismatch blocks release.
+- [ ] **Manual (private corpus, not in CI):** Run the approved private corpus through the frozen
+      artifact. Record only safe aggregate outcomes; any new failure, unexpected native output, or
+      reference mismatch blocks release.
 
 **Local evidence, not release sign-off:** a macOS/arm64 PyInstaller 6.21.0 build passed the nine
 synthetic fixtures and reported GDCM 3.2.6. Repeat it in a clean release environment; Windows and

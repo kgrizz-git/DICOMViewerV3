@@ -4,57 +4,54 @@ Write the JSON report outside the checkout as release evidence. It deliberately
 uses paths relative to the supplied bundle and does not infer licenses from file
 names; the release/compliance owner must reconcile the result with the exact
 wheel and upstream notice materials.
+
+Asset selection and GPL-plugin/``libjpeg`` classification are shared with
+``scripts/check_frozen_decoder.py`` through ``scripts.gdcm_bundle_assets`` so
+the release inventory and the CI gate cannot disagree. ``pylibjpeg_libjpeg_paths``
+keeps its historical name for backward compatibility but reports every
+forbidden GPL JPEG artifact: the ``pylibjpeg-libjpeg`` package, its wheel
+metadata/``.libs`` containers, and any libjpeg-GPL copy.
 """
 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
+import sys
 from pathlib import Path
 
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
-def _relative_paths(bundle: Path) -> list[Path]:
-    return sorted(
-        path.relative_to(bundle)
-        for path in bundle.rglob("*")
-        if path.is_file()
-        and (
-            "gdcm" in path.name.lower()
-            or "_gdcm" in path.relative_to(bundle).parts
-        )
-    )
+from scripts.gdcm_bundle_assets import (
+    bundle_files,
+    is_forbidden_jpeg_artifact,
+    is_gdcm_asset,
+    is_review_only_libjpeg,
+    sha256_file,
+)
 
 
 def build_inventory(bundle: Path) -> dict[str, object]:
     """Return GDCM assets and potential removed-plugin paths with relative names only."""
-    gdcm_assets = _relative_paths(bundle)
-    all_files = [path.relative_to(bundle) for path in bundle.rglob("*") if path.is_file()]
-    removed_plugin_paths = sorted(
-        str(path)
-        for path in all_files
-        if "pylibjpeg_libjpeg" in str(path).lower()
-        or "pylibjpeg-libjpeg" in str(path).lower()
-    )
-    other_libjpeg_paths = sorted(
-        str(path)
-        for path in all_files
-        if path.name.lower().startswith("libjpeg") and "gdcm" not in path.name.lower()
-    )
+    files = bundle_files(bundle)
+    forbidden = [relative for relative in files if is_forbidden_jpeg_artifact(relative)]
+    forbidden_set = set(forbidden)
     return {
         "gdcm_assets": [
-            {"path": str(path), "sha256": _sha256(bundle / path)} for path in gdcm_assets
+            {"path": relative.as_posix(), "sha256": sha256_file(bundle / relative)}
+            for relative in files
+            if relative not in forbidden_set and is_gdcm_asset(relative)
         ],
-        "pylibjpeg_libjpeg_paths": removed_plugin_paths,
-        "other_libjpeg_paths_requiring_component_review": other_libjpeg_paths,
+        # Historical key name; holds all forbidden GPL JPEG artifacts. Forbidden
+        # paths are excluded from the review-only list, matching the CI gate.
+        "pylibjpeg_libjpeg_paths": [relative.as_posix() for relative in forbidden],
+        "other_libjpeg_paths_requiring_component_review": [
+            relative.as_posix()
+            for relative in files
+            if relative not in forbidden_set and is_review_only_libjpeg(relative)
+        ],
     }
 
 

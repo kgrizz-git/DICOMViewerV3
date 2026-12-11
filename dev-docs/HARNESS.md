@@ -1,6 +1,6 @@
 # Agent harness
 
-**Last updated:** 2026-10-23
+**Last updated:** 2026-12-10
 **Reference:** [OpenAI — Harness engineering](https://openai.com/index/harness-engineering/) (environment design, progressive disclosure, mechanical checks).
 
 This project uses a **human-led, agent-assisted** workflow—not a fully agent-generated codebase. The harness below makes repository knowledge legible and verifiable for Cursor/Codex-style agents.
@@ -393,6 +393,8 @@ python src/main.py --decoder-fixture-smoke tests/fixtures/dicom_decoder
 ```
 
 Frozen executables use the same flag. The runner decodes nine reviewed synthetic fixtures, checks pixel hashes, and (for the 12-bit JPEG Extended fixture) asserts the exact allowlisted GDCM native diagnostic on stderr. Output is JSON with handler versions only — no file paths or PHI. See also `scripts/report_gdcm_bundle_inventory.py` for release SBOM evidence.
+
+CI automates the frozen check for each platform build: `scripts/check_frozen_decoder.py` runs the frozen executable, enforces GDCM 3.2.6 plus the nine hash/diagnostic results, records a bundle-relative GDCM native-asset inventory, rejects a `pylibjpeg-libjpeg` artifact, and writes the path-free JSON evidence report.
 
 Agents with browser MCP can drive the running app per project UX skills; logs and version come from `src/version.py` and test output.
 
