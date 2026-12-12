@@ -25,6 +25,7 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QMessageBox
 
 from core.lut_series_state import focused_pane_lut, focused_pane_voi_from_dicom
+from core.series_file_list import SeriesFileSource
 from gui.dialogs.about_this_file_dialog import AboutThisFileDialog
 from gui.dialogs.annotation_options_dialog import AnnotationOptionsDialog
 from gui.dialogs.deep_anonymizer_export_dialog import DeepAnonymizerExportDialog
@@ -467,35 +468,53 @@ class DialogCoordinator:
         )
         dialog.exec()
 
-    def open_about_this_file(self, current_dataset: Dataset | None = None, file_path: str | None = None) -> None:
+    def open_about_this_file(
+        self,
+        current_dataset: Dataset | None = None,
+        file_path: str | None = None,
+        *,
+        series_file_source: SeriesFileSource | None = None,
+    ) -> None:
         """
         Handle About This File dialog request.
-        
+
         Args:
             current_dataset: Optional current DICOM dataset
             file_path: Optional path to the DICOM file
+            series_file_source: Optional lazy source for the series file list
         """
         if self.about_this_file_dialog is None:
             self.about_this_file_dialog = AboutThisFileDialog(self.main_window)
 
         # Update dialog with current information
-        self.about_this_file_dialog.update_file_info(current_dataset, file_path)
+        self.about_this_file_dialog.update_file_info(
+            current_dataset, file_path, series_file_source=series_file_source
+        )
 
         # Show dialog
         self.about_this_file_dialog.show()
         self.about_this_file_dialog.raise_()
         self.about_this_file_dialog.activateWindow()
 
-    def update_about_this_file(self, current_dataset: Dataset | None = None, file_path: str | None = None) -> None:
+    def update_about_this_file(
+        self,
+        current_dataset: Dataset | None = None,
+        file_path: str | None = None,
+        *,
+        series_file_source: SeriesFileSource | None = None,
+    ) -> None:
         """
         Update About This File dialog with new dataset/file path.
-        
+
         Args:
             current_dataset: Optional current DICOM dataset
             file_path: Optional path to the DICOM file
+            series_file_source: Optional lazy source for the series file list
         """
         if self.about_this_file_dialog is not None and self.about_this_file_dialog.isVisible():
-            self.about_this_file_dialog.update_file_info(current_dataset, file_path)
+            self.about_this_file_dialog.update_file_info(
+                current_dataset, file_path, series_file_source=series_file_source
+            )
 
     def open_structured_report_browser(
         self,

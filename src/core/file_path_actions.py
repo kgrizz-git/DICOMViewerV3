@@ -12,6 +12,8 @@ from __future__ import annotations
 import os
 from typing import Any
 
+from core.series_file_list import make_series_file_source
+
 # -- open helpers ------------------------------------------------------------
 
 def open_files(app: Any) -> None:
@@ -114,7 +116,11 @@ def on_about_this_file_from_series(app: Any, study_uid: str, series_uid: str) ->
         return
     first_dataset = study_series[series_uid][0]
     file_path = get_file_path_for_dataset(app, first_dataset, study_uid, series_uid, 0)
-    app.dialog_coordinator.open_about_this_file(first_dataset, file_path)
+    app.dialog_coordinator.open_about_this_file(
+        first_dataset,
+        file_path,
+        series_file_source=make_series_file_source(app, study_uid, series_uid),
+    )
 
 
 # -- current-slice helpers ---------------------------------------------------
@@ -137,14 +143,20 @@ def update_about_this_file_dialog(app: Any) -> None:
     focused_idx = app.focused_subwindow_index
     current_dataset = None
     file_path = None
+    series_file_source = None
     if focused_idx in app.subwindow_data:
         current_dataset = app.subwindow_data[focused_idx].get('current_dataset')
         if current_dataset:
+            study_uid = app.subwindow_data[focused_idx].get('current_study_uid', '')
+            series_uid = app.subwindow_data[focused_idx].get('current_series_uid', '')
             file_path = get_file_path_for_dataset(
                 app,
                 current_dataset,
-                app.subwindow_data[focused_idx].get('current_study_uid', ''),
-                app.subwindow_data[focused_idx].get('current_series_uid', ''),
+                study_uid,
+                series_uid,
                 app.subwindow_data[focused_idx].get('current_slice_index', 0)
             )
-    app.dialog_coordinator.update_about_this_file(current_dataset, file_path)
+            series_file_source = make_series_file_source(app, study_uid, series_uid)
+    app.dialog_coordinator.update_about_this_file(
+        current_dataset, file_path, series_file_source=series_file_source
+    )

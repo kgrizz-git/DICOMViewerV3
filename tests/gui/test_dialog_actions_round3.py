@@ -35,7 +35,9 @@ def test_about_this_file_handles_missing_and_loaded_subwindows(qapp):
     )
 
     dialog_actions.open_about_this_file(app)
-    coordinator.open_about_this_file.assert_called_once_with(None, None)
+    coordinator.open_about_this_file.assert_called_once_with(
+        None, None, series_file_source=None
+    )
     app._get_file_path_for_dataset.assert_not_called()
 
     ds = Dataset()

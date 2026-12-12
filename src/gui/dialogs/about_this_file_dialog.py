@@ -15,18 +15,35 @@ Requirements:
     - pydicom for DICOM data access
 """
 
+from collections.abc import Callable
 from pathlib import Path
 
 from pydicom.dataset import Dataset
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QApplication,
     QDialog,
     QGroupBox,
+    QHBoxLayout,
+    QHeaderView,
     QLabel,
+    QPushButton,
     QScrollArea,
+    QToolButton,
+    QTreeWidget,
+    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
+
+from core.series_file_list import (
+    SeriesFileEntry,
+    SeriesFileSource,
+    normalize_series_file_path,
+)
+
+_ACTIVE_FILE_MARKER = "●"
+_EMPTY_VALUE = "—"
 
 
 class AboutThisFileDialog(QDialog):
@@ -55,6 +72,16 @@ class AboutThisFileDialog(QDialog):
 
         self.dataset: Dataset | None = None
         self.file_path: str | None = None
+        self._series_id: tuple[str, str, int] | None = None
+        self._series_provider: Callable[[], list[SeriesFileEntry]] | None = None
+        self._file_entries: list[SeriesFileEntry] | None = None
+        self._file_rows: dict[str, QTreeWidgetItem] = {}
+        self._active_item: QTreeWidgetItem | None = None
+
+        self.files_toggle = QToolButton()
+        self.copy_files_button = QPushButton("Copy list")
+        self.files_header_widget = QWidget()
+        self.files_tree = QTreeWidget()
 
         self._create_ui()
 
@@ -144,7 +171,45 @@ class AboutThisFileDialog(QDialog):
         content_layout.addStretch()
 
         scroll_area.setWidget(content_widget)
-        layout.addWidget(scroll_area)
+        layout.addWidget(scroll_area, 1)
+
+        self._create_files_section(layout)
+
+    def _create_files_section(self, layout: QVBoxLayout) -> None:
+        """Build the collapsible "Files in this Series" section (hidden until used)."""
+        header_layout = QHBoxLayout()
+        self.files_toggle.setCheckable(True)
+        self.files_toggle.setToolButtonStyle(
+            Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+        )
+        self.files_toggle.setArrowType(Qt.ArrowType.RightArrow)
+        self.files_toggle.setText("Files in this Series")
+        self.copy_files_button.setEnabled(False)
+        self.copy_files_button.clicked.connect(self._copy_file_list)
+        header_layout.addWidget(self.files_toggle)
+        header_layout.addStretch()
+        header_layout.addWidget(self.copy_files_button)
+
+        self.files_header_widget.setLayout(header_layout)
+        self.files_header_widget.setVisible(False)
+        layout.addWidget(self.files_header_widget)
+
+        self.files_tree.setColumnCount(5)
+        self.files_tree.setHeaderLabels(["", "Slice", "File", "Instance", "Frames"])
+        self.files_tree.setRootIsDecorated(False)
+        self.files_tree.setSortingEnabled(False)
+        self.files_tree.setMinimumHeight(160)
+        self.files_tree.setMaximumHeight(260)
+        self.files_tree.setVisible(False)
+        header = self.files_tree.header()
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
+        layout.addWidget(self.files_tree)
+
+        self.files_toggle.toggled.connect(self._on_files_toggled)
 
     def _add_info_field(self, layout: QVBoxLayout, label_text: str, key: str, explanation: str) -> None:
         """
@@ -174,16 +239,24 @@ class AboutThisFileDialog(QDialog):
         explanation_label.setStyleSheet("color: gray; font-size: 10pt;")
         layout.addWidget(explanation_label)
 
-    def update_file_info(self, dataset: Dataset | None, file_path: str | None = None) -> None:
+    def update_file_info(
+        self,
+        dataset: Dataset | None,
+        file_path: str | None = None,
+        *,
+        series_file_source: SeriesFileSource | None = None,
+    ) -> None:
         """
         Update the displayed file information.
-        
+
         Args:
             dataset: DICOM dataset (can be None)
             file_path: Path to the DICOM file (can be None)
+            series_file_source: Lazy source for the series' file list (None hides it)
         """
         self.dataset = dataset
         self.file_path = file_path
+        self._apply_series_source(series_file_source)
 
         # Update file information
         if file_path:
@@ -269,4 +342,132 @@ class AboutThisFileDialog(QDialog):
             # If NumberOfFrames is not present, assume single frame
             num_frames = 1
         self.labels["number_of_frames"].setText(str(num_frames))
+
+    # -- series file list ---------------------------------------------------
+
+    def _apply_series_source(self, source: SeriesFileSource | None) -> None:
+        """Adopt the newest source; rebuild the list only when the series changes."""
+        self._series_provider = source.entries if source is not None else None
+        new_id = source.series_id if source is not None else None
+        if new_id == self._series_id:
+            self._update_active_file()
+            return
+        self._series_id = new_id
+        self._file_entries = None
+        self._file_rows = {}
+        self._active_item = None
+        self.files_tree.clear()
+        self.copy_files_button.setEnabled(False)
+        if new_id is None:
+            self.files_toggle.setChecked(False)
+            self.files_tree.setVisible(False)
+            self.files_header_widget.setVisible(False)
+            self.files_toggle.setText("Files in this Series")
+            return
+        self.files_header_widget.setVisible(True)
+        self.files_toggle.setText(f"Files in this Series ({new_id[2]} images)")
+        if self.files_toggle.isChecked():
+            self._populate_files()
+        else:
+            self.files_tree.setVisible(False)
+
+    def _on_files_toggled(self, checked: bool) -> None:
+        """Show or hide the file list; build it on first expand."""
+        self.files_tree.setVisible(checked)
+        self.files_toggle.setArrowType(
+            Qt.ArrowType.DownArrow if checked else Qt.ArrowType.RightArrow
+        )
+        if checked:
+            self._populate_files()
+
+    def _populate_files(self) -> None:
+        """Build the tree once per series change, then just re-mark the active row."""
+        if self._series_id is None:
+            return
+        if self._file_entries is None:
+            self._build_file_list()
+            return
+        self._update_active_file()
+
+    def _build_file_list(self) -> None:
+        """Call the provider once and populate rows, header, copy, and marker."""
+        provider = self._series_provider
+        entries = list(provider()) if provider is not None else []
+        self._file_entries = entries
+        self._file_rows = {}
+        self._populate_file_rows(entries)
+        self.copy_files_button.setEnabled(any(entry.path for entry in entries))
+        self._update_files_header(entries)
+        self._update_active_file()
+        if self._active_item is not None:
+            self.files_tree.scrollToItem(self._active_item)
+
+    def _populate_file_rows(self, entries: list[SeriesFileEntry]) -> None:
+        """Add one tree row per entry, batching repaints."""
+        self.files_tree.setUpdatesEnabled(False)
+        try:
+            self.files_tree.clear()
+            for entry in entries:
+                item = self._build_file_row(entry)
+                self.files_tree.addTopLevelItem(item)
+                if entry.key is not None:
+                    self._file_rows[entry.key] = item
+        finally:
+            self.files_tree.setUpdatesEnabled(True)
+
+    @classmethod
+    def _build_file_row(cls, entry: SeriesFileEntry) -> QTreeWidgetItem:
+        """One row: marker, slice range, file name, instance number, frames."""
+        instance = _EMPTY_VALUE if entry.instance_number is None else str(entry.instance_number)
+        frames = _EMPTY_VALUE if entry.frame_first is None else str(entry.slice_count)
+        item = QTreeWidgetItem(
+            ["", cls._slice_text(entry), entry.display_name, instance, frames]
+        )
+        if entry.path:
+            item.setToolTip(2, entry.path)
+        return item
+
+    @staticmethod
+    def _slice_text(entry: SeriesFileEntry) -> str:
+        """1-based slice position/range for one file."""
+        first = entry.slice_first + 1
+        if entry.slice_count == 1:
+            return str(first)
+        last = entry.slice_last + 1
+        if entry.slice_count == entry.slice_last - entry.slice_first + 1:
+            return f"{first}–{last}"
+        return f"{first}–{last} ({entry.slice_count})"
+
+    def _update_files_header(self, entries: list[SeriesFileEntry]) -> None:
+        """Header counts from the built entries (rows and slices cannot drift)."""
+        if self._series_id is None:
+            return
+        files = sum(1 for entry in entries if entry.path is not None)
+        images = sum(entry.slice_count for entry in entries)
+        file_word = "file" if files == 1 else "files"
+        if files == images:
+            text = f"Files in this Series ({files} {file_word})"
+        else:
+            text = f"Files in this Series ({files} {file_word}, {images} images)"
+        self.files_toggle.setText(text)
+
+    def _update_active_file(self) -> None:
+        """Move the marker to the row whose file contains the displayed slice."""
+        previous = self._active_item
+        self._active_item = None
+        if previous is not None:
+            previous.setText(0, "")
+        if not self.file_path or not self._file_rows:
+            return
+        item = self._file_rows.get(normalize_series_file_path(self.file_path))
+        if item is not None:
+            item.setText(0, _ACTIVE_FILE_MARKER)
+            self._active_item = item
+
+    def _copy_file_list(self) -> None:
+        """Copy the displayed files' full paths, one per line."""
+        paths = [entry.path for entry in (self._file_entries or []) if entry.path]
+        if not paths:
+            return
+        QApplication.clipboard().setText("\n".join(paths))
 
