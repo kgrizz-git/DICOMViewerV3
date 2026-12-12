@@ -10,6 +10,7 @@ import pytest
 from pydicom.dataset import Dataset
 from PySide6.QtCore import QEvent
 
+from core.series_file_list import SeriesFileSource
 from gui.dialog_coordinator import DialogCoordinator
 
 
@@ -321,7 +322,9 @@ def test_about_this_file_and_sr_browser(mock_coordinator_setup) -> None:
 
         # Open About This File
         coord.open_about_this_file(ds, "/path/file.dcm")
-        mock_dlg_inst.update_file_info.assert_called_with(ds, "/path/file.dcm")
+        mock_dlg_inst.update_file_info.assert_called_with(
+            ds, "/path/file.dcm", series_file_source=None
+        )
         mock_dlg_inst.show.assert_called_once()
 
         # Open About This File a second time when already instantiated (hits 441->445 branch)
@@ -342,6 +345,27 @@ def test_about_this_file_and_sr_browser(mock_coordinator_setup) -> None:
     ) as mock_sr_cls:
         coord.open_structured_report_browser(ds, get_privacy_enabled=priv_cb)
         mock_sr_cls.return_value.show.assert_called_once()
+
+
+def test_about_this_file_forwards_series_file_source(mock_coordinator_setup) -> None:
+    """The series file-list source reaches the dialog on open and update."""
+    coord = mock_coordinator_setup
+    ds = Dataset()
+    source = SeriesFileSource(series_id=("study", "series", 2), entries=lambda: [])
+
+    with patch("gui.dialog_coordinator.AboutThisFileDialog") as mock_dlg_cls:
+        dialog = mock_dlg_cls.return_value
+        dialog.isVisible.return_value = True
+
+        coord.open_about_this_file(ds, "/path/a.dcm", series_file_source=source)
+        dialog.update_file_info.assert_called_once_with(
+            ds, "/path/a.dcm", series_file_source=source
+        )
+
+        coord.update_about_this_file(ds, "/path/b.dcm", series_file_source=source)
+        dialog.update_file_info.assert_called_with(
+            ds, "/path/b.dcm", series_file_source=source
+        )
 
 
 @pytest.mark.qt

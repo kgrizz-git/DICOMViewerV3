@@ -42,12 +42,7 @@ sections below and in [`ICEBOX.md`](ICEBOX.md).
 4. **Prepare for distributed release** — rename/fork process + Mac App Store
    distribution plan + stale-doc updates. See
    [`PREPARE_FOR_DISTRIBUTED_RELEASE.md`](info/PREPARE_FOR_DISTRIBUTED_RELEASE.md).
-5. **(maintainer exception)** **[P1] DICOM File Info: list every file in the series** — the **DICOM File
-   Info…** item shows a single file. From the series navigator it shows the
-   first file of the series; from the image viewer and main menu it shows the
-   current slice's file (keep that behavior). Show all file names, ideally as an
-   expandable list, so a multi-file series can be inspected without guessing.
-6. **(maintainer exception)** **[P1] Split and extract multi-frame files** — split a multi-frame DICOM
+5. **(maintainer exception)** **[P1] Split and extract multi-frame files** — split a multi-frame DICOM
    into single-frame instances, and extract selected frames into a new file
    or files. Needs valid per-frame UIDs and per-frame functional-group
    handling, and must respect the export de-identification options.

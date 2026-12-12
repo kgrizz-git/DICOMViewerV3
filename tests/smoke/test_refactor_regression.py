@@ -156,7 +156,9 @@ class TestDialogActionHandlersSmoke(unittest.TestCase):
         open_about_this_file(app)
 
         app._get_file_path_for_dataset.assert_called_once()
-        app.dialog_coordinator.open_about_this_file.assert_called_once_with(ds, "C:/tmp/a.dcm")
+        app.dialog_coordinator.open_about_this_file.assert_called_once_with(
+            ds, "C:/tmp/a.dcm", series_file_source=None
+        )
 
     def test_open_overlay_config_passes_valid_modality_or_none(self):
         app_valid = SimpleNamespace(

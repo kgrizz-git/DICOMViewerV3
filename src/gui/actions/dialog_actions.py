@@ -30,6 +30,7 @@ from PySide6.QtCore import QEventLoop, Qt
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox, QProgressDialog
 
 from core.lut_series_state import focused_pane_lut, focused_pane_voi_from_dicom
+from core.series_file_list import make_series_file_source
 from core.sr_sop_classes import is_structured_report_dataset
 from gui.cine_video_export import (
     CineFrameRequest,
@@ -63,18 +64,24 @@ def open_about_this_file(app: DICOMViewerApp) -> None:
     focused_idx = app.focused_subwindow_index
     current_dataset = None
     file_path = None
+    series_file_source = None
 
     if focused_idx in app.subwindow_data:
         current_dataset = app.subwindow_data[focused_idx].get('current_dataset')
         if current_dataset:
+            study_uid = app.subwindow_data[focused_idx].get('current_study_uid', '')
+            series_uid = app.subwindow_data[focused_idx].get('current_series_uid', '')
             file_path = app._get_file_path_for_dataset(
                 current_dataset,
-                app.subwindow_data[focused_idx].get('current_study_uid', ''),
-                app.subwindow_data[focused_idx].get('current_series_uid', ''),
+                study_uid,
+                series_uid,
                 app.subwindow_data[focused_idx].get('current_slice_index', 0),
             )
+            series_file_source = make_series_file_source(app, study_uid, series_uid)
 
-    app.dialog_coordinator.open_about_this_file(current_dataset, file_path)
+    app.dialog_coordinator.open_about_this_file(
+        current_dataset, file_path, series_file_source=series_file_source
+    )
 
 
 def open_slice_sync_dialog(app: DICOMViewerApp) -> None:

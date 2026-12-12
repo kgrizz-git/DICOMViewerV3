@@ -2,9 +2,19 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+from unittest.mock import MagicMock
+
 import pytest
 from pydicom.dataset import Dataset, FileMetaDataset
+from PySide6.QtWidgets import QApplication
 
+from core.series_file_list import (
+    FILE_PATH_UNAVAILABLE,
+    SeriesFileEntry,
+    SeriesFileSource,
+    normalize_series_file_path,
+)
 from gui.dialogs.about_this_file_dialog import AboutThisFileDialog
 
 
@@ -60,3 +70,225 @@ def test_number_of_frames_uses_tag_when_present(qapp) -> None:
     ds.NumberOfFrames = 12
     dlg.update_file_info(ds, None)
     assert dlg.labels["number_of_frames"].text() == "12"
+
+
+# -- series file list -------------------------------------------------------
+
+def _entry(
+    path: str | None,
+    *,
+    instance: int | None = 1,
+    first: int = 0,
+    last: int | None = None,
+    count: int = 1,
+    frame_first: int | None = None,
+    frame_last: int | None = None,
+) -> SeriesFileEntry:
+    last = first if last is None else last
+    return SeriesFileEntry(
+        key=normalize_series_file_path(path) if path else None,
+        path=path,
+        display_name=Path(path).name if path else FILE_PATH_UNAVAILABLE,
+        instance_number=instance,
+        slice_first=first,
+        slice_last=last,
+        slice_count=count,
+        frame_first=frame_first,
+        frame_last=frame_last,
+    )
+
+
+def _source(
+    entries: list[SeriesFileEntry],
+    *,
+    series_id: tuple[str, str, int] | None = None,
+    provider: MagicMock | None = None,
+) -> tuple[SeriesFileSource, MagicMock]:
+    if provider is None:
+        provider = MagicMock(return_value=entries)
+    if series_id is None:
+        series_id = ("study", "series", sum(entry.slice_count for entry in entries))
+    return SeriesFileSource(series_id=series_id, entries=provider), provider
+
+
+def _three_files(paths: list[str]) -> list[SeriesFileEntry]:
+    return [_entry(path, first=index) for index, path in enumerate(paths)]
+
+
+@pytest.mark.qt
+def test_files_section_hidden_without_source(qapp) -> None:
+    dlg = AboutThisFileDialog()
+
+    dlg.update_file_info(_synthetic_dataset(), "/data/a.dcm")
+
+    assert dlg.files_header_widget.isHidden()
+    assert dlg.files_tree.isHidden()
+    assert dlg.files_toggle.text() == "Files in this Series"
+
+
+@pytest.mark.qt
+def test_files_section_collapsed_does_not_call_provider(qapp) -> None:
+    dlg = AboutThisFileDialog()
+    entries = _three_files(["/data/a.dcm", "/data/b.dcm", "/data/c.dcm"])
+    source, provider = _source(entries)
+
+    dlg.update_file_info(_synthetic_dataset(), "/data/a.dcm", series_file_source=source)
+
+    assert not dlg.files_header_widget.isHidden()
+    assert dlg.files_tree.isHidden()
+    assert dlg.files_toggle.text() == "Files in this Series (3 images)"
+    provider.assert_not_called()
+
+
+@pytest.mark.qt
+def test_expand_lists_files_and_marks_active_row(qapp) -> None:
+    dlg = AboutThisFileDialog()
+    paths = ["/data/a.dcm", "/data/b.dcm", "/data/c.dcm"]
+    source, provider = _source(_three_files(paths))
+
+    dlg.update_file_info(_synthetic_dataset(), paths[1], series_file_source=source)
+    dlg.files_toggle.setChecked(True)
+
+    provider.assert_called_once()
+    assert not dlg.files_tree.isHidden()
+    assert dlg.files_tree.topLevelItemCount() == 3
+    assert dlg.files_toggle.text() == "Files in this Series (3 files)"
+    file_cells = [dlg.files_tree.topLevelItem(i).text(2) for i in range(3)]
+    assert file_cells == ["a.dcm", "b.dcm", "c.dcm"]
+    assert [dlg.files_tree.topLevelItem(i).text(0) for i in range(3)] == ["", "●", ""]
+    assert dlg.files_tree.topLevelItem(1).toolTip(2) == paths[1]
+    assert dlg.copy_files_button.isEnabled()
+
+
+@pytest.mark.qt
+def test_multiframe_header_and_columns(qapp) -> None:
+    dlg = AboutThisFileDialog()
+    entries = [
+        _entry("/data/mf.dcm", first=0, last=11, count=12, frame_first=0, frame_last=11),
+        _entry("/data/next.dcm", first=12),
+    ]
+    source, _provider = _source(entries)
+
+    dlg.update_file_info(_synthetic_dataset(), "/data/mf.dcm", series_file_source=source)
+    dlg.files_toggle.setChecked(True)
+
+    assert dlg.files_toggle.text() == "Files in this Series (2 files, 13 images)"
+    assert dlg.files_tree.topLevelItem(0).text(1) == "1–12"
+    assert dlg.files_tree.topLevelItem(0).text(4) == "12"
+    assert dlg.files_tree.topLevelItem(0).text(3) == "1"
+    assert dlg.files_tree.topLevelItem(1).text(1) == "13"
+    assert dlg.files_tree.topLevelItem(1).text(4) == "—"
+
+
+@pytest.mark.qt
+def test_non_contiguous_slice_cell_shows_count(qapp) -> None:
+    dlg = AboutThisFileDialog()
+    entries = [_entry("/data/interleaved.dcm", first=2, last=10, count=3)]
+    source, _provider = _source(entries)
+
+    dlg.update_file_info(_synthetic_dataset(), "/data/interleaved.dcm",
+                         series_file_source=source)
+    dlg.files_toggle.setChecked(True)
+
+    assert dlg.files_tree.topLevelItem(0).text(1) == "3–11 (3)"
+
+
+@pytest.mark.qt
+def test_slice_change_keeps_rows_and_moves_marker(qapp) -> None:
+    dlg = AboutThisFileDialog()
+    paths = ["/data/a.dcm", "/data/b.dcm", "/data/c.dcm"]
+    source, provider = _source(_three_files(paths))
+
+    dlg.update_file_info(_synthetic_dataset(), paths[0], series_file_source=source)
+    dlg.files_toggle.setChecked(True)
+    dlg.update_file_info(_synthetic_dataset(), paths[2], series_file_source=source)
+
+    provider.assert_called_once()
+    assert dlg.files_tree.topLevelItemCount() == 3
+    assert [dlg.files_tree.topLevelItem(i).text(0) for i in range(3)] == ["", "", "●"]
+
+
+@pytest.mark.qt
+def test_new_series_id_rebuilds_the_list(qapp) -> None:
+    dlg = AboutThisFileDialog()
+    first, first_provider = _source(_three_files(["/data/a.dcm", "/data/b.dcm"]))
+    second, second_provider = _source(
+        [_entry("/other/x.dcm")], series_id=("study", "other", 1)
+    )
+
+    dlg.update_file_info(_synthetic_dataset(), "/data/a.dcm", series_file_source=first)
+    dlg.files_toggle.setChecked(True)
+    dlg.update_file_info(_synthetic_dataset(), "/other/x.dcm", series_file_source=second)
+
+    first_provider.assert_called_once()
+    second_provider.assert_called_once()
+    assert dlg.files_tree.topLevelItemCount() == 1
+    assert dlg.files_tree.topLevelItem(0).text(2) == "x.dcm"
+    assert dlg.files_tree.topLevelItem(0).text(0) == "●"
+
+
+@pytest.mark.qt
+def test_dataset_none_clears_files_section(qapp) -> None:
+    dlg = AboutThisFileDialog()
+    source, _provider = _source(_three_files(["/data/a.dcm"]))
+    dlg.update_file_info(_synthetic_dataset(), "/data/a.dcm", series_file_source=source)
+    dlg.files_toggle.setChecked(True)
+
+    dlg.update_file_info(None, None)
+
+    assert dlg.files_header_widget.isHidden()
+    assert dlg.files_tree.isHidden()
+    assert dlg.files_toggle.isChecked() is False
+    assert dlg.files_tree.topLevelItemCount() == 0
+
+
+@pytest.mark.qt
+def test_pathless_aggregate_row_is_single(qapp) -> None:
+    dlg = AboutThisFileDialog()
+    entries = [
+        _entry("/data/a.dcm", first=0),
+        _entry(None, instance=None, first=1, last=3, count=3),
+    ]
+    source, _provider = _source(entries)
+
+    dlg.update_file_info(_synthetic_dataset(), "/data/a.dcm", series_file_source=source)
+    dlg.files_toggle.setChecked(True)
+
+    assert dlg.files_tree.topLevelItemCount() == 2
+    aggregate = dlg.files_tree.topLevelItem(1)
+    assert aggregate.text(2) == FILE_PATH_UNAVAILABLE
+    assert aggregate.text(3) == "—"
+    assert aggregate.text(4) == "—"
+    assert aggregate.text(1) == "2–4"
+    assert dlg.files_toggle.text() == "Files in this Series (1 file, 4 images)"
+
+
+@pytest.mark.qt
+def test_copy_list_copies_paths_in_display_order(qapp) -> None:
+    dlg = AboutThisFileDialog()
+    entries = [
+        _entry("/data/a.dcm", first=0),
+        _entry(None, instance=None, first=1, count=1),
+        _entry("/data/b.dcm", first=2),
+    ]
+    source, _provider = _source(entries)
+
+    dlg.update_file_info(_synthetic_dataset(), "/data/a.dcm", series_file_source=source)
+    dlg.files_toggle.setChecked(True)
+    dlg.copy_files_button.click()
+
+    assert QApplication.clipboard().text() == "/data/a.dcm\n/data/b.dcm"
+
+
+@pytest.mark.qt
+def test_large_series_populates_once(qapp) -> None:
+    dlg = AboutThisFileDialog()
+    entries = [_entry(f"/data/file{index:05d}.dcm", first=index) for index in range(2000)]
+    source, provider = _source(entries)
+
+    dlg.update_file_info(_synthetic_dataset(), entries[0].path, series_file_source=source)
+    dlg.files_toggle.setChecked(True)
+
+    provider.assert_called_once()
+    assert dlg.files_tree.topLevelItemCount() == 2000
+    assert dlg.files_tree.topLevelItem(1999).text(2) == "file01999.dcm"
