@@ -151,6 +151,7 @@ See **`dev-docs/info/BUILDING_EXECUTABLES.md`** and **`DICOMViewerV3.spec`**.
 
 | Date | Notes |
 |------|--------|
+| 2026-12-11 | Updated the basis version to **`0.5.0-beta.1`** for the first 0.5.0 pre-release. The dependency set is unchanged from the 2026-12-09 review. |
 | 2026-12-09 | Refreshed basis for the **`PySide6==6.11.2`** pin: verified the 6.11.2 wheel `METADATA` (`License: LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only` for `pyside6`, `pyside6-essentials`, `pyside6-addons`, `shiboken6` — no table change needed), documented the 6.11.2 package layout (QtPdf/QtWebEngine inside `pyside6-addons`; separate `pyside6-pdf` / `pyside6-webengine` packages arrived in 6.12), and updated the application version to **`0.5.0`**. |
 | 2026-07-29 | Replaced GPL `pylibjpeg-libjpeg` in runtime requirements with `python-gdcm==3.2.6`; removed its license-policy exception. The wheel metadata declares Apache-2.0; final GDCM native-asset inventory and notices remain release work. |
 | 2026-10-17 | Documented LGPL frozen CLI vs GPL dev wheel; packager notice and spec-sidecar shipping (Phase 4). |

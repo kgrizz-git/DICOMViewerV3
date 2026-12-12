@@ -500,8 +500,8 @@ app = BUNDLE(
     info_plist={
         'NSPrincipalClass': 'NSApplication',
         'NSHighResolutionCapable': 'True',
-        'CFBundleShortVersionString': _app_version,
-        'CFBundleVersion': _app_version,
+        'CFBundleShortVersionString': _bundle_version,  # numeric X.Y.Z only
+        'CFBundleVersion': _bundle_version,
         'CFBundleIconFile': 'dvv6ldvv6ldvv6ld_edit-removebg-preview',
         # --- ADD THIS ---
         'CFBundleDocumentTypes': [
