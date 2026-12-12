@@ -40,6 +40,7 @@ from gui.mpr_admission import admission_summary, refresh_session_caps, set_statu
 from gui.mpr_controller_sessions import (
     build_view_payload,
     capture_pane_payload,
+    clear_file_info_marker,
     emit_tiles_changed,
     find_view,
     notify_mpr,
@@ -150,6 +151,7 @@ def duplicate_view_into_pane(
         controller,
         f"MPR view added (shares the existing result). {admission_summary(controller)}",
     )
+    clear_file_info_marker(controller)
     return True
 
 

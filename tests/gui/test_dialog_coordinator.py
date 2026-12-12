@@ -351,10 +351,12 @@ def test_about_this_file_forwards_series_file_source(mock_coordinator_setup) -> 
     """The series file-list source and marker policy reach the dialog on open and update."""
     coord = mock_coordinator_setup
     ds = Dataset()
+    ref = object()
     source = SeriesFileSource(
         series_id=("study", "series", 2),
         entries=lambda: [],
         dataset_count=lambda: 2,
+        series_ref=lambda: ref,
     )
 
     with patch("gui.dialog_coordinator.AboutThisFileDialog") as mock_dlg_cls:

@@ -386,10 +386,18 @@ def clear_view(controller: Any, view_id: int) -> bool:
     return True
 
 
+def clear_file_info_marker(controller: Any) -> None:
+    """Stop marking a file once the pane shows an MPR image (derived, not a file)."""
+    coordinator = getattr(getattr(controller, "_app", None), "dialog_coordinator", None)
+    if coordinator is not None:
+        coordinator.clear_about_this_file_marker()
+
+
 __all__ = [
     "all_view_ids",
     "build_view_payload",
     "capture_pane_payload",
+    "clear_file_info_marker",
     "clear_view",
     "detached_view_ids",
     "discard_detached",

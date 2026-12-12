@@ -27,6 +27,7 @@ from core.mpr_view_display_state import (
 )
 from gui.mpr_admission import admission_summary, set_status
 from gui.mpr_controller_sessions import (
+    clear_file_info_marker,
     emit_tiles_changed,
     notify_mpr,
     refresh_view_from_pane,
@@ -112,10 +113,6 @@ def activate_built_mpr(
         controller._reset_window_level_for_mpr(idx, source_ds)
         if controller.display_mpr_slice(idx, 0) is False:
             raise RuntimeError("MPR slice could not be rendered")
-        coordinator = getattr(app, "dialog_coordinator", None)
-        if coordinator is not None:
-            # The MPR image is resampled from the volume, not contained in a file.
-            coordinator.clear_about_this_file_marker()
         controller._fit_image_viewer_after_mpr(idx)
         controller._apply_mpr_banner(idx, data)
         controller._sync_intensity_projection_if_focused(idx, data)
@@ -145,6 +142,7 @@ def activate_built_mpr(
     controller.mpr_activated.emit(idx)
     emit_tiles_changed(controller, {controller.attached_view_id(idx)})
     set_status(controller, f"MPR added. {admission_summary(controller)}")
+    clear_file_info_marker(controller)
     return True
 
 

@@ -39,6 +39,7 @@ from core.lut_series_state import clear_mpr_lut_override
 from gui.mpr_controller_sessions import (
     build_view_payload,
     capture_pane_payload,
+    clear_file_info_marker,
     emit_tiles_changed,
     find_view,
     refresh_view_from_pane,
@@ -502,6 +503,7 @@ def relocate_mpr_view(controller: Any, from_idx: int, to_idx: int) -> None:
         controller.mpr_detached.emit(to_idx)
     controller.mpr_activated.emit(to_idx)
     emit_tiles_changed(controller, {view.view_id})
+    clear_file_info_marker(controller)
 
 
 def move_view(controller: Any, view_id: int, to_idx: int) -> None:
@@ -563,6 +565,7 @@ def attach_detached_view(controller: Any, view_id: int, to_idx: int) -> None:
         controller.mpr_detached.emit(to_idx)
     controller.mpr_activated.emit(to_idx)
     emit_tiles_changed(controller, {view_id})
+    clear_file_info_marker(controller)
 
 
 def _warn_attach_failed(controller: Any, had_backup: bool) -> None:

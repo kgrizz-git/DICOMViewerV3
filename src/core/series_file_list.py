@@ -66,6 +66,13 @@ class SeriesFileSource:
     """Builds the full file list; only call when the list is (or becomes) visible."""
     dataset_count: Callable[[], int]
     """Cheap current slice count, for the collapsed header after an additive load."""
+    series_ref: Callable[[], object]
+    """Returns the current series dataset list object.
+
+    Stable across slice navigation (the organizer keeps the same list) and a new
+    object on reload/replace/append, so equal counts from different load
+    generations cannot reuse stale rows.
+    """
 
 
 def normalize_series_file_path(path: str) -> str:
@@ -214,8 +221,17 @@ def make_series_file_source(
         )
         return len(current) if current else 0
 
+    def series_ref() -> object:
+        current = (
+            (getattr(app, "current_studies", None) or {})
+            .get(study_uid, {})
+            .get(series_uid)
+        )
+        return current if current else series
+
     return SeriesFileSource(
         series_id=(study_uid, series_uid, len(series)),
         entries=entries,
         dataset_count=dataset_count,
+        series_ref=series_ref,
     )

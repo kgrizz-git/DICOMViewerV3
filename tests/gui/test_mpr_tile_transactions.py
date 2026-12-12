@@ -45,6 +45,7 @@ class TestOneAnnouncementPerTransaction:
         with _light_display(ctrl):
             ctrl.relocate_mpr_subwindow(0, 1)
         assert tiles == [frozenset({mover})]
+        app.dialog_coordinator.clear_about_this_file_marker.assert_called_once_with()
 
     def test_attach_detach_move_clear_and_discard_each_announce_once(self) -> None:
         ctrl, app = _make_controller()
@@ -65,6 +66,8 @@ class TestOneAnnouncementPerTransaction:
         assert len(tiles) == 5
         assert ctrl.clear_view(ctrl.attached_view_id(0)) is True
         assert len(tiles) == 6
+        # Attach/move and duplicate both install an MPR image; each clears once.
+        assert app.dialog_coordinator.clear_about_this_file_marker.call_count == 2
 
     def test_failed_transactions_and_stale_ids_announce_nothing(self) -> None:
         ctrl, app = _make_controller()

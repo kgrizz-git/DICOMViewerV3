@@ -232,6 +232,26 @@ def test_finish_additive_load_side_effects_schedules_work() -> None:
     assert shot.call_count == 2
 
 
+def test_eviction_cancel_keeps_appended_files_and_refreshes_file_info() -> None:
+    """Cancelling eviction undoes new studies only; appended series stay loaded."""
+    app = MagicMock()
+    app.dicom_organizer.studies = {"st": {}}
+    app.current_studies = app.dicom_organizer.studies
+    coordinator = FileSeriesLoadingCoordinator(app)
+    merge = _merge(new_series=[("st", "new")], appended_series=[("st", "ser")])
+    with (
+        patch(
+            "gui.file_series_loading_coordinator.maybe_evict_after_additive_load",
+            return_value=False,
+        ),
+        patch("gui.file_series_loading_coordinator.finish_additive_load_side_effects") as finish,
+    ):
+        coordinator.handle_additive_load(merge)
+
+    app.dialog_coordinator.refresh_about_this_file.assert_called_once_with([("st", "ser")])
+    finish.assert_not_called()
+
+
 def test_handle_additive_load_orchestrates_helpers() -> None:
     app = MagicMock()
     app.dicom_organizer.studies = {"st": {}}

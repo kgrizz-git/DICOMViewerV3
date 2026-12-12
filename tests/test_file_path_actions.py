@@ -214,6 +214,7 @@ def test_update_about_this_file_dialog_with_current_dataset():
         source = actual.kwargs["series_file_source"]
         assert source.series_id == ("study", "series", 1)
         assert [entry.path for entry in source.entries()] == ["/data/focused.dcm"]
+        assert actual.kwargs["mark_active_file"] is True
 
 
 def test_update_about_this_file_dialog_with_no_dataset():
