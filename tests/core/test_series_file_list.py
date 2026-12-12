@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import gc
+import weakref
 from types import SimpleNamespace
 
 from pydicom.dataset import Dataset
@@ -9,6 +11,7 @@ from pydicom.dataset import Dataset
 from core.dicom_organizer import DICOMOrganizer
 from core.series_file_list import (
     FILE_PATH_UNAVAILABLE,
+    SeriesGeneration,
     build_series_file_entries,
     make_series_file_source,
     normalize_series_file_path,
@@ -152,7 +155,9 @@ def test_non_contiguous_file_keeps_honest_span_and_distinct_count() -> None:
 
 
 def test_make_series_file_source_is_lazy_and_none_when_missing() -> None:
-    dataset = SimpleNamespace(InstanceNumber=1, filename="/data/a.dcm")
+    dataset = Dataset()
+    dataset.filename = "/data/a.dcm"
+    dataset.InstanceNumber = 1
     app = SimpleNamespace(
         current_studies={STUDY: {SERIES: [dataset]}},
         dicom_organizer=SimpleNamespace(file_paths={}),
@@ -162,7 +167,11 @@ def test_make_series_file_source_is_lazy_and_none_when_missing() -> None:
 
     assert source is not None
     assert source.series_id == (STUDY, SERIES, 1)
-    assert source.series_ref() is app.current_studies[STUDY][SERIES]
+    generation = source.generation()
+    assert generation is not None
+    assert generation.count == 1
+    assert generation.first_dataset is not None
+    assert generation.first_dataset() is dataset
     assert source.dataset_count() == 1
     assert [entry.path for entry in source.entries()] == ["/data/a.dcm"]
     assert make_series_file_source(app, "", SERIES) is None
@@ -172,3 +181,60 @@ def test_make_series_file_source_is_lazy_and_none_when_missing() -> None:
     app.current_studies = {}
     assert source.entries() == []
     assert source.dataset_count() == 0
+    assert source.generation() is None
+
+
+def test_generation_matches_only_the_same_live_list() -> None:
+    first = [Dataset()]
+    second = [Dataset()]
+    base = SeriesGeneration(
+        count=1, list_id=id(first), first_dataset=weakref.ref(first[0])
+    )
+    same = SeriesGeneration(
+        count=1, list_id=id(first), first_dataset=weakref.ref(first[0])
+    )
+    other_list = SeriesGeneration(
+        count=1, list_id=id(second), first_dataset=weakref.ref(second[0])
+    )
+    other_member = SeriesGeneration(
+        count=1, list_id=id(first), first_dataset=weakref.ref(second[0])
+    )
+    longer = SeriesGeneration(
+        count=2, list_id=id(first), first_dataset=weakref.ref(first[0])
+    )
+
+    assert base.matches(same)
+    assert not base.matches(other_list)
+    assert not base.matches(other_member)
+    assert not base.matches(longer)
+    assert not base.matches(None)
+    assert SeriesGeneration(0, 7, None).matches(SeriesGeneration(0, 7, None))
+
+    referent = weakref.ref(first[0])
+    del first
+    gc.collect()
+    dead = SeriesGeneration(count=1, list_id=base.list_id, first_dataset=referent)
+    assert referent() is None
+    assert not base.matches(dead)
+    assert not dead.matches(base)
+
+
+def test_source_generation_does_not_retain_datasets() -> None:
+    dataset = Dataset()
+    app = SimpleNamespace(
+        current_studies={STUDY: {SERIES: [dataset]}},
+        dicom_organizer=SimpleNamespace(file_paths={}),
+    )
+    source = make_series_file_source(app, STUDY, SERIES)
+    assert source is not None
+    generation = source.generation()
+    assert generation is not None
+
+    dataset_ref = weakref.ref(dataset)
+    app.current_studies = {}
+    del dataset
+    gc.collect()
+
+    assert dataset_ref() is None
+    assert generation.first_dataset is not None
+    assert generation.first_dataset() is None

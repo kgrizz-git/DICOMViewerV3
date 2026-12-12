@@ -39,6 +39,7 @@ from PySide6.QtWidgets import (
 from core.series_file_list import (
     SeriesFileEntry,
     SeriesFileSource,
+    SeriesGeneration,
     normalize_series_file_path,
 )
 
@@ -73,8 +74,10 @@ class AboutThisFileDialog(QDialog):
         self.dataset: Dataset | None = None
         self.file_path: str | None = None
         self._series_id: tuple[str, str, int] | None = None
-        self._series_ref: object | None = None
-        self._series_ref_provider: Callable[[], object] | None = None
+        self._series_generation: SeriesGeneration | None = None
+        self._series_generation_provider: (
+            Callable[[], SeriesGeneration | None] | None
+        ) = None
         self._series_provider: Callable[[], list[SeriesFileEntry]] | None = None
         self._series_dataset_count: Callable[[], int] | None = None
         self._file_entries: list[SeriesFileEntry] | None = None
@@ -357,14 +360,21 @@ class AboutThisFileDialog(QDialog):
         """Adopt the newest source; rebuild the list only when the series changes."""
         self._series_provider = source.entries if source is not None else None
         self._series_dataset_count = source.dataset_count if source is not None else None
-        self._series_ref_provider = source.series_ref if source is not None else None
+        self._series_generation_provider = (
+            source.generation if source is not None else None
+        )
         new_id = source.series_id if source is not None else None
-        new_ref = source.series_ref() if source is not None else None
-        if new_id == self._series_id and new_ref is self._series_ref:
+        new_generation = source.generation() if source is not None else None
+        same_generation = (
+            self._series_generation is None
+            if new_generation is None
+            else new_generation.matches(self._series_generation)
+        )
+        if new_id == self._series_id and same_generation:
             self._update_active_file()
             return
         self._series_id = new_id
-        self._series_ref = new_ref
+        self._series_generation = new_generation
         self._file_entries = None
         self._file_rows = {}
         self._active_item = None
@@ -491,8 +501,10 @@ class AboutThisFileDialog(QDialog):
             return
         count_fn = self._series_dataset_count
         count = count_fn() if count_fn is not None else current_count
-        ref_fn = self._series_ref_provider
-        self._series_ref = ref_fn() if ref_fn is not None else self._series_ref
+        ref_fn = self._series_generation_provider
+        self._series_generation = (
+            ref_fn() if ref_fn is not None else self._series_generation
+        )
         self._series_id = (study_uid, series_uid, count)
         self._file_entries = None
         self._file_rows = {}

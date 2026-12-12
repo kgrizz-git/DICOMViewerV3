@@ -10,7 +10,7 @@ import pytest
 from pydicom.dataset import Dataset
 from PySide6.QtCore import QEvent
 
-from core.series_file_list import SeriesFileSource
+from core.series_file_list import SeriesFileSource, SeriesGeneration
 from gui.dialog_coordinator import DialogCoordinator
 
 
@@ -351,12 +351,12 @@ def test_about_this_file_forwards_series_file_source(mock_coordinator_setup) -> 
     """The series file-list source and marker policy reach the dialog on open and update."""
     coord = mock_coordinator_setup
     ds = Dataset()
-    ref = object()
+    gen = SeriesGeneration(count=2, list_id=id(object()), first_dataset=None)
     source = SeriesFileSource(
         series_id=("study", "series", 2),
         entries=lambda: [],
         dataset_count=lambda: 2,
-        series_ref=lambda: ref,
+        generation=lambda: gen,
     )
 
     with patch("gui.dialog_coordinator.AboutThisFileDialog") as mock_dlg_cls:

@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import gc
+import weakref
 from collections.abc import Callable
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -14,6 +17,8 @@ from core.series_file_list import (
     FILE_PATH_UNAVAILABLE,
     SeriesFileEntry,
     SeriesFileSource,
+    SeriesGeneration,
+    make_series_file_source,
     normalize_series_file_path,
 )
 from gui.dialogs.about_this_file_dialog import AboutThisFileDialog
@@ -100,13 +105,23 @@ def _entry(
     )
 
 
+def _generation(
+    entries: list[SeriesFileEntry], *, list_id: int | None = None
+) -> SeriesGeneration:
+    return SeriesGeneration(
+        count=sum(entry.slice_count for entry in entries),
+        list_id=id(entries) if list_id is None else list_id,
+        first_dataset=None,
+    )
+
+
 def _source(
     entries: list[SeriesFileEntry],
     *,
     series_id: tuple[str, str, int] | None = None,
     provider: MagicMock | None = None,
     dataset_count: Callable[[], int] | None = None,
-    series_ref: object | None = None,
+    generation: SeriesGeneration | None = None,
 ) -> tuple[SeriesFileSource, MagicMock]:
     if provider is None:
         provider = MagicMock(return_value=entries)
@@ -115,13 +130,13 @@ def _source(
         series_id = ("study", "series", total)
     if dataset_count is None:
         dataset_count = lambda: total  # noqa: E731 - fixed snapshot for these tests
-    ref = series_ref if series_ref is not None else object()
+    gen = _generation(entries) if generation is None else generation
     return (
         SeriesFileSource(
             series_id=series_id,
             entries=provider,
             dataset_count=dataset_count,
-            series_ref=lambda: ref,
+            generation=lambda: gen,
         ),
         provider,
     )
@@ -218,14 +233,14 @@ def test_non_contiguous_slice_cell_shows_count(qapp) -> None:
 def test_slice_change_keeps_rows_and_moves_marker(qapp) -> None:
     dlg = AboutThisFileDialog()
     paths = ["/data/a.dcm", "/data/b.dcm", "/data/c.dcm"]
-    shared_ref = object()
-    source, provider = _source(_three_files(paths), series_ref=shared_ref)
-    # Production rebuilds the source on every slice update; the list identity stays.
+    shared_generation = _generation(_three_files(paths))
+    source, provider = _source(_three_files(paths), generation=shared_generation)
+    # Production rebuilds the source on every slice update; the generation stays.
     next_source = SeriesFileSource(
         series_id=source.series_id,
         entries=provider,
         dataset_count=source.dataset_count,
-        series_ref=lambda: shared_ref,
+        generation=lambda: shared_generation,
     )
 
     dlg.update_file_info(_synthetic_dataset(), paths[0], series_file_source=source)
@@ -245,19 +260,19 @@ def test_same_count_reload_with_a_new_series_list_rebuilds(qapp) -> None:
     new_entries = _three_files(["/new/x.dcm", "/new/y.dcm"])
     old_provider = MagicMock(return_value=old_entries)
     new_provider = MagicMock(return_value=new_entries)
-    old_ref = object()
-    new_ref = object()
+    old_generation = _generation(old_entries)
+    new_generation = _generation(new_entries)
     old_source = SeriesFileSource(
         series_id=("study", "series", 2),
         entries=old_provider,
         dataset_count=lambda: 2,
-        series_ref=lambda: old_ref,
+        generation=lambda: old_generation,
     )
     new_source = SeriesFileSource(
         series_id=("study", "series", 2),
         entries=new_provider,
         dataset_count=lambda: 2,
-        series_ref=lambda: new_ref,
+        generation=lambda: new_generation,
     )
 
     dlg.update_file_info(
@@ -399,12 +414,12 @@ def test_refresh_file_list_picks_up_appended_files(qapp) -> None:
     initial = _three_files(["/data/a.dcm", "/data/b.dcm"])
     grown = [*initial, _entry("/data/c.dcm", first=2, instance=3)]
     provider = MagicMock(side_effect=[initial, grown])
-    source_ref = object()
+    gen = _generation(initial)
     source = SeriesFileSource(
         series_id=("study", "series", 2),
         entries=provider,
         dataset_count=lambda: 3,
-        series_ref=lambda: source_ref,
+        generation=lambda: gen,
     )
 
     dlg.update_file_info(_synthetic_dataset(), "/data/b.dcm", series_file_source=source)
@@ -429,12 +444,12 @@ def test_append_keeps_collapsed_list_lazy(qapp) -> None:
     initial = _three_files(["/data/a.dcm", "/data/b.dcm"])
     grown = [*initial, _entry("/data/c.dcm", first=2, instance=3)]
     provider = MagicMock(return_value=grown)
-    source_ref = object()
+    gen = _generation(initial)
     source = SeriesFileSource(
         series_id=("study", "series", 2),
         entries=provider,
         dataset_count=lambda: 3,
-        series_ref=lambda: source_ref,
+        generation=lambda: gen,
     )
 
     dlg.update_file_info(_synthetic_dataset(), "/data/a.dcm", series_file_source=source)
@@ -467,3 +482,25 @@ def test_append_to_another_series_leaves_this_list_alone(qapp) -> None:
     provider.assert_called_once()
     assert dlg.files_tree.topLevelItemCount() == 3
     assert dlg.files_toggle.text() == "Files in this Series (3 files)"
+
+
+@pytest.mark.qt
+def test_dialog_and_source_do_not_retain_the_series(qapp) -> None:
+    """The generation token must not keep datasets (pixel data) alive."""
+    dataset = Dataset()
+    app = SimpleNamespace(
+        current_studies={"study": {"series": [dataset]}},
+        dicom_organizer=SimpleNamespace(file_paths={}),
+    )
+    source = make_series_file_source(app, "study", "series")
+    assert source is not None
+    dataset_ref = weakref.ref(dataset)
+
+    dlg = AboutThisFileDialog()
+    dlg.update_file_info(None, "/data/a.dcm", series_file_source=source)
+    dlg.files_toggle.setChecked(True)
+    app.current_studies = {}
+    del dataset, source
+    gc.collect()
+
+    assert dataset_ref() is None

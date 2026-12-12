@@ -20,6 +20,7 @@ Requirements:
 from __future__ import annotations
 
 import os
+import weakref
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -57,6 +58,32 @@ class SeriesFileEntry:
 
 
 @dataclass(frozen=True, slots=True)
+class SeriesGeneration:
+    """Identity of one loaded version of a series list, holding no datasets.
+
+    ``list_id`` alone is unsafe (CPython reuses ids after GC), and lists cannot
+    be weak-referenced, so liveness is proved by a **weak** reference to one
+    member dataset: it does not keep the dataset or its pixel data alive, and a
+    dead referent means the old generation is gone. ``count`` and ``list_id``
+    change on append/replace; the referent check prevents a reused list id from
+    matching a different load.
+    """
+
+    count: int
+    list_id: int
+    first_dataset: weakref.ReferenceType[Any] | None
+
+    def matches(self, other: SeriesGeneration | None) -> bool:
+        """True when *other* describes the same live series list."""
+        if other is None or self.count != other.count or self.list_id != other.list_id:
+            return False
+        if self.first_dataset is None or other.first_dataset is None:
+            return self.first_dataset is other.first_dataset
+        referent = self.first_dataset()
+        return referent is not None and referent is other.first_dataset()
+
+
+@dataclass(frozen=True, slots=True)
 class SeriesFileSource:
     """Lazy source for one series' file list."""
 
@@ -66,13 +93,8 @@ class SeriesFileSource:
     """Builds the full file list; only call when the list is (or becomes) visible."""
     dataset_count: Callable[[], int]
     """Cheap current slice count, for the collapsed header after an additive load."""
-    series_ref: Callable[[], object]
-    """Returns the current series dataset list object.
-
-    Stable across slice navigation (the organizer keeps the same list) and a new
-    object on reload/replace/append, so equal counts from different load
-    generations cannot reuse stale rows.
-    """
+    generation: Callable[[], SeriesGeneration | None]
+    """Current loaded version of the series list (no dataset retained)."""
 
 
 def normalize_series_file_path(path: str) -> str:
@@ -221,17 +243,24 @@ def make_series_file_source(
         )
         return len(current) if current else 0
 
-    def series_ref() -> object:
+    def generation() -> SeriesGeneration | None:
         current = (
             (getattr(app, "current_studies", None) or {})
             .get(study_uid, {})
             .get(series_uid)
         )
-        return current if current else series
+        if not current:
+            return None
+        return SeriesGeneration(
+            count=len(current),
+            list_id=id(current),
+            # Weak reference only: the token must not keep datasets (pixels) alive.
+            first_dataset=weakref.ref(current[0]),
+        )
 
     return SeriesFileSource(
         series_id=(study_uid, series_uid, len(series)),
         entries=entries,
         dataset_count=dataset_count,
-        series_ref=series_ref,
+        generation=generation,
     )
