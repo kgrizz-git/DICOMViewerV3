@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-10
+**Last updated:** 2026-12-11
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-11
+
+- **Flaky frozen-decoder descendant kill test fixed; checker post-kill reap bounded.** `tests/test_check_frozen_decoder.py::test_real_timeout_kills_sleeping_descendant` raced `_run_smoke(..., timeout=1)` against `/bin/sh` startup and the fake script's `descendant.pid` write: on a loaded `-n auto` + coverage host the group kill could land before the file existed, and the 0.5 s post-mortem poll could never observe a write that never happened. Real-process coverage moved to the new `tests/test_check_frozen_decoder_process.py` (the existing test module stays under the 750-line hook limit at 730): `test_real_process_group_kill_kills_sleeping_descendant` spawns the smoke directly, waits up to 30 s for a *complete* pid (`_read_pid`, because shell redirection creates the file before writing it), then runs the real `_kill_process_tree` and treats pipe EOF from `communicate(timeout=10)` as proof that the pipe-holding grandchild died (a direct-child-only kill leaves that call blocked); `test_real_timeout_kills_smoke_that_never_writes_a_report` covers the real timeout path using `Popen.pid` from a recording spawn wrapper, so it has no file to race. `_process_alive` (`ps -o stat=`) treats only an explicit `Z` as dead, so an unreaped grandchild or a failed/timed-out `ps` cannot fail the wait. `scripts/check_frozen_decoder.py` now bounds the post-kill reap (`POST_KILL_REAP_SECONDS = 30`, `_reap_after_kill`: bounded `communicate`, then `process.kill()` + stream close + bounded `wait`, with a second timeout swallowed so the outcome is still `SMOKE_TIMEOUT`), so a descendant that leaves the process group cannot hang the release gate; `test_post_kill_reap_is_bounded` covers the both-communicate-and-wait-time-out path and still reports `SMOKE_TIMEOUT`. The real pair runs in ~1.1 s. Verified 20/20 serial, 5/5 `-n 4`, and 5/5 `-n auto` runs of both files while 40 CPU burners saturated the 18-core host, and in the full `-n auto` + coverage suite (8,556 passed, 15 skipped, 14 subtests; 49.5 s idle, 118 s on a loaded host). A child-only-kill mutation raises `TimeoutExpired`, so the group-kill assertion is still load-bearing.
 
 ## 2026-12-10
 
