@@ -12,6 +12,7 @@
 # For detailed build instructions, see dev-docs/info/BUILDING_EXECUTABLES.md
 
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -34,6 +35,10 @@ from pyinstaller_exclude_lists import (
     PIL_TK_RELATED_EXCLUDES,
 )
 from src.version import __version__ as _app_version
+
+# Apple requires period-separated integers in the bundle version keys, so drop
+# any pre-release/build suffix there; the About dialog shows the full version.
+_bundle_version = re.split(r'[-+]', _app_version, maxsplit=1)[0]
 
 # Construct absolute path to main.py
 # PyInstaller is run from the project root directory
@@ -285,8 +290,9 @@ app = BUNDLE(
     info_plist={
         'NSPrincipalClass': 'NSApplication',
         'NSHighResolutionCapable': 'True',
-        'CFBundleShortVersionString': _app_version,
-        'CFBundleVersion': _app_version,
+        'CFBundleShortVersionString': _bundle_version,
+        'CFBundleVersion': _bundle_version,
+        'CFBundleGetInfoString': f'DICOMViewerV3 {_app_version}',
         'CFBundleIconFile': 'app-icon',  # Icon name without .icns extension
     },
 )

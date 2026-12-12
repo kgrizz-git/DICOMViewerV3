@@ -2,7 +2,7 @@
 
 **Purpose:** Living checklist of **third-party Python packages**, **vendored native binaries**, and **shipped fonts** that may appear in a **PyInstaller** (or source) distribution of DICOM Viewer V3, with pointers to **authoritative license text**.  
 **Status:** Maintainer reference — **not** legal advice; product owners remain responsible for compliance, attribution, and source-offer obligations where licenses require them.  
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-11
 
 ---
 
@@ -12,7 +12,7 @@
 
 ### Summary assessment (commercial vs proprietary closed source)
 
-**Basis:** Application version **`0.5.0`** ([`src/version.py`](../../src/version.py)), **`requirements.txt`** / wheel **`METADATA`**, and bundled fonts as reviewed on **2026-07-29**. PySide6 / Qt was re-reviewed at the pinned **`6.11.2`** on **2026-12-09**: the 6.11.2 release ships as **`pyside6`**, **`pyside6-essentials`**, **`pyside6-addons`**, and **`shiboken6`**, with the **QtPdf** and **QtWebEngine** modules inside **`pyside6-addons`** (unlike 6.12, which splits them into separate `pyside6-pdf` / `pyside6-webengine` packages); all four 6.11.2 wheels declare `License: LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only`. The FFmpeg frozen-build row was revised on **2026-10-17**. Refresh this basis on every release after pin or bundle changes.
+**Basis:** Application version **`0.5.0-beta.1`** (dependency set unchanged from the 2026-12-09 review; [`src/version.py`](../../src/version.py)), **`requirements.txt`** / wheel **`METADATA`**, and bundled fonts as reviewed on **2026-07-29**. PySide6 / Qt was re-reviewed at the pinned **`6.11.2`** on **2026-12-09**: the 6.11.2 release ships as **`pyside6`**, **`pyside6-essentials`**, **`pyside6-addons`**, and **`shiboken6`**, with the **QtPdf** and **QtWebEngine** modules inside **`pyside6-addons`** (unlike 6.12, which splits them into separate `pyside6-pdf` / `pyside6-webengine` packages); all four 6.11.2 wheels declare `License: LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only`. The FFmpeg frozen-build row was revised on **2026-10-17**. Refresh this basis on every release after pin or bundle changes.
 
 **Not legal advice** — distribution strategy needs qualified **IP counsel** for your exact binary layout and markets.
 
