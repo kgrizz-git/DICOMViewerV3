@@ -65,9 +65,11 @@ def open_about_this_file(app: DICOMViewerApp) -> None:
     current_dataset = None
     file_path = None
     series_file_source = None
+    is_mpr = False
 
     if focused_idx in app.subwindow_data:
         current_dataset = app.subwindow_data[focused_idx].get('current_dataset')
+        is_mpr = bool(app.subwindow_data[focused_idx].get('is_mpr'))
         if current_dataset:
             study_uid = app.subwindow_data[focused_idx].get('current_study_uid', '')
             series_uid = app.subwindow_data[focused_idx].get('current_series_uid', '')
@@ -80,7 +82,10 @@ def open_about_this_file(app: DICOMViewerApp) -> None:
             series_file_source = make_series_file_source(app, study_uid, series_uid)
 
     app.dialog_coordinator.open_about_this_file(
-        current_dataset, file_path, series_file_source=series_file_source
+        current_dataset,
+        file_path,
+        series_file_source=series_file_source,
+        mark_active_file=not is_mpr,
     )
 
 

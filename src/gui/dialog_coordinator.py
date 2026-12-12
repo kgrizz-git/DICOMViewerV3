@@ -16,7 +16,7 @@ Requirements:
     - ConfigManager for configuration
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 from pydicom.dataset import Dataset
@@ -474,6 +474,7 @@ class DialogCoordinator:
         file_path: str | None = None,
         *,
         series_file_source: SeriesFileSource | None = None,
+        mark_active_file: bool = True,
     ) -> None:
         """
         Handle About This File dialog request.
@@ -482,13 +483,17 @@ class DialogCoordinator:
             current_dataset: Optional current DICOM dataset
             file_path: Optional path to the DICOM file
             series_file_source: Optional lazy source for the series file list
+            mark_active_file: False for derived views (MPR) without a containing file
         """
         if self.about_this_file_dialog is None:
             self.about_this_file_dialog = AboutThisFileDialog(self.main_window)
 
         # Update dialog with current information
         self.about_this_file_dialog.update_file_info(
-            current_dataset, file_path, series_file_source=series_file_source
+            current_dataset,
+            file_path,
+            series_file_source=series_file_source,
+            mark_active_file=mark_active_file,
         )
 
         # Show dialog
@@ -502,6 +507,7 @@ class DialogCoordinator:
         file_path: str | None = None,
         *,
         series_file_source: SeriesFileSource | None = None,
+        mark_active_file: bool = True,
     ) -> None:
         """
         Update About This File dialog with new dataset/file path.
@@ -510,11 +516,27 @@ class DialogCoordinator:
             current_dataset: Optional current DICOM dataset
             file_path: Optional path to the DICOM file
             series_file_source: Optional lazy source for the series file list
+            mark_active_file: False for derived views (MPR) without a containing file
         """
         if self.about_this_file_dialog is not None and self.about_this_file_dialog.isVisible():
             self.about_this_file_dialog.update_file_info(
-                current_dataset, file_path, series_file_source=series_file_source
+                current_dataset,
+                file_path,
+                series_file_source=series_file_source,
+                mark_active_file=mark_active_file,
             )
+
+    def refresh_about_this_file(
+        self, appended_series: Iterable[tuple[str, str]]
+    ) -> None:
+        """Invalidate the open File Info list for series that gained files."""
+        if self.about_this_file_dialog is not None and self.about_this_file_dialog.isVisible():
+            self.about_this_file_dialog.invalidate_file_list(appended_series)
+
+    def clear_about_this_file_marker(self) -> None:
+        """Clear the active-file marker when the pane stops showing a file (MPR)."""
+        if self.about_this_file_dialog is not None and self.about_this_file_dialog.isVisible():
+            self.about_this_file_dialog.clear_active_file_marker()
 
     def open_structured_report_browser(
         self,

@@ -162,6 +162,7 @@ def test_make_series_file_source_is_lazy_and_none_when_missing() -> None:
 
     assert source is not None
     assert source.series_id == (STUDY, SERIES, 1)
+    assert source.dataset_count() == 1
     assert [entry.path for entry in source.entries()] == ["/data/a.dcm"]
     assert make_series_file_source(app, "", SERIES) is None
     assert make_series_file_source(app, STUDY, "") is None
@@ -169,3 +170,4 @@ def test_make_series_file_source_is_lazy_and_none_when_missing() -> None:
 
     app.current_studies = {}
     assert source.entries() == []
+    assert source.dataset_count() == 0

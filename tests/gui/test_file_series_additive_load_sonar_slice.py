@@ -223,9 +223,11 @@ def test_maybe_show_navigator_and_status_and_fusion() -> None:
 
 def test_finish_additive_load_side_effects_schedules_work() -> None:
     app = MagicMock()
+    appended = [("st", "ser")]
     with patch("gui.file_series_additive_load.QTimer.singleShot") as shot:
-        finish_additive_load_side_effects(app)
+        finish_additive_load_side_effects(app, appended)
     app._slice_sync_coordinator.invalidate_cache.assert_called_once()
+    app.dialog_coordinator.refresh_about_this_file.assert_called_once_with(appended)
     app._schedule_tag_export_union_rebuild.assert_called_once()
     assert shot.call_count == 2
 

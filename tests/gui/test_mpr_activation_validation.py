@@ -206,6 +206,32 @@ class TestRenderContract:
         assert fired == _NO_SIGNALS
 
 
+class TestFileInfoMarker:
+    """The File Info dialog must not mark a source file during MPR activation."""
+
+    def test_successful_activation_clears_the_file_info_marker(self) -> None:
+        ctrl, app = _make_controller()
+        result = _result_for("ST", "SE")
+        with _build_flow(ctrl, result) as (_v, workers), _light_display(ctrl):
+            ctrl._on_mpr_requested(0, _request(result))
+            _finish(workers[0], result)
+        app.dialog_coordinator.clear_about_this_file_marker.assert_called_once_with()
+
+    def test_unrenderable_first_slice_keeps_the_file_info_marker(self) -> None:
+        ctrl, app = _make_controller()
+        result = _result_for("ST", "SE")
+        with (
+            _build_flow(ctrl, result) as (_v, workers),
+            patch.object(ctrl, "_array_to_pil", return_value=None),
+            patch.object(ctrl, "_set_tools_enabled"),
+            patch.object(ctrl, "_reset_window_level_for_mpr"),
+            patch(_BOX),
+        ):
+            ctrl._on_mpr_requested(0, _request(result))
+            _finish(workers[0], result)
+        app.dialog_coordinator.clear_about_this_file_marker.assert_not_called()
+
+
 class TestConfirmFailure:
     def test_confirm_failure_restores_pane_and_preserves_registry(self) -> None:
         ctrl, app = _make_controller()

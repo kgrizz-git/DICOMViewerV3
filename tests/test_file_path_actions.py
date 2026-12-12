@@ -224,5 +224,27 @@ def test_update_about_this_file_dialog_with_no_dataset():
     update_about_this_file_dialog(app)
 
     app.dialog_coordinator.update_about_this_file.assert_called_once_with(
-        None, None, series_file_source=None
+        None, None, series_file_source=None, mark_active_file=True
     )
+
+
+def test_update_about_this_file_dialog_mpr_disables_active_marker():
+    ds = FakeDataset(filename="/data/focused.dcm")
+    app = _make_app()
+    app.current_studies = {"study": {"series": [ds]}}
+    app.focused_subwindow_index = 0
+    app.subwindow_data = {
+        0: {
+            "current_dataset": ds,
+            "current_study_uid": "study",
+            "current_series_uid": "series",
+            "current_slice_index": 3,
+            "is_mpr": True,
+        }
+    }
+
+    update_about_this_file_dialog(app)
+
+    kwargs = app.dialog_coordinator.update_about_this_file.call_args.kwargs
+    assert kwargs["mark_active_file"] is False
+    assert kwargs["series_file_source"] is not None

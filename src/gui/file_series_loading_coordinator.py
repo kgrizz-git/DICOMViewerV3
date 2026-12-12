@@ -257,7 +257,7 @@ class FileSeriesLoadingCoordinator:
         maybe_show_navigator_for_new_series(app, merge_result)
         refresh_focused_fusion_series_list(app)
         show_additive_load_status(app, merge_result)
-        finish_additive_load_side_effects(app)
+        finish_additive_load_side_effects(app, merge_result.appended_series)
 
     def _on_load_complete(self, datasets, studies) -> None:
         """Callback for async pipeline completion. Updates app state."""

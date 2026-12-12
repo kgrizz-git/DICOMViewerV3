@@ -15,7 +15,7 @@ Requirements:
     - pydicom for DICOM data access
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from pydicom.dataset import Dataset
@@ -74,9 +74,11 @@ class AboutThisFileDialog(QDialog):
         self.file_path: str | None = None
         self._series_id: tuple[str, str, int] | None = None
         self._series_provider: Callable[[], list[SeriesFileEntry]] | None = None
+        self._series_dataset_count: Callable[[], int] | None = None
         self._file_entries: list[SeriesFileEntry] | None = None
         self._file_rows: dict[str, QTreeWidgetItem] = {}
         self._active_item: QTreeWidgetItem | None = None
+        self._mark_active_file = True
 
         self.files_toggle = QToolButton()
         self.copy_files_button = QPushButton("Copy list")
@@ -245,6 +247,7 @@ class AboutThisFileDialog(QDialog):
         file_path: str | None = None,
         *,
         series_file_source: SeriesFileSource | None = None,
+        mark_active_file: bool = True,
     ) -> None:
         """
         Update the displayed file information.
@@ -253,9 +256,12 @@ class AboutThisFileDialog(QDialog):
             dataset: DICOM dataset (can be None)
             file_path: Path to the DICOM file (can be None)
             series_file_source: Lazy source for the series' file list (None hides it)
+            mark_active_file: False for derived views (MPR) where no file contains
+                the displayed image; the list is still shown without a marker
         """
         self.dataset = dataset
         self.file_path = file_path
+        self._mark_active_file = mark_active_file
         self._apply_series_source(series_file_source)
 
         # Update file information
@@ -348,6 +354,7 @@ class AboutThisFileDialog(QDialog):
     def _apply_series_source(self, source: SeriesFileSource | None) -> None:
         """Adopt the newest source; rebuild the list only when the series changes."""
         self._series_provider = source.entries if source is not None else None
+        self._series_dataset_count = source.dataset_count if source is not None else None
         new_id = source.series_id if source is not None else None
         if new_id == self._series_id:
             self._update_active_file()
@@ -404,6 +411,7 @@ class AboutThisFileDialog(QDialog):
 
     def _populate_file_rows(self, entries: list[SeriesFileEntry]) -> None:
         """Add one tree row per entry, batching repaints."""
+        self._active_item = None
         self.files_tree.setUpdatesEnabled(False)
         try:
             self.files_tree.clear()
@@ -457,12 +465,37 @@ class AboutThisFileDialog(QDialog):
         self._active_item = None
         if previous is not None:
             previous.setText(0, "")
-        if not self.file_path or not self._file_rows:
+        if not self._mark_active_file or not self.file_path or not self._file_rows:
             return
         item = self._file_rows.get(normalize_series_file_path(self.file_path))
         if item is not None:
             item.setText(0, _ACTIVE_FILE_MARKER)
             self._active_item = item
+
+    def clear_active_file_marker(self) -> None:
+        """Stop marking a file: the displayed image is derived (MPR), not a file."""
+        self._mark_active_file = False
+        self._update_active_file()
+
+    def invalidate_file_list(self, appended_series: Iterable[tuple[str, str]]) -> None:
+        """Refresh only an affected series, without building a collapsed list."""
+        if self._series_id is None or self._series_provider is None:
+            return
+        study_uid, series_uid, current_count = self._series_id
+        if (study_uid, series_uid) not in set(appended_series):
+            return
+        count_fn = self._series_dataset_count
+        count = count_fn() if count_fn is not None else current_count
+        self._series_id = (study_uid, series_uid, count)
+        self._file_entries = None
+        self._file_rows = {}
+        self._active_item = None
+        self.files_tree.clear()
+        self.copy_files_button.setEnabled(False)
+        if self.files_toggle.isChecked():
+            self._build_file_list()
+        else:
+            self.files_toggle.setText(f"Files in this Series ({count} images)")
 
     def _copy_file_list(self) -> None:
         """Copy the displayed files' full paths, one per line."""

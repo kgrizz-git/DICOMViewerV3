@@ -112,6 +112,10 @@ def activate_built_mpr(
         controller._reset_window_level_for_mpr(idx, source_ds)
         if controller.display_mpr_slice(idx, 0) is False:
             raise RuntimeError("MPR slice could not be rendered")
+        coordinator = getattr(app, "dialog_coordinator", None)
+        if coordinator is not None:
+            # The MPR image is resampled from the volume, not contained in a file.
+            coordinator.clear_about_this_file_marker()
         controller._fit_image_viewer_after_mpr(idx)
         controller._apply_mpr_banner(idx, data)
         controller._sync_intensity_projection_if_focused(idx, data)

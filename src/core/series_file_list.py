@@ -63,6 +63,9 @@ class SeriesFileSource:
     series_id: tuple[str, str, int]
     """``(study_uid, series_key, dataset_count)``; any change invalidates the list."""
     entries: Callable[[], list[SeriesFileEntry]]
+    """Builds the full file list; only call when the list is (or becomes) visible."""
+    dataset_count: Callable[[], int]
+    """Cheap current slice count, for the collapsed header after an additive load."""
 
 
 def normalize_series_file_path(path: str) -> str:
@@ -203,6 +206,16 @@ def make_series_file_source(
             current, app.dicom_organizer.file_paths, study_uid, series_uid
         )
 
+    def dataset_count() -> int:
+        current = (
+            (getattr(app, "current_studies", None) or {})
+            .get(study_uid, {})
+            .get(series_uid)
+        )
+        return len(current) if current else 0
+
     return SeriesFileSource(
-        series_id=(study_uid, series_uid, len(series)), entries=entries
+        series_id=(study_uid, series_uid, len(series)),
+        entries=entries,
+        dataset_count=dataset_count,
     )

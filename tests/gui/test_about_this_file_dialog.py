@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -74,6 +75,7 @@ def test_number_of_frames_uses_tag_when_present(qapp) -> None:
 
 # -- series file list -------------------------------------------------------
 
+
 def _entry(
     path: str | None,
     *,
@@ -103,12 +105,23 @@ def _source(
     *,
     series_id: tuple[str, str, int] | None = None,
     provider: MagicMock | None = None,
+    dataset_count: Callable[[], int] | None = None,
 ) -> tuple[SeriesFileSource, MagicMock]:
     if provider is None:
         provider = MagicMock(return_value=entries)
+    total = sum(entry.slice_count for entry in entries)
     if series_id is None:
-        series_id = ("study", "series", sum(entry.slice_count for entry in entries))
-    return SeriesFileSource(series_id=series_id, entries=provider), provider
+        series_id = ("study", "series", total)
+    if dataset_count is None:
+        dataset_count = lambda: total  # noqa: E731 - fixed snapshot for these tests
+    return (
+        SeriesFileSource(
+            series_id=series_id,
+            entries=provider,
+            dataset_count=dataset_count,
+        ),
+        provider,
+    )
 
 
 def _three_files(paths: list[str]) -> list[SeriesFileEntry]:
@@ -164,12 +177,16 @@ def test_expand_lists_files_and_marks_active_row(qapp) -> None:
 def test_multiframe_header_and_columns(qapp) -> None:
     dlg = AboutThisFileDialog()
     entries = [
-        _entry("/data/mf.dcm", first=0, last=11, count=12, frame_first=0, frame_last=11),
+        _entry(
+            "/data/mf.dcm", first=0, last=11, count=12, frame_first=0, frame_last=11
+        ),
         _entry("/data/next.dcm", first=12),
     ]
     source, _provider = _source(entries)
 
-    dlg.update_file_info(_synthetic_dataset(), "/data/mf.dcm", series_file_source=source)
+    dlg.update_file_info(
+        _synthetic_dataset(), "/data/mf.dcm", series_file_source=source
+    )
     dlg.files_toggle.setChecked(True)
 
     assert dlg.files_toggle.text() == "Files in this Series (2 files, 13 images)"
@@ -186,8 +203,9 @@ def test_non_contiguous_slice_cell_shows_count(qapp) -> None:
     entries = [_entry("/data/interleaved.dcm", first=2, last=10, count=3)]
     source, _provider = _source(entries)
 
-    dlg.update_file_info(_synthetic_dataset(), "/data/interleaved.dcm",
-                         series_file_source=source)
+    dlg.update_file_info(
+        _synthetic_dataset(), "/data/interleaved.dcm", series_file_source=source
+    )
     dlg.files_toggle.setChecked(True)
 
     assert dlg.files_tree.topLevelItem(0).text(1) == "3–11 (3)"
@@ -218,7 +236,9 @@ def test_new_series_id_rebuilds_the_list(qapp) -> None:
 
     dlg.update_file_info(_synthetic_dataset(), "/data/a.dcm", series_file_source=first)
     dlg.files_toggle.setChecked(True)
-    dlg.update_file_info(_synthetic_dataset(), "/other/x.dcm", series_file_source=second)
+    dlg.update_file_info(
+        _synthetic_dataset(), "/other/x.dcm", series_file_source=second
+    )
 
     first_provider.assert_called_once()
     second_provider.assert_called_once()
@@ -283,12 +303,110 @@ def test_copy_list_copies_paths_in_display_order(qapp) -> None:
 @pytest.mark.qt
 def test_large_series_populates_once(qapp) -> None:
     dlg = AboutThisFileDialog()
-    entries = [_entry(f"/data/file{index:05d}.dcm", first=index) for index in range(2000)]
+    entries = [
+        _entry(f"/data/file{index:05d}.dcm", first=index) for index in range(2000)
+    ]
     source, provider = _source(entries)
 
-    dlg.update_file_info(_synthetic_dataset(), entries[0].path, series_file_source=source)
+    dlg.update_file_info(
+        _synthetic_dataset(), entries[0].path, series_file_source=source
+    )
     dlg.files_toggle.setChecked(True)
 
     provider.assert_called_once()
     assert dlg.files_tree.topLevelItemCount() == 2000
     assert dlg.files_tree.topLevelItem(1999).text(2) == "file01999.dcm"
+
+
+@pytest.mark.qt
+def test_mpr_view_shows_list_without_active_marker(qapp) -> None:
+    dlg = AboutThisFileDialog()
+    paths = ["/data/a.dcm", "/data/b.dcm", "/data/c.dcm"]
+    source, _provider = _source(_three_files(paths))
+
+    dlg.update_file_info(
+        _synthetic_dataset(),
+        paths[0],
+        series_file_source=source,
+        mark_active_file=False,
+    )
+    dlg.files_toggle.setChecked(True)
+
+    assert dlg.files_tree.topLevelItemCount() == 3
+    assert [dlg.files_tree.topLevelItem(i).text(0) for i in range(3)] == ["", "", ""]
+
+    # Returning to a native view restores the marker.
+    dlg.update_file_info(_synthetic_dataset(), paths[1], series_file_source=source)
+    assert [dlg.files_tree.topLevelItem(i).text(0) for i in range(3)] == ["", "●", ""]
+
+
+@pytest.mark.qt
+def test_refresh_file_list_picks_up_appended_files(qapp) -> None:
+    dlg = AboutThisFileDialog()
+    initial = _three_files(["/data/a.dcm", "/data/b.dcm"])
+    grown = [*initial, _entry("/data/c.dcm", first=2, instance=3)]
+    provider = MagicMock(side_effect=[initial, grown])
+    source = SeriesFileSource(
+        series_id=("study", "series", 2),
+        entries=provider,
+        dataset_count=lambda: 3,
+    )
+
+    dlg.update_file_info(_synthetic_dataset(), "/data/b.dcm", series_file_source=source)
+    dlg.files_toggle.setChecked(True)
+    assert dlg.files_tree.topLevelItemCount() == 2
+    assert dlg.files_toggle.text() == "Files in this Series (2 files)"
+
+    dlg.invalidate_file_list([("study", "series")])
+
+    assert provider.call_count == 2
+    assert dlg.files_tree.topLevelItemCount() == 3
+    assert dlg.files_toggle.text() == "Files in this Series (3 files)"
+    assert dlg.files_tree.topLevelItem(2).text(2) == "c.dcm"
+    assert [dlg.files_tree.topLevelItem(i).text(0) for i in range(3)] == ["", "●", ""]
+    dlg.copy_files_button.click()
+    assert QApplication.clipboard().text() == "/data/a.dcm\n/data/b.dcm\n/data/c.dcm"
+
+
+@pytest.mark.qt
+def test_append_keeps_collapsed_list_lazy(qapp) -> None:
+    dlg = AboutThisFileDialog()
+    initial = _three_files(["/data/a.dcm", "/data/b.dcm"])
+    grown = [*initial, _entry("/data/c.dcm", first=2, instance=3)]
+    provider = MagicMock(return_value=grown)
+    source = SeriesFileSource(
+        series_id=("study", "series", 2),
+        entries=provider,
+        dataset_count=lambda: 3,
+    )
+
+    dlg.update_file_info(_synthetic_dataset(), "/data/a.dcm", series_file_source=source)
+    assert dlg.files_toggle.text() == "Files in this Series (2 images)"
+
+    dlg.invalidate_file_list([("study", "series")])
+
+    provider.assert_not_called()
+    assert dlg.files_toggle.text() == "Files in this Series (3 images)"
+    assert dlg.files_tree.topLevelItemCount() == 0
+
+    dlg.files_toggle.setChecked(True)
+    provider.assert_called_once()
+    assert dlg.files_tree.topLevelItemCount() == 3
+    assert dlg.files_toggle.text() == "Files in this Series (3 files)"
+
+
+@pytest.mark.qt
+def test_append_to_another_series_leaves_this_list_alone(qapp) -> None:
+    dlg = AboutThisFileDialog()
+    entries = _three_files(["/data/a.dcm", "/data/b.dcm", "/data/c.dcm"])
+    source, provider = _source(entries)
+
+    dlg.update_file_info(_synthetic_dataset(), "/data/b.dcm", series_file_source=source)
+    dlg.files_toggle.setChecked(True)
+    provider.assert_called_once()
+
+    dlg.invalidate_file_list([("study", "other-series")])
+
+    provider.assert_called_once()
+    assert dlg.files_tree.topLevelItemCount() == 3
+    assert dlg.files_toggle.text() == "Files in this Series (3 files)"

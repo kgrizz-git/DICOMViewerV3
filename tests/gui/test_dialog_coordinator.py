@@ -323,7 +323,7 @@ def test_about_this_file_and_sr_browser(mock_coordinator_setup) -> None:
         # Open About This File
         coord.open_about_this_file(ds, "/path/file.dcm")
         mock_dlg_inst.update_file_info.assert_called_with(
-            ds, "/path/file.dcm", series_file_source=None
+            ds, "/path/file.dcm", series_file_source=None, mark_active_file=True
         )
         mock_dlg_inst.show.assert_called_once()
 
@@ -348,10 +348,14 @@ def test_about_this_file_and_sr_browser(mock_coordinator_setup) -> None:
 
 
 def test_about_this_file_forwards_series_file_source(mock_coordinator_setup) -> None:
-    """The series file-list source reaches the dialog on open and update."""
+    """The series file-list source and marker policy reach the dialog on open and update."""
     coord = mock_coordinator_setup
     ds = Dataset()
-    source = SeriesFileSource(series_id=("study", "series", 2), entries=lambda: [])
+    source = SeriesFileSource(
+        series_id=("study", "series", 2),
+        entries=lambda: [],
+        dataset_count=lambda: 2,
+    )
 
     with patch("gui.dialog_coordinator.AboutThisFileDialog") as mock_dlg_cls:
         dialog = mock_dlg_cls.return_value
@@ -359,13 +363,56 @@ def test_about_this_file_forwards_series_file_source(mock_coordinator_setup) -> 
 
         coord.open_about_this_file(ds, "/path/a.dcm", series_file_source=source)
         dialog.update_file_info.assert_called_once_with(
-            ds, "/path/a.dcm", series_file_source=source
+            ds,
+            "/path/a.dcm",
+            series_file_source=source,
+            mark_active_file=True,
         )
 
-        coord.update_about_this_file(ds, "/path/b.dcm", series_file_source=source)
-        dialog.update_file_info.assert_called_with(
-            ds, "/path/b.dcm", series_file_source=source
+        coord.update_about_this_file(
+            ds, "/path/b.dcm", series_file_source=source, mark_active_file=False
         )
+        dialog.update_file_info.assert_called_with(
+            ds,
+            "/path/b.dcm",
+            series_file_source=source,
+            mark_active_file=False,
+        )
+
+
+def test_refresh_about_this_file_only_when_visible(mock_coordinator_setup) -> None:
+    """Additive-load refreshes invalidate only the open dialog's affected series."""
+    coord = mock_coordinator_setup
+    appended = [("study", "series")]
+    with patch("gui.dialog_coordinator.AboutThisFileDialog") as mock_dlg_cls:
+        dialog = mock_dlg_cls.return_value
+        coord.open_about_this_file(Dataset(), None)
+        dialog.invalidate_file_list.reset_mock()
+
+        dialog.isVisible.return_value = False
+        coord.refresh_about_this_file(appended)
+        dialog.invalidate_file_list.assert_not_called()
+
+        dialog.isVisible.return_value = True
+        coord.refresh_about_this_file(appended)
+        dialog.invalidate_file_list.assert_called_once_with(appended)
+
+
+def test_clear_about_this_file_marker_only_when_visible(mock_coordinator_setup) -> None:
+    """MPR activation clears the marker only in an open dialog."""
+    coord = mock_coordinator_setup
+    with patch("gui.dialog_coordinator.AboutThisFileDialog") as mock_dlg_cls:
+        dialog = mock_dlg_cls.return_value
+        coord.open_about_this_file(Dataset(), None)
+        dialog.clear_active_file_marker.reset_mock()
+
+        dialog.isVisible.return_value = False
+        coord.clear_about_this_file_marker()
+        dialog.clear_active_file_marker.assert_not_called()
+
+        dialog.isVisible.return_value = True
+        coord.clear_about_this_file_marker()
+        dialog.clear_active_file_marker.assert_called_once_with()
 
 
 @pytest.mark.qt
