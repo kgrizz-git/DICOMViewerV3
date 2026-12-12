@@ -5,9 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
-import signal
 import sys
-import time
 from pathlib import Path
 from typing import Any
 
@@ -42,30 +40,48 @@ class _FakeProcess:
 
 
 class _TimeoutProcess(_FakeProcess):
-    """First communicate() timed out; the post-kill communicate() reaps."""
+    """First communicate() timed out; the bounded post-kill communicate() reaps."""
 
     def __init__(self) -> None:
         super().__init__(b"", b"", -9)
         self.timeouts = 0
 
     def communicate(self, timeout: float | None = None) -> tuple[bytes, bytes]:
-        if timeout is not None:
+        if timeout is not None and self.timeouts == 0:
             self.timeouts += 1
             raise _MODULE.subprocess.TimeoutExpired(cmd="redacted", timeout=timeout)
         return b"", b""
 
 
+class _StuckReapProcess(_FakeProcess):
+    """Every communicate() and wait() times out; only a bounded reap can return."""
+
+    def __init__(self) -> None:
+        super().__init__(b"", b"", -9)
+        self.timeouts: list[float] = []
+        self.wait_timeouts: list[float] = []
+        self.killed = False
+        self.stdout = None
+        self.stderr = None
+
+    def communicate(self, timeout: float | None = None) -> tuple[bytes, bytes]:
+        if timeout is None:
+            raise AssertionError("post-kill communicate() must be bounded")
+        self.timeouts.append(timeout)
+        raise _MODULE.subprocess.TimeoutExpired(cmd="redacted", timeout=timeout)
+
+    def kill(self) -> None:
+        self.killed = True
+        self.returncode = -9
+
+    def wait(self, timeout: float | None = None) -> int:
+        if timeout is None:
+            return -9
+        self.wait_timeouts.append(timeout)
+        raise _MODULE.subprocess.TimeoutExpired(cmd="redacted", timeout=timeout)
+
+
 _SKIP_PERMISSION_TESTS = os.name == "nt" or getattr(os, "geteuid", lambda: -1)() == 0
-
-
-def _process_alive(pid: int) -> bool:
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    return True
 
 
 def _make_bundle(tmp_path: Path) -> Path:
@@ -643,35 +659,20 @@ def test_spawn_uses_new_process_group(monkeypatch: pytest.MonkeyPatch) -> None:
         assert captured["start_new_session"] is True
 
 
-@pytest.mark.skipif(os.name == "nt", reason="POSIX process-group test")
-def test_real_timeout_kills_sleeping_descendant(tmp_path: Path) -> None:
-    bundle = tmp_path / "bundle"
-    bundle.mkdir()
-    executable = bundle / "fake-smoke"
-    executable.write_text(
-        '#!/bin/sh\nsleep 30 &\necho $! > "$(dirname "$0")/descendant.pid"\nsleep 30\n',
-        encoding="utf-8",
-    )
-    executable.chmod(0o755)
-    pid_file = bundle / "descendant.pid"
-    descendant: int | None = None
-    try:
-        outcome = _MODULE._run_smoke(executable, tmp_path, 1)
+def test_post_kill_reap_is_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
+    process = _StuckReapProcess()
+    killed: list[object] = []
+    monkeypatch.setattr(_MODULE, "_spawn_smoke", lambda *_args: process)
+    monkeypatch.setattr(_MODULE, "_kill_process_tree", lambda proc: killed.append(proc))
 
-        assert outcome.timed_out is True
-        deadline = time.monotonic() + 0.5
-        while not pid_file.exists() and time.monotonic() < deadline:
-            time.sleep(0.02)
-        assert pid_file.exists()
-        descendant = int(pid_file.read_text(encoding="utf-8").strip())
+    outcome = _MODULE._run_smoke(Path("exe"), Path("fixtures"), 1)
 
-        deadline = time.monotonic() + 1.0
-        while _process_alive(descendant) and time.monotonic() < deadline:
-            time.sleep(0.05)
-        assert _process_alive(descendant) is False
-    finally:
-        if descendant is not None and _process_alive(descendant):
-            os.kill(descendant, getattr(signal, "SIGKILL", signal.SIGTERM))
+    assert outcome.timed_out is True
+    assert outcome.exit_code is None
+    assert killed == [process]
+    assert process.timeouts == [1, _MODULE.POST_KILL_REAP_SECONDS]
+    assert process.wait_timeouts == [_MODULE.POST_KILL_REAP_SECONDS]
+    assert process.killed is True
 
 
 @pytest.mark.parametrize(

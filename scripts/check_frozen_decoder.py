@@ -49,6 +49,10 @@ SMOKE_FLAG = "--decoder-fixture-smoke"
 GDCM_HANDLER_NAME = "GDCM"
 EXPECTED_GDCM_VERSION = "3.2.6"
 DEFAULT_TIMEOUT_SECONDS = 900
+# Upper bound on reaping the smoke after the kill. A descendant that left the
+# process group (for example by starting its own session) can keep the captured
+# pipes open; without a bound, communicate() would hang the release gate.
+POST_KILL_REAP_SECONDS = 30
 
 # Runtime classic-JPEG syntaxes that must be decoded by python-gdcm 3.2.6.
 CLASSIC_JPEG_TRANSFER_SYNTAX_UIDS = (
@@ -208,6 +212,23 @@ def _kill_process_tree(process: subprocess.Popen[bytes]) -> None:
         process.kill()
 
 
+def _reap_after_kill(process: subprocess.Popen[bytes]) -> None:
+    """Reap a killed smoke without blocking on a descendant that holds the pipes."""
+    try:
+        process.communicate(timeout=POST_KILL_REAP_SECONDS)
+        return
+    except subprocess.TimeoutExpired:
+        pass
+    process.kill()
+    for stream in (process.stdout, process.stderr):
+        if stream is not None:
+            stream.close()
+    try:
+        process.wait(timeout=POST_KILL_REAP_SECONDS)
+    except subprocess.TimeoutExpired:
+        pass
+
+
 def _run_smoke(executable: Path, fixtures: Path, timeout: int) -> SmokeProcess:
     try:
         process = _spawn_smoke(executable, fixtures)
@@ -217,7 +238,7 @@ def _run_smoke(executable: Path, fixtures: Path, timeout: int) -> SmokeProcess:
         stdout, stderr = process.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
         _kill_process_tree(process)
-        process.communicate()
+        _reap_after_kill(process)
         return SmokeProcess(True, False, None, b"", b"")
     return SmokeProcess(False, False, process.returncode, stdout, stderr)
 
