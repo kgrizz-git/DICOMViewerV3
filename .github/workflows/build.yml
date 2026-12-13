@@ -356,6 +356,209 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+      # --- Release SBOM, attribution, and vulnerability evidence (GDCM Phase 2) ---
+      # Artifacts are path-free and PHI-free. Do not add ::warning::/::notice::
+      # annotations in these steps (plain output and the step summary only).
+      - name: Prepare release evidence environment
+        shell: bash
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/release-evidence"
+          case "${{ matrix.os }}" in
+            windows-*) os=windows ;;
+            macos-*) os=macos ;;
+            *) os=linux ;;
+          esac
+          echo "EVIDENCE_OS=${os}" >> "$GITHUB_ENV"
+          venv="$RUNNER_TEMP/release-sbom-venv"
+          python -m venv "$venv"
+          if [ "$os" = "windows" ]; then
+            release_py="$venv/Scripts/python.exe"
+          else
+            release_py="$venv/bin/python"
+          fi
+          # Mixed (D:/...) paths work for both bash execution and native argv.
+          to_mixed() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
+          release_py="$(to_mixed "$release_py")"
+          "$release_py" -m pip install --upgrade pip
+          "$release_py" -m pip install --require-hashes -r requirements.txt
+          echo "RELEASE_PY=${release_py}" >> "$GITHUB_ENV"
+
+      - name: Record locked python-gdcm wheel
+        shell: bash
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          if [ -z "${RELEASE_PY:-}" ]; then
+            echo "release interpreter was not prepared" >&2
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/gdcm-wheel"
+          python scripts/release_sbom.py record-wheel \
+            --requirements requirements.txt \
+            --name python-gdcm \
+            --python "$RELEASE_PY" \
+            --dest "$RUNNER_TEMP/gdcm-wheel" \
+            --out "$RUNNER_TEMP/release-evidence/python-gdcm-wheel-${EVIDENCE_OS}.json" \
+            --runner-os "${{ runner.os }}" \
+            --runner-arch "${{ runner.arch }}"
+
+      - name: Generate CycloneDX SBOM for the release environment
+        shell: bash
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          sbom="$RUNNER_TEMP/release-evidence/python-env-${EVIDENCE_OS}.cdx.json"
+          python -m cyclonedx_py environment "$RELEASE_PY" \
+            --output-format JSON --output-reproducible -o "$sbom"
+          python scripts/release_sbom.py sanitize \
+            --input "$sbom" \
+            --strip-components cyclonedx-bom,pip-licenses,pip,setuptools,wheel
+
+      - name: Generate pip-licenses attribution for the release environment
+        shell: bash
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          python scripts/generate_third_party_licenses.py \
+            --python "$RELEASE_PY" --release --with-texts \
+            --ignore pip setuptools wheel \
+            --output "$RUNNER_TEMP/release-evidence/THIRD_PARTY_LICENSES-${EVIDENCE_OS}.md"
+
+      - name: Install pinned Syft
+        id: syft
+        uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          syft-version: v1.57.2
+
+      - name: Resolve pinned Syft command
+        shell: bash
+        timeout-minutes: 5
+        env:
+          SYFT_ACTION_CMD: ${{ steps.syft.outputs.cmd }}
+        run: |
+          set -euo pipefail
+          cmd="$SYFT_ACTION_CMD"
+          if [ -z "$cmd" ]; then
+            echo "Syft installer did not provide a command" >&2
+            exit 1
+          fi
+          to_mixed() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
+          cmd="$(to_mixed "$cmd")"
+          echo "SYFT_CMD=${cmd}" >> "$GITHUB_ENV"
+
+      - name: Generate Syft SBOM for the frozen bundle
+        shell: bash
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          if [ -z "${SYFT_CMD:-}" ]; then
+            echo "Syft command missing" >&2
+            exit 1
+          fi
+          case "${{ matrix.os }}" in
+            windows-*) bundle="dist/DICOMViewerV3" ;;
+            macos-*) bundle="dist/DICOMViewerV3.app" ;;
+            *) bundle="dist/DICOMViewerV3" ;;
+          esac
+          sbom="$RUNNER_TEMP/release-evidence/bundle-${EVIDENCE_OS}.cdx.json"
+          "$SYFT_CMD" "dir:$bundle" -o "cyclonedx-json=$sbom" --quiet
+          python scripts/release_sbom.py sanitize --bundle "$bundle" --input "$sbom"
+
+      - name: Install pinned Grype
+        id: grype
+        uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          grype-version: v0.122.1
+          cache-db: true
+
+      - name: Resolve pinned Grype command
+        shell: bash
+        timeout-minutes: 5
+        env:
+          GRYPE_ACTION_CMD: ${{ steps.grype.outputs.cmd }}
+        run: |
+          set -euo pipefail
+          cmd="$GRYPE_ACTION_CMD"
+          if [ -z "$cmd" ]; then
+            echo "Grype installer did not provide a command" >&2
+            exit 1
+          fi
+          to_mixed() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
+          cmd="$(to_mixed "$cmd")"
+          echo "GRYPE_CMD=${cmd}" >> "$GITHUB_ENV"
+
+      - name: Scan the bundle SBOM with pinned Grype (report-only)
+        shell: bash
+        timeout-minutes: 20
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          if [ -z "${GRYPE_CMD:-}" ]; then
+            echo "Grype command missing" >&2
+            exit 1
+          fi
+          report="$RUNNER_TEMP/release-evidence/grype-${EVIDENCE_OS}.json"
+          set +e
+          "$GRYPE_CMD" "sbom:$RUNNER_TEMP/release-evidence/bundle-${EVIDENCE_OS}.cdx.json" \
+            -o json > "$report"
+          status=$?
+          set -e
+          echo "GRYPE_STATUS=${status}" >> "$GITHUB_ENV"
+          rewrite=(
+            --rewrite-prefix "$RUNNER_TEMP=<runner-temp>"
+            --rewrite-prefix "$GITHUB_WORKSPACE=<workspace>"
+          )
+          # Grype also records its DB cache/status paths under the runner profile.
+          for prefix in "$HOME" "$USERPROFILE" "$LOCALAPPDATA" "$APPDATA" "$XDG_CACHE_HOME"; do
+            if [ -n "$prefix" ]; then
+              rewrite+=(--rewrite-prefix "${prefix}=<runner-profile>")
+            fi
+          done
+          if command -v cygpath >/dev/null 2>&1; then
+            rewrite+=(--rewrite-prefix "$(cygpath -u "$RUNNER_TEMP")=<runner-temp>")
+            rewrite+=(--rewrite-prefix "$(cygpath -u "$GITHUB_WORKSPACE")=<workspace>")
+            for prefix in "$USERPROFILE" "$LOCALAPPDATA" "$APPDATA"; do
+              if [ -n "$prefix" ]; then
+                rewrite+=(--rewrite-prefix "$(cygpath -u "$prefix")=<runner-profile>")
+              fi
+            done
+          fi
+          python scripts/release_sbom.py sanitize --skip-missing \
+            --input "$report" "${rewrite[@]}" || true
+
+      - name: Summarize Grype results (report-only)
+        if: always()
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          evidence_os="${EVIDENCE_OS:-unknown}"
+          python scripts/release_sbom.py grype-summary \
+            --json "$RUNNER_TEMP/release-evidence/grype-${evidence_os}.json" \
+            --grype-exit "${GRYPE_STATUS:-unknown}" \
+            --out "$RUNNER_TEMP/release-evidence/grype-summary-${evidence_os}.md" \
+            --step-summary
+
+      - name: Verify release evidence is path-free
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          python scripts/release_sbom.py verify-artifacts \
+            --dir "$RUNNER_TEMP/release-evidence"
+
+      - name: Upload release SBOM evidence
+        timeout-minutes: 5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-sbom-${{ matrix.os }}
+          path: ${{ runner.temp }}/release-evidence/
+          # Short retention: release evidence is reviewed from the run; publish
+          # runs attach the SBOM/attribution files to the GitHub Release.
+          retention-days: 7
+          if-no-files-found: warn
+
       - name: Download AppImageTool
         if: matrix.os == 'ubuntu-latest'
         run: |
@@ -670,6 +873,9 @@ jobs:
         with:
           files: |
             DICOMViewerV3-*-Windows.zip
+            ${{ runner.temp }}/release-evidence/*.cdx.json
+            ${{ runner.temp }}/release-evidence/python-gdcm-wheel-*.json
+            ${{ runner.temp }}/release-evidence/THIRD_PARTY_LICENSES-*.md
           tag_name: ${{ inputs.release_tag_name || github.ref_name }}
           name: Release ${{ inputs.release_tag_name || github.ref_name }}
           # Any semver pre-release suffix ("vX.Y.Z-…") publishes as a pre-release; the
@@ -688,6 +894,9 @@ jobs:
         with:
           files: |
             DICOMViewerV3-*-macOS.dmg
+            ${{ runner.temp }}/release-evidence/*.cdx.json
+            ${{ runner.temp }}/release-evidence/python-gdcm-wheel-*.json
+            ${{ runner.temp }}/release-evidence/THIRD_PARTY_LICENSES-*.md
           tag_name: ${{ inputs.release_tag_name || github.ref_name }}
           name: Release ${{ inputs.release_tag_name || github.ref_name }}
           # Any semver pre-release suffix ("vX.Y.Z-…") publishes as a pre-release; the
@@ -706,6 +915,9 @@ jobs:
         with:
           files: |
             DICOMViewerV3-*-x86_64.AppImage
+            ${{ runner.temp }}/release-evidence/*.cdx.json
+            ${{ runner.temp }}/release-evidence/python-gdcm-wheel-*.json
+            ${{ runner.temp }}/release-evidence/THIRD_PARTY_LICENSES-*.md
           tag_name: ${{ inputs.release_tag_name || github.ref_name }}
           name: Release ${{ inputs.release_tag_name || github.ref_name }}
           # Any semver pre-release suffix ("vX.Y.Z-…") publishes as a pre-release; the

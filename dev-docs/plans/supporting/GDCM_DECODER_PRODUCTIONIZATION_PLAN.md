@@ -1,7 +1,7 @@
 # GDCM Decoder Release Validation Plan
 
 **Status:** In progress — release evidence and cross-platform validation remaining
-**Last updated:** 2026-12-10  
+**Last updated:** 2026-12-12  
 **Priority:** P0 — commercial-release Tier 0 blocker  
 **Branch:** `plan/gdcm-decoder-productionization`  
 **TO_DO ref:** Release / Product → “Replace GPL `pylibjpeg-libjpeg` with selected `python-gdcm` + verify decode”
@@ -77,7 +77,17 @@ Linux are still unvalidated.
 
 ## Phase 2 — Native asset, SBOM, and notice review
 
+**CI automation (2026-12-12):** `.github/workflows/build.yml` now records the
+locked `python-gdcm` wheel, generates a CycloneDX SBOM of a clean release venv,
+produces `pip-licenses` attribution, scans the frozen bundle with Syft, runs
+Grype against that SBOM (report-only), verifies the evidence is path-free, and
+uploads it as the 7-day `release-sbom-<os>` artifact (publish runs attach the
+SBOMs, wheel record, and attribution to the GitHub Release; Grype output stays
+artifact-only). The boxes below stay unchecked until the artifacts from a real
+release build have been reviewed on all three targets.
+
 - [ ] Preserve the exact `python-gdcm` wheel filename, SHA-256, version, and build platform.
+      *(CI-automated: `python-gdcm-wheel-<os>.json`; pending reviewed run.)*
 - [ ] Generate a bundle-relative GDCM inventory with file hashes:
 
   ```text
@@ -96,9 +106,12 @@ Linux are still unvalidated.
   | Syft | CycloneDX or SPDX inventory of the final frozen artifact |
   | ScanCode Toolkit | File-level license/notice review of the exact GDCM wheel and collected native assets |
 
+  *(The first three are CI-automated per OS; ScanCode remains a follow-up:
+  file-level review of the exact GDCM wheel/native assets is not automated.)*
   Differences are review findings, not automatic failures.
 - [ ] Run Grype against the Syft SBOM for the release vulnerability report. It is a vulnerability
-      check, not a license/notice validator.
+      check, not a license/notice validator. *(CI-automated, report-only: the summary is in the
+      `release-sbom-<os>` artifact and never blocks the build.)*
 - [ ] Reconcile every GDCM/native asset with its actual license and notice source. Do not infer
       distribution rights solely from `python-gdcm` package metadata. Obtain release/compliance
       review before shipment.

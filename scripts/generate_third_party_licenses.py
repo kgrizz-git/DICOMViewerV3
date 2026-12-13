@@ -24,6 +24,7 @@ Usage (from repository root)::
     python scripts/generate_third_party_licenses.py              # summary table
     python scripts/generate_third_party_licenses.py --with-texts # + full license texts
     python scripts/generate_third_party_licenses.py --ignore pytest semgrep
+    python scripts/generate_third_party_licenses.py --python /path/to/clean-venv/python --release
 
 Exit code: 0 on success, 2 if ``pip-licenses`` is not installed or fails.
 """
@@ -105,8 +106,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, default=None, help="Output path (default: <root>/THIRD_PARTY_LICENSES.md).")
     parser.add_argument("--with-texts", action="store_true", help="Append the full license text of each package.")
     parser.add_argument("--release", action="store_true", help="Assert this is a release venv; skips the default dev-tool ignore list and stamps the header accordingly.")
+    parser.add_argument("--python", default="", help="Interpreter whose installed environment is inspected (default: the running interpreter). Lets the tool run from a build env while reading a clean release venv.")
     parser.add_argument("--ignore", nargs="*", default=None, help="Extra package names to exclude (added to the default dev-tool list unless --release).")
     args = parser.parse_args(argv)
+
+    target_python = args.python or sys.executable
+    if args.python and not Path(args.python).is_file():
+        raise SystemExit("[sbom] --python must point to an existing interpreter.")
 
     root = args.root or Path(__file__).resolve().parent.parent
     output = args.output or (root / "THIRD_PARTY_LICENSES.md")
@@ -117,10 +123,11 @@ def main(argv: list[str] | None = None) -> int:
         ignored = sorted(set(DEFAULT_IGNORE) | set(args.ignore or []))
 
     ignore_args = ["--ignore-packages", *ignored] if ignored else []
+    python_args = ["--python", target_python] if args.python else []
 
     table = run_pip_licenses(
         sys.executable,
-        ["--format=markdown", "--with-urls", "--with-authors", "--order=license", *ignore_args],
+        ["--format=markdown", "--with-urls", "--with-authors", "--order=license", *python_args, *ignore_args],
     )
 
     parts = [build_header(args.release, ignored), table.strip(), "\n"]
@@ -128,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.with_texts:
         texts = run_pip_licenses(
             sys.executable,
-            ["--format=plain-vertical", "--with-license-file", "--no-license-path", *ignore_args],
+            ["--format=plain-vertical", "--with-license-file", "--no-license-path", *python_args, *ignore_args],
         )
         parts.append("\n---\n\n## Full license texts\n\n```\n" + texts.strip() + "\n```\n")
 

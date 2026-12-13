@@ -1,6 +1,6 @@
 # Building Executables for DICOM Viewer V3
 
-**Last updated:** 2026-12-10
+**Last updated:** 2026-12-12
 
 This guide explains how to compile the DICOM Viewer V3 application into standalone executables for macOS, Windows, and Linux.
 
@@ -480,6 +480,43 @@ A GitHub Actions workflow file is already included in the project at `.github/wo
 5. **Create releases** with executables attached when you push tags
 6. **Stage the offline documentation bundle** before freezing (`pip install --require-hashes -r requirements-docs.txt`, then `python scripts/build_offline_docs.py`), and **verify** the frozen output contains `resources/help/docs/index.html` — every run, including plain test builds, so Help → Documentation works offline in shipped executables. See [Release step: staging the offline doc bundle](#release-step-staging-the-offline-doc-bundle).
 7. **Validate the release tag before building**: on a tag push or manual publish run, `scripts/check_release_version.py` requires the tag to equal `v` plus `src/version.py` `__version__`, including any `-pre` suffix. Ordinary branch builds skip the check.
+
+### Release SBOM and vulnerability evidence
+
+After **Verify frozen decoder contract and GDCM inventory**, every build records
+phase 2 release evidence and uploads it as the 7-day **`release-sbom-<os>`**
+artifact. Publish runs also attach the SBOMs, wheel record, and attribution to
+the GitHub Release; Grype output stays in the artifact only.
+
+| File | Content |
+|---|---|
+| `python-gdcm-wheel-<os>.json` | Exact hash-locked wheel filename, SHA-256, version, and platform tags |
+| `python-env-<os>.cdx.json` | CycloneDX SBOM of a clean `requirements.txt` venv |
+| `THIRD_PARTY_LICENSES-<os>.md` | `pip-licenses` attribution (summary + license texts) |
+| `bundle-<os>.cdx.json` | Syft CycloneDX SBOM of the frozen bundle |
+| `grype-<os>.json`, `grype-summary-<os>.md` | Report-only Grype scan of the Syft SBOM |
+
+All JSON/Markdown evidence is checked for host-specific runner, home, and temp paths before upload;
+a hit fails the build. Reproduce locally (venv active; Syft/Grype installed):
+
+```bash
+python -m venv tmp/release-sbom-venv
+tmp/release-sbom-venv/bin/pip install --require-hashes -r requirements.txt
+python scripts/release_sbom.py record-wheel --requirements requirements.txt \
+    --name python-gdcm --dest tmp/gdcm-wheel --out python-gdcm-wheel-local.json
+python -m cyclonedx_py environment tmp/release-sbom-venv/bin/python \
+    --output-format JSON -o python-env.cdx.json
+python scripts/release_sbom.py sanitize --input python-env.cdx.json \
+    --strip-components cyclonedx-bom,pip-licenses,pip,setuptools,wheel
+python scripts/generate_third_party_licenses.py \
+    --python tmp/release-sbom-venv/bin/python --release --with-texts \
+    --ignore pip setuptools wheel --output THIRD_PARTY_LICENSES-local.md
+syft dir:dist/DICOMViewerV3 -o cyclonedx-json=bundle.cdx.json
+python scripts/release_sbom.py sanitize --bundle dist/DICOMViewerV3 --input bundle.cdx.json
+grype sbom:bundle.cdx.json -o json > grype.json
+python scripts/release_sbom.py grype-summary --json grype.json --out grype-summary.md
+python scripts/release_sbom.py verify-artifacts --dir .
+```
 
 ### How to Use
 
