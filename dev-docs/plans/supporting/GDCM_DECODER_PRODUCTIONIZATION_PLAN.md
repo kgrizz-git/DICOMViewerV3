@@ -1,7 +1,7 @@
 # GDCM Decoder Release Validation Plan
 
 **Status:** In progress — release evidence and cross-platform validation remaining
-**Last updated:** 2026-12-12  
+**Last updated:** 2026-12-13  
 **Priority:** P0 — commercial-release Tier 0 blocker  
 **Branch:** `plan/gdcm-decoder-productionization`  
 **TO_DO ref:** Release / Product → “Replace GPL `pylibjpeg-libjpeg` with selected `python-gdcm` + verify decode”
@@ -116,6 +116,23 @@ release build have been reviewed on all three targets.
 - [ ] Reconcile every GDCM/native asset with its actual license and notice source. Do not infer
       distribution rights solely from `python-gdcm` package metadata. Obtain release/compliance
       review before shipment.
+
+### Grype baseline follow-up (steps 2–3)
+
+Step 1 ships origin classification (`scripts/grype_triage.py`) and the
+`grype-classified-<os>.json/.md` evidence. Remaining work, tracked in
+[`TO_DO.md`](../../TO_DO.md) under Maintenance:
+
+1. Bump the LGPL ffmpeg pin in `scripts/build_lgpl_ffmpeg.py` to an upstream
+   release that clears the macOS/Linux ffmpeg findings (208 unique findings at
+   ffmpeg 7.1.5 on each platform; many already report an upstream fix).
+2. Move the build's embedded Python from 3.12.10 to the latest 3.12 patch on
+   macOS and Windows (the Windows runtime findings are Python/SQLite/zlib).
+3. Populate `security/grype-baseline.json` for the remainder using policy-level
+   acceptance plus per-CVE exceptions (severity caps, expiry, removal
+   conditions) and enable the new-Critical/High gate: fail closed on a
+   missing/invalid Grype report, treat severity escalation as fatal, and report
+   stale/expired records.
 
 ## Phase 3 — Final release gate
 

@@ -501,22 +501,40 @@ All JSON/Markdown evidence is checked for host-specific runner, home, and temp p
 a hit fails the build. Reproduce locally (venv active; Syft/Grype installed):
 
 ```bash
+mkdir -p tmp/release-evidence
 python -m venv tmp/release-sbom-venv
 tmp/release-sbom-venv/bin/pip install --require-hashes -r requirements.txt
 python scripts/release_sbom.py record-wheel --requirements requirements.txt \
-    --name python-gdcm --dest tmp/gdcm-wheel --out python-gdcm-wheel-local.json
+    --name python-gdcm --dest tmp/gdcm-wheel \
+    --out tmp/release-evidence/python-gdcm-wheel-local.json
 python -m cyclonedx_py environment tmp/release-sbom-venv/bin/python \
-    --output-format JSON -o python-env.cdx.json
-python scripts/release_sbom.py sanitize --input python-env.cdx.json \
+    --output-format JSON -o tmp/release-evidence/python-env.cdx.json
+python scripts/release_sbom.py sanitize \
+    --input tmp/release-evidence/python-env.cdx.json \
     --strip-components cyclonedx-bom,pip-licenses,pip,setuptools,wheel
 python scripts/generate_third_party_licenses.py \
     --python tmp/release-sbom-venv/bin/python --release --with-texts \
-    --ignore pip setuptools wheel --output THIRD_PARTY_LICENSES-local.md
-syft dir:dist/DICOMViewerV3 -o cyclonedx-json=bundle.cdx.json
-python scripts/release_sbom.py sanitize --bundle dist/DICOMViewerV3 --input bundle.cdx.json
-grype sbom:bundle.cdx.json -o json > grype.json
-python scripts/release_sbom.py grype-summary --json grype.json --out grype-summary.md
-python scripts/release_sbom.py verify-artifacts --dir .
+    --ignore pip setuptools wheel \
+    --output tmp/release-evidence/THIRD_PARTY_LICENSES-local.md
+syft dir:dist/DICOMViewerV3 -o cyclonedx-json=tmp/release-evidence/bundle.cdx.json
+python scripts/release_sbom.py sanitize --bundle dist/DICOMViewerV3 \
+    --input tmp/release-evidence/bundle.cdx.json
+GRYPE_DB_CACHE_DIR="$PWD/tmp/release-evidence/grype-db" \
+    grype sbom:tmp/release-evidence/bundle.cdx.json \
+    -o json > tmp/release-evidence/grype.json
+rewrite=(--rewrite-prefix "$PWD=<workspace>"
+         --rewrite-prefix "$GRYPE_DB_CACHE_DIR=<grype-db>")
+if [ -n "${HOME:-}" ]; then rewrite+=(--rewrite-prefix "$HOME=<runner-profile>"); fi
+if [ -n "${XDG_CACHE_HOME:-}" ]; then rewrite+=(--rewrite-prefix "$XDG_CACHE_HOME=<runner-profile>"); fi
+python scripts/release_sbom.py sanitize --input tmp/release-evidence/grype.json "${rewrite[@]}"
+python scripts/release_sbom.py grype-summary \
+    --json tmp/release-evidence/grype.json \
+    --bundle-sbom tmp/release-evidence/bundle.cdx.json \
+    --classified-out tmp/release-evidence/grype-classified-local.json \
+    --classified-markdown tmp/release-evidence/grype-classified-local.md \
+    --platform local \
+    --out tmp/release-evidence/grype-summary.md
+python scripts/release_sbom.py verify-artifacts --dir tmp/release-evidence
 ```
 
 ### How to Use
