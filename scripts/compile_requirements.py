@@ -21,6 +21,9 @@ Design notes:
   Windows and macOS only packages and fail ``--require-hashes`` installs there.
 * ``requirements-dev`` and ``requirements-build`` are compiled with
   ``-c requirements.txt`` so every file agrees on the application versions.
+* ``requirements-build`` is also compiled with ``-c requirements-dev.txt``
+  because CI installs all four locks together (``pip-audit``): a build-only tool
+  can otherwise pull a different version of a shared package.
 * ``requirements-docs`` (zensical + PyYAML, installed by the docs build, the
   offline-docs bundle, the launchers, and the action-pins job) is also compiled
   with ``-c requirements-dev.txt``. uv accepts a hashed constraints file, so
@@ -96,7 +99,7 @@ def compile_command(stem: str, uv: str = "uv", *, hardened: bool = False) -> lis
         command += ["--no-config", "--custom-compile-command", header]
     if stem != "requirements":
         command += ["-c", APP_LOCK]
-    if stem == "requirements-docs":
+    if stem in {"requirements-docs", "requirements-build"}:
         command += ["-c", DEV_LOCK]
     command += ["-o", output_name(stem)]
     return command

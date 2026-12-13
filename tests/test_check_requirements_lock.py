@@ -220,3 +220,45 @@ def test_main_runs_check_with_pinned_uv() -> None:
     ):
         assert crl.main([]) == 0
     assert check.call_args.args[0] == _ROOT
+
+
+def test_conflicting_pins_reports_shared_packages() -> None:
+    locks = {
+        "requirements-dev.txt": "cyclonedx-python-lib==11.12.0 \\\n    --hash=sha256:aa\n",
+        "requirements-build.txt": "cyclonedx-python-lib==11.14.0 \\\n    --hash=sha256:bb\n",
+    }
+    problems = crl.conflicting_pins(locks)
+    assert len(problems) == 1
+    assert "cyclonedx-python-lib" in problems[0]
+    assert "11.12.0" in problems[0] and "11.14.0" in problems[0]
+
+
+def test_conflicting_pins_ignores_lone_and_equivalent_pins() -> None:
+    locks = {
+        "requirements.txt": "numpy==2.0.0 \\\n    --hash=sha256:aa\n",
+        "requirements-dev.txt": "numpy==2.0.0 \\\n    --hash=sha256:bb\n\nonly-dev==1\n",
+        "requirements-build.txt": "numpy==2.0.0 \\\n    --hash=sha256:cc\n",
+    }
+    assert crl.conflicting_pins(locks) == []
+
+
+def test_conflicting_pins_normalizes_distribution_names() -> None:
+    locks = {
+        "requirements-dev.txt": "ruamel.yaml==0.18.0\n",
+        "requirements-build.txt": "ruamel-yaml==0.18.1\n",
+    }
+    assert len(crl.conflicting_pins(locks)) == 1
+
+
+def test_check_fails_before_compiling_on_a_cross_lock_conflict(
+    tmp_path: Path, capsys
+) -> None:
+    _write_repo(tmp_path)
+    (tmp_path / "requirements-build.txt").write_text(
+        _header("requirements-build") + "pkg==2 \\\n    --hash=sha256:bb\n",
+        encoding="utf-8",
+    )
+    assert crl.check(tmp_path) == 1
+    captured = capsys.readouterr()
+    assert "not co-installable" in captured.err
+    assert "pkg" in captured.err
