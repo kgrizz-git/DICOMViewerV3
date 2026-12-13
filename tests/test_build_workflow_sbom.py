@@ -54,6 +54,8 @@ def test_grype_is_report_only_and_never_breaks_the_run() -> None:
     assert "--skip-missing" in script
     assert "GRYPE_STATUS" in script
     assert "GITHUB_ENV" in script
+    assert 'GRYPE_DB_CACHE_DIR="$RUNNER_TEMP/grype-db"' in script
+    assert '--rewrite-prefix "$GRYPE_DB_CACHE_DIR=<grype-db>"' in script
     summary = _by_name("Summarize Grype results (report-only)")
     assert summary["if"] == "always()"
     assert "${GRYPE_STATUS:-unknown}" in summary["run"]
@@ -91,6 +93,7 @@ def test_pinned_actions_versions_and_windows_paths() -> None:
     assert syft["with"]["syft-version"] == "v1.57.2"
     grype = _by_name("Install pinned Grype")
     assert grype["with"]["grype-version"] == "v0.122.1"
+    assert "cache-db" not in grype["with"]
 
     workflow_text = (_ROOT / ".github" / "workflows" / "build.yml").read_text()
     assert (

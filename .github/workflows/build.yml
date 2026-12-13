@@ -471,7 +471,6 @@ jobs:
         uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           grype-version: v0.122.1
-          cache-db: true
 
       - name: Resolve pinned Grype command
         shell: bash
@@ -500,6 +499,11 @@ jobs:
             exit 1
           fi
           report="$RUNNER_TEMP/release-evidence/grype-${EVIDENCE_OS}.json"
+          # Keep Grype's DB cache under RUNNER_TEMP so its descriptor paths are
+          # covered by the evidence prefix rewrite (the default lives in the
+          # runner home profile).
+          export GRYPE_DB_CACHE_DIR="$RUNNER_TEMP/grype-db"
+          mkdir -p "$GRYPE_DB_CACHE_DIR"
           set +e
           "$GRYPE_CMD" "sbom:$RUNNER_TEMP/release-evidence/bundle-${EVIDENCE_OS}.cdx.json" \
             -o json > "$report"
@@ -508,6 +512,7 @@ jobs:
           echo "GRYPE_STATUS=${status}" >> "$GITHUB_ENV"
           rewrite=(
             --rewrite-prefix "$RUNNER_TEMP=<runner-temp>"
+            --rewrite-prefix "$GRYPE_DB_CACHE_DIR=<grype-db>"
             --rewrite-prefix "$GITHUB_WORKSPACE=<workspace>"
           )
           # Grype also records its DB cache/status paths under the runner profile.

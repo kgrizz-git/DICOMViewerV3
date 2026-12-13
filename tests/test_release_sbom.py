@@ -355,6 +355,57 @@ def test_detector_categories(text: str, category: str) -> None:
     assert [hit[1] for hit in hits] == [category]
 
 
+def test_advisory_descriptions_are_not_runner_evidence() -> None:
+    report = {
+        "descriptor": {
+            "configuration": {"db": {"cache-dir": "/home/runner/.cache/grype"}}
+        },
+        "matches": [
+            {
+                "vulnerability": {
+                    "id": "CVE-TEST",
+                    "description": "Vendor note: C:\\Users\\runner\\vendor\\x is public text.",
+                },
+                "relatedVulnerabilities": [
+                    {"id": "CVE-TEST-2", "description": "Also D:/a/repo/repo/notes."}
+                ],
+                "artifact": {"name": "sample", "version": "1.0"},
+            }
+        ],
+        "components": [
+            {
+                "name": "sample",
+                "properties": [
+                    {"name": "syft:location:0:path", "value": "C:\\Users\\runner\\x"}
+                ],
+            }
+        ],
+    }
+    hits = _SBOM.find_paths(report)
+    assert [pointer for pointer, _ in hits] == [
+        "$.descriptor.configuration.db.cache-dir",
+        "$.components[0].properties[0].value",
+    ]
+
+
+def test_rewrite_prefixes_use_longest_first(tmp_path: Path) -> None:
+    source = tmp_path / "sbom.json"
+    source.write_text(json.dumps({"v": "/base/child/x"}))
+    code = _SBOM.main(
+        [
+            "sanitize",
+            "--input",
+            str(source),
+            "--rewrite-prefix",
+            "/base=<base>",
+            "--rewrite-prefix",
+            "/base/child=<child>",
+        ]
+    )
+    assert code == 0
+    assert json.loads(source.read_text())["v"] == "<child>/x"
+
+
 def test_detector_scans_dict_keys_and_msys_home() -> None:
     assert [c for _, c in _SBOM.find_paths({"/Users/runner/x": "safe"})] == ["home"]
     assert [c for _, c in _SBOM.find_paths({"v": "/c/Users/runner/x"})] == ["msys"]

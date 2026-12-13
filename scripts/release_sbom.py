@@ -242,10 +242,23 @@ def _set_strings(value: Any, transform: Any) -> Any:
     return value
 
 
+def _is_advisory_text(pointer: str) -> bool:
+    """Upstream advisory prose (public CVE text), never runner evidence.
+
+    Only vulnerability descriptions are exempt; descriptor/config fields and
+    component properties/locations stay under the strict detector.
+    """
+    if pointer.endswith(".vulnerability.description"):
+        return True
+    return ".relatedVulnerabilities[" in pointer and pointer.endswith(".description")
+
+
 def find_paths(value: Any, *, narrow: bool = False) -> list[tuple[str, str]]:
     """Return (JSON pointer, category) for host-specific path hits."""
     hits: list[tuple[str, str]] = []
     for pointer, text in _iter_strings(value):
+        if _is_advisory_text(pointer):
+            continue
         if _URL.match(text):
             continue
         for category, pattern in _PATH_PATTERNS:
@@ -451,10 +464,14 @@ def _rewrite_bundle_paths(bom: dict[str, Any], bundle: Path) -> None:
 
 
 def _apply_rewrite_prefixes(bom: dict[str, Any], pairs: list[str]) -> None:
+    parsed: list[tuple[str, str]] = []
     for pair in pairs:
         old, _, new = pair.partition("=")
         if not old:
             raise EvidenceError(f"invalid --rewrite-prefix value: {pair}")
+        parsed.append((old, new))
+    # Longest first: a parent prefix (RUNNER_TEMP) must not consume a child.
+    for old, new in sorted(parsed, key=lambda item: len(item[0]), reverse=True):
         bom.update(
             _set_strings(bom, lambda text, old=old, new=new: text.replace(old, new))
         )
