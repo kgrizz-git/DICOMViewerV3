@@ -208,7 +208,10 @@ def test_generation_matches_only_the_same_live_list() -> None:
     assert not base.matches(other_member)
     assert not base.matches(longer)
     assert not base.matches(None)
-    assert SeriesGeneration(0, 7, None).matches(SeriesGeneration(0, 7, None))
+    # A generation without a live-member proof never matches, even itself.
+    weak = SeriesGeneration(0, 7, None)
+    assert not weak.matches(SeriesGeneration(0, 7, None))
+    assert not weak.matches(weak)
 
     referent = weakref.ref(first[0])
     del first

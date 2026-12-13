@@ -10,6 +10,9 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+from pydicom.dataset import Dataset
+
+from core.dicom_organizer import DICOMOrganizer
 from gui.file_series_additive_load import (
     auto_assign_first_new_series,
     find_first_empty_subwindow_index,
@@ -24,6 +27,17 @@ from gui.file_series_additive_load import (
     show_duplicate_skip_toast,
 )
 from gui.file_series_loading_coordinator import FileSeriesLoadingCoordinator
+
+
+def _series_dataset(
+    instance: int, *, study: str = "1.2.3", series: str = "1.2.3.4"
+) -> Dataset:
+    dataset = Dataset()
+    dataset.StudyInstanceUID = study
+    dataset.SeriesInstanceUID = series
+    dataset.SeriesNumber = 1
+    dataset.InstanceNumber = instance
+    return dataset
 
 
 def _merge(**overrides):
@@ -250,6 +264,49 @@ def test_eviction_cancel_keeps_appended_files_and_refreshes_file_info() -> None:
 
     app.dialog_coordinator.refresh_about_this_file.assert_called_once_with([("st", "ser")])
     finish.assert_not_called()
+
+
+def test_eviction_cancel_retains_appended_files_end_to_end() -> None:
+    """Real merge + real undo: appended files stay, the new study is removed."""
+    organizer = DICOMOrganizer()
+    studies = organizer.organize(
+        [_series_dataset(1), _series_dataset(2)],
+        ["/data/a1.dcm", "/data/a2.dcm"],
+    )
+    study_uid = next(iter(studies))
+    series_key = next(iter(studies[study_uid]))
+
+    merge = organizer.merge_batch(
+        [
+            _series_dataset(3),
+            _series_dataset(1, study="9.9.9", series="9.9.9.1"),
+        ],
+        ["/data/a3.dcm", "/data/new.dcm"],
+    )
+    assert merge.appended_series == [(study_uid, series_key)]
+    new_study_uid = merge.new_series[0][0]
+
+    app = MagicMock()
+    app.dicom_organizer = organizer
+    app.current_studies = organizer.studies
+    study_cache = MagicMock()
+    study_cache.get_memory_budget_mb.return_value = 0
+    study_cache.max_studies = 10
+    study_cache.estimate_total_loaded_mb.return_value = 1
+    study_cache.would_exceed_memory.return_value = False
+    study_cache.get_eviction_candidates_by_size.return_value = ["another-study"]
+    app.study_cache = study_cache
+
+    coordinator = FileSeriesLoadingCoordinator(app)
+    with patch("core.study_cache.show_eviction_confirmation", return_value=False):
+        coordinator.handle_additive_load(merge)
+
+    assert len(organizer.studies[study_uid][series_key]) == 3
+    assert new_study_uid not in organizer.studies
+    study_cache.remove.assert_called_once_with(new_study_uid)
+    app.dialog_coordinator.refresh_about_this_file.assert_called_once_with(
+        merge.appended_series
+    )
 
 
 def test_handle_additive_load_orchestrates_helpers() -> None:

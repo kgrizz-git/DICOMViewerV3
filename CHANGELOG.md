@@ -7,7 +7,7 @@ All notable changes to DICOM Viewer V3 are documented here. The format is based 
 ## [Unreleased]
 
 ### Added
-- **DICOM File Info lists every file in the series:** the non-modal **DICOM File Info** dialog now has an expandable **Files in this Series** list showing every loaded file in the series in slice order, the slice position/range each file provides, its instance number, and its frame count for multi-frame files. The file containing the currently shown slice is marked with `●` (the current slice from the viewer/main menu, the first file from the series navigator). **Copy list** copies the full paths of the listed files, one per line. The list is built only when expanded and does not slow down slice scrolling. **Semantic versioning note: minor** (new user-visible capability; `0.5.0` is still unreleased, so the next pre-release cut becomes `0.5.0-beta.2`).
+- **DICOM File Info lists every file in the series:** the non-modal **DICOM File Info** dialog now has an expandable **Files in this Series** list showing every loaded file in the series in slice order, the slice position/range each file provides, its instance number, and its frame count for multi-frame files. The file containing the currently shown slice is marked with `●` (the current slice from the viewer/main menu, the first file from the series navigator). **Copy list** copies the full paths of the listed files, one per line. The list is built only when expanded; slice changes only update the active-file indicator. **Semantic versioning note: minor** (new user-visible capability; `0.5.0` is still unreleased, so the next pre-release cut becomes `0.5.0-beta.2`).
 
 ## [0.5.0-beta.1] - 2026-12-11
 

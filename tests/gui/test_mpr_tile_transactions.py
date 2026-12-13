@@ -20,6 +20,11 @@ from mpr_lifecycle_harness import (
 from gui.mpr_controller_sessions import THUMBNAIL_MAX_SIDE
 
 
+def _focus(controller, idx: int) -> None:
+    """Emulate the real focus side effect of ``focus_destination`` in tests."""
+    controller._app.focused_subwindow_index = idx
+
+
 class TestOneAnnouncementPerTransaction:
     def test_activation(self) -> None:
         ctrl, _app = _make_controller()
@@ -42,10 +47,28 @@ class TestOneAnnouncementPerTransaction:
         _seed_mpr_pane(app, 1, _make_result())
         mover = ctrl.attached_view_id(0)
         tiles = _tile_events(ctrl)
-        with _light_display(ctrl):
+        with (
+            _light_display(ctrl),
+            patch(
+                "gui.mpr_controller_transactions.focus_destination",
+                side_effect=_focus,
+            ),
+        ):
             ctrl.relocate_mpr_subwindow(0, 1)
         assert tiles == [frozenset({mover})]
         app.dialog_coordinator.clear_about_this_file_marker.assert_called_once_with()
+
+    def test_marker_clear_is_scoped_to_the_tracked_pane(self) -> None:
+        ctrl, app = _make_controller()
+        _seed_mpr_pane(app, 0, _make_result())
+        _seed_mpr_pane(app, 1, _make_result())
+        app.focused_subwindow_index = 0
+        with (
+            _light_display(ctrl),
+            patch("gui.mpr_controller_transactions.focus_destination"),
+        ):
+            ctrl.relocate_mpr_subwindow(0, 1)  # target 1, focus stays on 0
+        app.dialog_coordinator.clear_about_this_file_marker.assert_not_called()
 
     def test_attach_detach_move_clear_and_discard_each_announce_once(self) -> None:
         ctrl, app = _make_controller()
@@ -53,7 +76,14 @@ class TestOneAnnouncementPerTransaction:
         view = ctrl.attached_view_id(0)
         floating = _add_detached_view(ctrl, _make_result())
         tiles = _tile_events(ctrl)
-        with _light_display(ctrl):
+        with (
+            _light_display(ctrl),
+            patch(
+                "gui.mpr_controller_transactions.focus_destination",
+                side_effect=_focus,
+            ),
+            patch("gui.mpr_view_duplication.focus_destination", side_effect=_focus),
+        ):
             ctrl.detach_mpr_from_subwindow(0)
             assert len(tiles) == 1
             ctrl.move_view(view, 1)

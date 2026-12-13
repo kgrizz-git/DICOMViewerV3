@@ -151,7 +151,7 @@ def duplicate_view_into_pane(
         controller,
         f"MPR view added (shares the existing result). {admission_summary(controller)}",
     )
-    clear_file_info_marker(controller)
+    clear_file_info_marker(controller, to_idx)
     return True
 
 

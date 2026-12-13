@@ -142,7 +142,7 @@ def activate_built_mpr(
     controller.mpr_activated.emit(idx)
     emit_tiles_changed(controller, {controller.attached_view_id(idx)})
     set_status(controller, f"MPR added. {admission_summary(controller)}")
-    clear_file_info_marker(controller)
+    clear_file_info_marker(controller, idx)
     return True
 
 

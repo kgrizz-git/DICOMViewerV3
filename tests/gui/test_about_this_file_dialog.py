@@ -105,13 +105,20 @@ def _entry(
     )
 
 
+# The token holds only a weak reference; these keep the test referents alive so
+# generation comparisons behave like production (where current_studies owns them).
+_GENERATION_KEEPALIVE: list[Dataset] = []
+
+
 def _generation(
     entries: list[SeriesFileEntry], *, list_id: int | None = None
 ) -> SeriesGeneration:
+    member = Dataset()
+    _GENERATION_KEEPALIVE.append(member)
     return SeriesGeneration(
         count=sum(entry.slice_count for entry in entries),
         list_id=id(entries) if list_id is None else list_id,
-        first_dataset=None,
+        first_dataset=weakref.ref(member),
     )
 
 

@@ -503,7 +503,7 @@ def relocate_mpr_view(controller: Any, from_idx: int, to_idx: int) -> None:
         controller.mpr_detached.emit(to_idx)
     controller.mpr_activated.emit(to_idx)
     emit_tiles_changed(controller, {view.view_id})
-    clear_file_info_marker(controller)
+    clear_file_info_marker(controller, to_idx)
 
 
 def move_view(controller: Any, view_id: int, to_idx: int) -> None:
@@ -565,7 +565,7 @@ def attach_detached_view(controller: Any, view_id: int, to_idx: int) -> None:
         controller.mpr_detached.emit(to_idx)
     controller.mpr_activated.emit(to_idx)
     emit_tiles_changed(controller, {view_id})
-    clear_file_info_marker(controller)
+    clear_file_info_marker(controller, to_idx)
 
 
 def _warn_attach_failed(controller: Any, had_backup: bool) -> None:

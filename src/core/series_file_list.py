@@ -78,7 +78,8 @@ class SeriesGeneration:
         if other is None or self.count != other.count or self.list_id != other.list_id:
             return False
         if self.first_dataset is None or other.first_dataset is None:
-            return self.first_dataset is other.first_dataset
+            # Without a live-member proof a generation must never match.
+            return False
         referent = self.first_dataset()
         return referent is not None and referent is other.first_dataset()
 
