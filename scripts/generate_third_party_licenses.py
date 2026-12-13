@@ -33,10 +33,18 @@ from __future__ import annotations
 
 import argparse
 import datetime as _dt
+import importlib.metadata as metadata
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
+
+_SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(_SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_DIR))
+
+from release_sbom import find_paths
 
 # Dev/build-only packages that should not appear in a shipped SBOM. Used as the
 # default ignore set so a run from the dev venv approximates the release set.
@@ -56,6 +64,34 @@ DEFAULT_IGNORE = (
 )
 
 
+def _license_files_args() -> list[str]:
+    """Return the license-text flags for the installed pip-licenses version.
+
+    pip-licenses 6 renamed the option to ``--with-license-files``; the old
+    ``--with-license-file`` raises ``KeyError: 'license_text'``/``'license_file'``
+    in 6.x even though it is still listed as deprecated.
+    """
+    try:
+        version = metadata.version("pip-licenses")
+    except metadata.PackageNotFoundError:
+        return ["--with-license-file", "--no-license-path"]
+    numbers = [int(part) for part in re.findall(r"\d+", version)[:2]]
+    if len(numbers) >= 2 and tuple(numbers) >= (6, 0):
+        return ["--with-license-files", "--no-license-path"]
+    return ["--with-license-file", "--no-license-path"]
+
+
+def _safe_failure_detail(stderr: str | None) -> str:
+    """Return a path-free, bounded diagnostic line from a failed tool run."""
+    lines = [line.strip() for line in (stderr or "").splitlines() if line.strip()]
+    if not lines:
+        return "no diagnostic output"
+    detail = lines[-1][:200]
+    if find_paths({"detail": detail}):
+        return "detail withheld (host-specific path)"
+    return detail
+
+
 def run_pip_licenses(python: str, extra: list[str]) -> str:
     """Invoke ``pip-licenses`` via the current interpreter, returning stdout."""
     cmd = [python, "-m", "piplicenses", *extra]
@@ -63,17 +99,20 @@ def run_pip_licenses(python: str, extra: list[str]) -> str:
     # names, license text) that fails on Windows' default cp1252 stdout.
     env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
     try:
-        result = subprocess.run(cmd, check=True, capture_output=True, text=True, encoding="utf-8", env=env)
+        result = subprocess.run(
+            cmd, check=True, capture_output=True, text=True, encoding="utf-8", env=env
+        )
     except FileNotFoundError:
         raise SystemExit("[sbom] python interpreter not found.") from None
     except subprocess.CalledProcessError as exc:
-        sys.stderr.write("[sbom] pip-licenses command failed; output withheld.\n")
         if "No module named" in (exc.stderr or ""):
             raise SystemExit(
                 "[sbom] pip-licenses is not installed. Install dev deps:\n"
                 "  pip install -r requirements-dev.txt"
             ) from exc
-        raise SystemExit(f"[sbom] pip-licenses failed (exit {exc.returncode}).") from exc
+        detail = _safe_failure_detail(exc.stderr)
+        print(f"[sbom] pip-licenses failed: {detail}", file=sys.stderr)
+        raise SystemExit(1) from exc
     return result.stdout
 
 
@@ -135,7 +174,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.with_texts:
         texts = run_pip_licenses(
             sys.executable,
-            ["--format=plain-vertical", "--with-license-file", "--no-license-path", *python_args, *ignore_args],
+            ["--format=plain-vertical", *_license_files_args(), *python_args, *ignore_args],
         )
         parts.append("\n---\n\n## Full license texts\n\n```\n" + texts.strip() + "\n```\n")
 
