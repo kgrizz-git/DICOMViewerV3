@@ -60,6 +60,10 @@ def test_grype_is_report_only_and_never_breaks_the_run() -> None:
     assert summary["if"] == "always()"
     assert "${GRYPE_STATUS:-unknown}" in summary["run"]
     assert "${EVIDENCE_OS:-unknown}" in summary["run"]
+    assert "--bundle-sbom" in summary["run"]
+    assert "--classified-out" in summary["run"]
+    assert "--classified-markdown" in summary["run"]
+    assert "--platform" in summary["run"]
 
 
 def test_artifact_and_release_attachments() -> None:
@@ -80,6 +84,7 @@ def test_artifact_and_release_attachments() -> None:
         assert "python-gdcm-wheel-*.json" in files, name
         assert "THIRD_PARTY_LICENSES-*.md" in files, name
         assert "grype" not in files, name
+        assert "classified" not in files, name
 
 
 def test_pinned_actions_versions_and_windows_paths() -> None:

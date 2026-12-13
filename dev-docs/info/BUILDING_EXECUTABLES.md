@@ -495,6 +495,7 @@ the GitHub Release; Grype output stays in the artifact only.
 | `THIRD_PARTY_LICENSES-<os>.md` | `pip-licenses` attribution (summary + license texts) |
 | `bundle-<os>.cdx.json` | Syft CycloneDX SBOM of the frozen bundle |
 | `grype-<os>.json`, `grype-summary-<os>.md` | Report-only Grype scan of the Syft SBOM |
+| `grype-classified-<os>.json`, `grype-classified-<os>.md` | Full classification of every unique finding (python / wheel-native / distro / other) with severity, fixability, and bundle-relative locations; artifact-only |
 
 All JSON/Markdown evidence is checked for host-specific runner, home, and temp paths before upload;
 a hit fails the build. Reproduce locally (venv active; Syft/Grype installed):

@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-12
+**Last updated:** 2026-12-13
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-13
+
+- **Grype findings classified by origin in release evidence.** `scripts/release_sbom.py grype-summary` now classifies every unique finding (deduplicated by vulnerability/package/version) as **python** (PyPI distributions in the bundle), **wheel-native** (PySide6/Qt, vtkmodules, GDCM, numpy.libs, Pillow `.libs`, … matched as path segments with a static distribution→directory map), **distro** (bundled `deb`/`rpm`/`apk` libraries from the build host), or **other** (`bundled-tool` ffmpeg, `runtime` embedded interpreter, `unknown`). A merged finding takes the highest-precedence origin and the maximum severity, with unioned fix versions, aliases, and locations. The step summary carries a concise origin/severity/fixable table plus Top Critical/High; the full `grype-classified-<os>.json/.md` stays in the 7-day artifact (not released). `verify-artifacts` applies the narrow text policy to the classified Markdown and the strict detector to the classified JSON; only the scanner's own `grype-<os>.json` is skipped when unparsable. Replaying run 49076887821: Linux 510 unique / 1,364 matches (288 distro findings / 1,142 matches; 222 other / 222 matches), macOS 208 (all ffmpeg), Windows 85 unique / 152 matches (runtime). The reviewed-baseline format and future gate (policy-level acceptance plus per-CVE exceptions, severity caps, expiry, fail-closed) are designed in `tmp/plans/grype-baseline-triage/PLAN.md` for steps 2–3. Tests: `tests/test_grype_triage.py` plus the existing release-evidence tests.
 
 ## 2026-12-12
 

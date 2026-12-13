@@ -542,6 +542,10 @@ jobs:
           evidence_os="${EVIDENCE_OS:-unknown}"
           python scripts/release_sbom.py grype-summary \
             --json "$RUNNER_TEMP/release-evidence/grype-${evidence_os}.json" \
+            --bundle-sbom "$RUNNER_TEMP/release-evidence/bundle-${evidence_os}.cdx.json" \
+            --classified-out "$RUNNER_TEMP/release-evidence/grype-classified-${evidence_os}.json" \
+            --classified-markdown "$RUNNER_TEMP/release-evidence/grype-classified-${evidence_os}.md" \
+            --platform "${evidence_os}" \
             --grype-exit "${GRYPE_STATUS:-unknown}" \
             --out "$RUNNER_TEMP/release-evidence/grype-summary-${evidence_os}.md" \
             --step-summary

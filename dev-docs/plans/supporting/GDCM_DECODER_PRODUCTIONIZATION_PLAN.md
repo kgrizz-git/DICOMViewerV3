@@ -110,8 +110,9 @@ release build have been reviewed on all three targets.
   file-level review of the exact GDCM wheel/native assets is not automated.)*
   Differences are review findings, not automatic failures.
 - [ ] Run Grype against the Syft SBOM for the release vulnerability report. It is a vulnerability
-      check, not a license/notice validator. *(CI-automated, report-only: the summary is in the
-      `release-sbom-<os>` artifact and never blocks the build.)*
+      check, not a license/notice validator. *(CI-automated, report-only: the summary and the
+      origin-classified table (`grype-classified-<os>.json/.md`) are in the `release-sbom-<os>`
+      artifact and never block the build; baseline gating is future work.)*
 - [ ] Reconcile every GDCM/native asset with its actual license and notice source. Do not infer
       distribution rights solely from `python-gdcm` package metadata. Obtain release/compliance
       review before shipment.
