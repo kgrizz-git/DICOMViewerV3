@@ -310,13 +310,23 @@ def _write_evidence(directory: Path, wheel_ok: bool = True) -> None:
     (directory / "grype-linux.json").write_text("{truncated")
 
 
-def test_verify_artifacts_pass_narrow_text_and_skip_bad_grype(
+def test_verify_artifacts_pass_narrow_text_and_remove_bad_grype(
     tmp_path: Path, capsys
 ) -> None:
     directory = tmp_path / "evidence"
     _write_evidence(directory)
     assert _SBOM.main(["verify-artifacts", "--dir", str(directory)]) == 0
-    assert "skipping" in capsys.readouterr().out
+    assert "removed" in capsys.readouterr().out
+    assert not (directory / "grype-linux.json").exists()
+
+
+def test_detector_scans_paths_outside_url_tokens() -> None:
+    assert _SBOM.find_paths({"v": "https://example.com/home/runner"}) == []
+    hits = _SBOM.find_paths({"v": "see https://example.com/x then /home/runner/y"})
+    assert [category for _, category in hits] == ["home"]
+    assert [
+        category for _, category in _SBOM.find_paths({"v": "file:///home/runner/x"})
+    ] == ["file"]
 
 
 def test_verify_artifacts_rejects_runner_paths_and_unverified_wheel(

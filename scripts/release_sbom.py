@@ -53,7 +53,7 @@ _PATH_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("file", re.compile(r"file://(?:/|[A-Za-z]:[\\/])")),
 )
 _NARROW_EXCLUDED = frozenset({"tmproot"})
-_URL = re.compile(r"^https?://", re.IGNORECASE)
+_URL_TOKEN = re.compile(r"https?://\S+", re.IGNORECASE)
 
 
 class EvidenceError(ValueError):
@@ -259,12 +259,12 @@ def find_paths(value: Any, *, narrow: bool = False) -> list[tuple[str, str]]:
     for pointer, text in _iter_strings(value):
         if _is_advisory_text(pointer):
             continue
-        if _URL.match(text):
-            continue
+        # Exempt only URL tokens; keep scanning any path after/before them.
+        scrubbed = _URL_TOKEN.sub(" ", text)
         for category, pattern in _PATH_PATTERNS:
             if narrow and category in _NARROW_EXCLUDED:
                 continue
-            if pattern.search(text):
+            if pattern.search(scrubbed):
                 hits.append((pointer, category))
                 break
     return hits
@@ -605,7 +605,12 @@ def _verify_file(path: Path) -> int:
         data = _load_json(path)
     except EvidenceError:
         if name.startswith("grype-"):
-            print("[sbom] Grype report not parsable; skipping (report-only)")
+            try:
+                path.unlink()
+            except OSError:
+                print("[sbom] Grype report is not parsable and could not be removed")
+                return 1
+            print("[sbom] Grype report is not parsable; removed (report-only)")
             return 0
         print("[sbom] JSON evidence artifact is not readable")
         return 1
