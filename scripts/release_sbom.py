@@ -37,8 +37,8 @@ from typing import Any
 
 # Host-specific paths (strict detector). Narrow excludes tmproot only.
 _PATH_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("drive", re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:[\\/]")),
-    ("unc", re.compile(r"\\\\[^\s\\]")),
+    ("drive", re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:(?:\\|/)[A-Za-z0-9._~$%]")),
+    ("unc", re.compile(r"\\\\[A-Za-z0-9._-][^\\\s]*\\")),
     ("home", re.compile(r"(?<![\w.:/])/(?:Users|home)/[^/\s\"']+(?=[/\s\"']|$)")),
     ("toolcache", re.compile(r"(?<![\w.:/])/(?:opt/)?hostedtoolcache/")),
     ("temp", re.compile(r"(?<![\w.:/])/(?:private/var|var)/folders/")),

@@ -34,7 +34,18 @@
             "location": "lib/python3.12/site-packages/gdcm.py"
           }
         ]
-      }
+      },
+      "cpe": "cpe:2.3:a:\\\\\"vendor_project\\\\\"_\\\\\\\\<project:product:1.0:*:*:*:*:*:*:*",
+      "properties": [
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:\\\\\"vendor_project\\\\\"_\\\\\\\\<project:product:1.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:package:foundBy",
+          "value": "python-package-cataloger"
+        }
+      ]
     },
     {
       "type": "library",

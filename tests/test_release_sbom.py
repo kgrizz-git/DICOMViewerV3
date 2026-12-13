@@ -403,6 +403,15 @@ def test_sanitize_repairs_compositions(tmp_path: Path) -> None:
     assert composition["dependencies"] == []
 
 
+def test_drive_detection_ignores_cpe_backslash_escapes() -> None:
+    # Real Syft CPEs contain ":\" sequences with an escaped quote or "<", not a path.
+    cpe = 'cpe:2.3:a:\\"vendor_project\\"_\\\\<project:product:1.0:*:*:*:*:*:*:*'
+    assert _SBOM.find_paths({"cpe": cpe}) == []
+    assert _SBOM.find_paths({"v": "cpe:2.3:a:\\<vendor:product"}) == []
+    assert [c for _, c in _SBOM.find_paths({"v": "C:\\Users\\runner"})] == ["drive"]
+    assert [c for _, c in _SBOM.find_paths({"v": "D:/data/x"})] == ["drive"]
+
+
 def test_detector_narrow_excludes_generic_temp_but_keeps_msys() -> None:
     assert _SBOM.find_paths({"v": "/tmp/x"}, narrow=True) == []
     assert [h[1] for h in _SBOM.find_paths({"v": "/d/a/x"}, narrow=True)] == ["msys"]
