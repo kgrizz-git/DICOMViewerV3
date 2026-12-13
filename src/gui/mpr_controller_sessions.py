@@ -386,10 +386,25 @@ def clear_view(controller: Any, view_id: int) -> bool:
     return True
 
 
+def clear_file_info_marker(controller: Any, pane_index: int) -> None:
+    """Clear the File Info marker when *pane_index* is the pane that dialog tracks.
+
+    Only the focused pane drives the dialog, so an install into another pane must
+    leave the visible marker alone.
+    """
+    app = getattr(controller, "_app", None)
+    if pane_index != getattr(app, "focused_subwindow_index", -1):
+        return
+    coordinator = getattr(app, "dialog_coordinator", None)
+    if coordinator is not None:
+        coordinator.clear_about_this_file_marker()
+
+
 __all__ = [
     "all_view_ids",
     "build_view_payload",
     "capture_pane_payload",
+    "clear_file_info_marker",
     "clear_view",
     "detached_view_ids",
     "discard_detached",

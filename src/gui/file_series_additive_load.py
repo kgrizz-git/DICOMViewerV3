@@ -419,9 +419,14 @@ def show_additive_load_status(app: Any, merge_result: Any) -> None:
         show_duplicate_skip_toast(app, merge_result.skipped_file_count)
 
 
-def finish_additive_load_side_effects(app: Any) -> None:
-    """Invalidate slice-sync cache, defer location lines, rebuild tag-export union."""
+def finish_additive_load_side_effects(
+    app: Any, appended_series: list[tuple[str, str]]
+) -> None:
+    """Invalidate slice-sync cache, refresh File Info, defer lines, rebuild tag-export union."""
     app._slice_sync_coordinator.invalidate_cache()
     QTimer.singleShot(100, app._slice_location_line_coordinator.refresh_all)
     QTimer.singleShot(0, lambda: perf_mark("first_paint.additive.event_loop_returned"))
+    coordinator = getattr(app, "dialog_coordinator", None)
+    if coordinator is not None:
+        coordinator.refresh_about_this_file(appended_series)
     app._schedule_tag_export_union_rebuild()

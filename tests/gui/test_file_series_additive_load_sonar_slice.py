@@ -10,6 +10,9 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+from pydicom.dataset import Dataset
+
+from core.dicom_organizer import DICOMOrganizer
 from gui.file_series_additive_load import (
     auto_assign_first_new_series,
     find_first_empty_subwindow_index,
@@ -24,6 +27,17 @@ from gui.file_series_additive_load import (
     show_duplicate_skip_toast,
 )
 from gui.file_series_loading_coordinator import FileSeriesLoadingCoordinator
+
+
+def _series_dataset(
+    instance: int, *, study: str = "1.2.3", series: str = "1.2.3.4"
+) -> Dataset:
+    dataset = Dataset()
+    dataset.StudyInstanceUID = study
+    dataset.SeriesInstanceUID = series
+    dataset.SeriesNumber = 1
+    dataset.InstanceNumber = instance
+    return dataset
 
 
 def _merge(**overrides):
@@ -223,11 +237,76 @@ def test_maybe_show_navigator_and_status_and_fusion() -> None:
 
 def test_finish_additive_load_side_effects_schedules_work() -> None:
     app = MagicMock()
+    appended = [("st", "ser")]
     with patch("gui.file_series_additive_load.QTimer.singleShot") as shot:
-        finish_additive_load_side_effects(app)
+        finish_additive_load_side_effects(app, appended)
     app._slice_sync_coordinator.invalidate_cache.assert_called_once()
+    app.dialog_coordinator.refresh_about_this_file.assert_called_once_with(appended)
     app._schedule_tag_export_union_rebuild.assert_called_once()
     assert shot.call_count == 2
+
+
+def test_eviction_cancel_keeps_appended_files_and_refreshes_file_info() -> None:
+    """Cancelling eviction undoes new studies only; appended series stay loaded."""
+    app = MagicMock()
+    app.dicom_organizer.studies = {"st": {}}
+    app.current_studies = app.dicom_organizer.studies
+    coordinator = FileSeriesLoadingCoordinator(app)
+    merge = _merge(new_series=[("st", "new")], appended_series=[("st", "ser")])
+    with (
+        patch(
+            "gui.file_series_loading_coordinator.maybe_evict_after_additive_load",
+            return_value=False,
+        ),
+        patch("gui.file_series_loading_coordinator.finish_additive_load_side_effects") as finish,
+    ):
+        coordinator.handle_additive_load(merge)
+
+    app.dialog_coordinator.refresh_about_this_file.assert_called_once_with([("st", "ser")])
+    finish.assert_not_called()
+
+
+def test_eviction_cancel_retains_appended_files_end_to_end() -> None:
+    """Real merge + real undo: appended files stay, the new study is removed."""
+    organizer = DICOMOrganizer()
+    studies = organizer.organize(
+        [_series_dataset(1), _series_dataset(2)],
+        ["/data/a1.dcm", "/data/a2.dcm"],
+    )
+    study_uid = next(iter(studies))
+    series_key = next(iter(studies[study_uid]))
+
+    merge = organizer.merge_batch(
+        [
+            _series_dataset(3),
+            _series_dataset(1, study="9.9.9", series="9.9.9.1"),
+        ],
+        ["/data/a3.dcm", "/data/new.dcm"],
+    )
+    assert merge.appended_series == [(study_uid, series_key)]
+    new_study_uid = merge.new_series[0][0]
+
+    app = MagicMock()
+    app.dicom_organizer = organizer
+    app.current_studies = organizer.studies
+    study_cache = MagicMock()
+    study_cache.get_memory_budget_mb.return_value = 0
+    study_cache.max_studies = 10
+    study_cache.estimate_total_loaded_mb.return_value = 1
+    study_cache.would_exceed_memory.return_value = False
+    study_cache.get_eviction_candidates_by_size.return_value = ["another-study"]
+    app.study_cache = study_cache
+
+    coordinator = FileSeriesLoadingCoordinator(app)
+    with patch("core.study_cache.show_eviction_confirmation", return_value=False):
+        coordinator.handle_additive_load(merge)
+
+    assert len(organizer.studies[study_uid][series_key]) == 3
+    assert new_study_uid not in organizer.studies
+    study_cache.remove.assert_called_once_with(new_study_uid)
+    app.dialog_coordinator.refresh_about_this_file.assert_called_once_with(
+        merge.appended_series
+    )
 
 
 def test_handle_additive_load_orchestrates_helpers() -> None:

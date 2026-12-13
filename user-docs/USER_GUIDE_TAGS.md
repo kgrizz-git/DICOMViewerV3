@@ -1,6 +1,6 @@
 # DICOM tag viewer & editor
 
-**Last updated:** 2026-09-05
+**Last updated:** 2026-12-11
 
 The **DICOM Tag Viewer/Editor** is a separate, resizable window that lists every tag in the current image, lets you search tags and values, copy them, and edit individual tag values (with undo/redo). To **export** tags to a file instead, see the [export guide](USER_GUIDE_EXPORT.md#other-export-paths).
 
@@ -13,7 +13,23 @@ The **DICOM Tag Viewer/Editor** is a separate, resizable window that lists every
 
 For a short path/identity summary without opening the tag list, use **Tools → DICOM File Info…** (**Ctrl+I**; dialog title **DICOM File Info**). The full searchable editor remains **Tools → View/Edit DICOM Tags…**.
 
-The window is **non-modal** — it stays open while you work, and it **follows the focused image**: switch the series or instance shown in the focused pane and the tag list updates to match. Your search filter is kept when the dataset changes.
+The window is **non-modal** — it stays open while you work, and it **follows the focused image**: switch the series or instance shown in the focused pane and the fields update to match.
+
+### Files in this series
+
+Below the summary, **Files in this Series** expands to list every loaded file in the series, in the order the slices are shown. The collapsed header gives the image/file count.
+
+| Column | Meaning |
+|--------|---------|
+| (marker) | `●` marks the file that contains the slice currently shown. |
+| **Slice** | The 1-based slice position, or range, that the file provides (for example `12` or `3–14`; a range with a parenthesized count means the file's slices are not contiguous). |
+| **File** | The file name. Hover for the full path. |
+| **Instance** | The file's DICOM Instance Number, when present. |
+| **Frames** | Frame count for a multi-frame file; `—` for a single-frame file. |
+
+- From the image viewer or main menu the active file follows the focused slice. From the series navigator the first file of the series is shown, so the first row is marked.
+- A multi-frame file appears once, with its frame count, instead of once per frame.
+- **Copy list** copies the full paths of the listed files, one per line, in the displayed order.
 
 ## Reading the list
 

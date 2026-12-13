@@ -179,6 +179,7 @@ def test_display_mpr_slice_updates_index_and_renders() -> None:
     managers["slice_display_manager"].display_rois_for_slice.assert_called_once()
     managers["overlay_manager"].create_overlay_items.assert_called_once()
     app._sync_navigation_slider_for_subwindow.assert_called_once_with(0)
+    app.dialog_coordinator.clear_about_this_file_marker.assert_not_called()
     single_shot.assert_called_once()
 
 
@@ -307,6 +308,8 @@ def test_install_payload_writes_fields_and_displays() -> None:
     assert data["mpr_combine_mode"] == "mip"
     assert data["mpr_previous_state"]["current_dataset"] == "old"
     display.assert_called_once_with(0, 2)
+    # The marker clear belongs to the uncapped transaction callers, not this method.
+    app.dialog_coordinator.clear_about_this_file_marker.assert_not_called()
 
 
 def test_install_payload_rejects_empty_result() -> None:

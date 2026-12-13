@@ -148,7 +148,12 @@ def test_on_about_this_file_from_series_opens_dialog():
 
     on_about_this_file_from_series(app, "study", "series")
 
-    app.dialog_coordinator.open_about_this_file.assert_called_once_with(ds, "/data/first.dcm")
+    call = app.dialog_coordinator.open_about_this_file
+    call.assert_called_once()
+    assert call.call_args.args == (ds, "/data/first.dcm")
+    source = call.call_args.kwargs["series_file_source"]
+    assert source.series_id == ("study", "series", 1)
+    assert [entry.path for entry in source.entries()] == ["/data/first.dcm"]
 
 
 def test_on_about_this_file_from_series_noop_when_study_missing():
@@ -188,6 +193,7 @@ def test_get_current_slice_file_path_returns_none_without_dataset():
 def test_update_about_this_file_dialog_with_current_dataset():
     ds = FakeDataset(filename="/data/focused.dcm")
     app = _make_app()
+    app.current_studies = {"study": {"series": [ds]}}
     app.focused_subwindow_index = 1
     app.subwindow_data = {
         1: {
@@ -199,8 +205,16 @@ def test_update_about_this_file_dialog_with_current_dataset():
     }
 
     update_about_this_file_dialog(app)
+    update_about_this_file_dialog(app)
 
-    app.dialog_coordinator.update_about_this_file.assert_called_once_with(ds, "/data/focused.dcm")
+    call = app.dialog_coordinator.update_about_this_file
+    assert call.call_count == 2
+    for actual in call.call_args_list:
+        assert actual.args == (ds, "/data/focused.dcm")
+        source = actual.kwargs["series_file_source"]
+        assert source.series_id == ("study", "series", 1)
+        assert [entry.path for entry in source.entries()] == ["/data/focused.dcm"]
+        assert actual.kwargs["mark_active_file"] is True
 
 
 def test_update_about_this_file_dialog_with_no_dataset():
@@ -210,4 +224,28 @@ def test_update_about_this_file_dialog_with_no_dataset():
 
     update_about_this_file_dialog(app)
 
-    app.dialog_coordinator.update_about_this_file.assert_called_once_with(None, None)
+    app.dialog_coordinator.update_about_this_file.assert_called_once_with(
+        None, None, series_file_source=None, mark_active_file=True
+    )
+
+
+def test_update_about_this_file_dialog_mpr_disables_active_marker():
+    ds = FakeDataset(filename="/data/focused.dcm")
+    app = _make_app()
+    app.current_studies = {"study": {"series": [ds]}}
+    app.focused_subwindow_index = 0
+    app.subwindow_data = {
+        0: {
+            "current_dataset": ds,
+            "current_study_uid": "study",
+            "current_series_uid": "series",
+            "current_slice_index": 3,
+            "is_mpr": True,
+        }
+    }
+
+    update_about_this_file_dialog(app)
+
+    kwargs = app.dialog_coordinator.update_about_this_file.call_args.kwargs
+    assert kwargs["mark_active_file"] is False
+    assert kwargs["series_file_source"] is not None
