@@ -516,7 +516,7 @@ jobs:
             --rewrite-prefix "$GITHUB_WORKSPACE=<workspace>"
           )
           # Grype also records its DB cache/status paths under the runner profile.
-          for prefix in "$HOME" "$USERPROFILE" "$LOCALAPPDATA" "$APPDATA" "$XDG_CACHE_HOME"; do
+          for prefix in "${HOME:-}" "${USERPROFILE:-}" "${LOCALAPPDATA:-}" "${APPDATA:-}" "${XDG_CACHE_HOME:-}"; do
             if [ -n "$prefix" ]; then
               rewrite+=(--rewrite-prefix "${prefix}=<runner-profile>")
             fi
@@ -524,7 +524,7 @@ jobs:
           if command -v cygpath >/dev/null 2>&1; then
             rewrite+=(--rewrite-prefix "$(cygpath -u "$RUNNER_TEMP")=<runner-temp>")
             rewrite+=(--rewrite-prefix "$(cygpath -u "$GITHUB_WORKSPACE")=<workspace>")
-            for prefix in "$USERPROFILE" "$LOCALAPPDATA" "$APPDATA"; do
+            for prefix in "${USERPROFILE:-}" "${LOCALAPPDATA:-}" "${APPDATA:-}"; do
               if [ -n "$prefix" ]; then
                 rewrite+=(--rewrite-prefix "$(cygpath -u "$prefix")=<runner-profile>")
               fi

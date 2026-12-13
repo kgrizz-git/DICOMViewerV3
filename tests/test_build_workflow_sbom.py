@@ -114,3 +114,12 @@ def test_evidence_steps_avoid_annotations() -> None:
         script = _by_name(name).get("run", "")
         assert "::warning::" not in script, name
         assert "::notice::" not in script, name
+
+
+def test_optional_profile_variables_are_guarded_under_set_u() -> None:
+    """Linux/macOS runners lack USERPROFILE/LOCALAPPDATA/APPDATA; `set -u` must not abort."""
+    text = (
+        Path(__file__).resolve().parents[1] / ".github" / "workflows" / "build.yml"
+    ).read_text(encoding="utf-8")
+    for name in ("USERPROFILE", "LOCALAPPDATA", "APPDATA", "XDG_CACHE_HOME"):
+        assert not re.search(r'"\$' + name + r'"', text), name
