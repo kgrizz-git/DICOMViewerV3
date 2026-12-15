@@ -1,6 +1,6 @@
 # Release Checklist
 
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-12
 
 Use this gate list for every tagged release. Commands, tag creation, the
 SonarQube pre-push gate, and asset rotation stay in
@@ -48,6 +48,10 @@ that procedure. The GitHub release body starts from
       (`THIRD_PARTY_LICENSES.md` when generated, otherwise
       `BUNDLED_PACKAGES_AND_FONTS_LICENSES.md`). `LICENSE` is also present once
       the license decision adds it.
+- [ ] Each platform's `release-sbom-<os>` artifact exists and is path-free;
+      the SBOMs, `python-gdcm-wheel-<os>.json`, and
+      `THIRD_PARTY_LICENSES-<os>.md` are attached to the release, and the Grype
+      summary (report-only, artifact-only) has been reviewed.
 - [ ] Release notes are prepared from [RELEASE_NOTES_TEMPLATE.md](RELEASE_NOTES_TEMPLATE.md).
 - [ ] Each platform's downloaded executable is smoke-tested from the release page.
 - [ ] The minimum macOS version is verified and filled into the release notes

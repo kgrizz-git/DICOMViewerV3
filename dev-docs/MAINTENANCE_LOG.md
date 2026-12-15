@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-11
+**Last updated:** 2026-12-12
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-12
+
+- **GDCM Phase 2 release evidence automated in build CI.** The Windows/macOS/Linux build jobs now run, after the frozen decoder check: (1) `scripts/release_sbom.py record-wheel` records the exact hash-locked `python-gdcm` wheel filename/SHA-256/version/platform tags (`python-gdcm-wheel-<os>.json`, hash verified against `requirements.txt`); (2) `cyclonedx-bom 9.0.2` generates a CycloneDX SBOM of a clean `requirements.txt` venv; (3) `scripts/generate_third_party_licenses.py` gained `--python` and produces the `pip-licenses 5.5.5` attribution from that venv; (4) `syft 1.57.2` (pinned `anchore/sbom-action/download-syft` v0.24.4) inventories the frozen bundle; (5) `grype 0.122.1` (pinned `anchore/scan-action/download-grype` v7.4.3) scans the Syft SBOM report-only with a plain step summary; (6) a path-free gate (`sanitize`/`verify-artifacts`) rejects runner, home, and temp paths, and a 7-day `release-sbom-<os>` artifact is uploaded. Publish runs attach the SBOMs, wheel record, and attribution to the GitHub Release; Grype output stays artifact-only. `cyclonedx-bom`/`pip-licenses` joined `requirements-build.in` (locks recompiled with `-c requirements-dev.txt` because CI installs all four locks together for `pip-audit`; `scripts/check_requirements_lock.py` now rejects any package pinned to different versions across locks); the security tool inventory gained `cyclonedx-bom`/`syft`, updated `grype`/`pip-licenses` scope, and lists GitHub Release evidence in `allowed_remote_outputs`. Action pins were validated; ScanCode file-level review and a future blocking Grype threshold remain follow-ups in the GDCM plan. Tests: `tests/test_release_sbom.py`, `tests/test_generate_third_party_licenses.py`, `tests/test_build_workflow_sbom.py`, plus real CycloneDX/pip-licenses/Syft fixtures under `tests/fixtures/sbom/`.
 
 ## 2026-12-11
 

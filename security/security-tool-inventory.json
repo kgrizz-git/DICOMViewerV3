@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "last_verified": "2026-10-21",
+  "last_verified": "2026-12-12",
   "scope": "Repository security, privacy, compliance, and supporting local-analysis tools intentionally used by DICOM Viewer V3.",
   "policy": {
     "default_data_handling": "local-only",
     "finding_output": "category/count/status only; never retain or paste matched sensitive values",
     "external_source_or_coverage_uploads": "no source or coverage data may be sent to a third-party analysis service until CI privacy gates pass; PRs never send source or coverage data to such a service; only the approved protected-main/develop SonarQube Cloud scan may then submit src/ and its src-path-and-line-number coverage metadata; standalone third-party coverage uploads and test-source, artifact, or local-data uploads are prohibited",
-    "allowed_remote_outputs": "GitHub Actions logs, optional SARIF attached to this private GitHub repository, and the narrowly scoped approved SonarQube Cloud main analysis",
+    "allowed_remote_outputs": "GitHub Actions logs, optional SARIF attached to this private GitHub repository, GitHub Release assets (build outputs plus release SBOM/attribution evidence), and the narrowly scoped approved SonarQube Cloud main analysis",
     "version_field_meaning": "tested_version records the locally or CI-tested release, not an automatic upgrade constraint"
   },
   "tools": [
@@ -129,16 +129,18 @@
     {
       "id": "grype",
       "category": "dependency-vulnerability",
-      "purpose": "Repository/package vulnerability scan with optional private-repository SARIF.",
-      "install_scope": "pinned GitHub Action",
-      "install_reference": ".github/workflows/ci.yml",
-      "tested_version": "anchore/scan-action v7 commit-pinned",
+      "purpose": "Repository/package vulnerability scan (CI SARIF) and report-only release-bundle scan from the Syft SBOM.",
+      "install_scope": "pinned GitHub Actions (CI repository scan and release-bundle scan)",
+      "install_reference": ".github/workflows/build.yml",
+      "tested_version": "0.122.1 release binary; anchore/scan-action v7.4.3 in CI",
       "enforcement": [
-        "scheduled and branch CI advisory"
+        "scheduled and branch CI advisory",
+        "release evidence report-only"
       ],
-      "network_policy": "github-actions-only",
+      "network_policy": "github-actions-only; Grype DB download; no source upload",
       "entrypoints": [
-        ".github/workflows/ci.yml"
+        ".github/workflows/ci.yml",
+        ".github/workflows/build.yml"
       ],
       "tracked_configuration": []
     },
@@ -472,15 +474,17 @@
       "id": "pip-licenses",
       "category": "license-compliance",
       "purpose": "Generate the third-party dependency/license inventory.",
-      "install_scope": "application development venv",
+      "install_scope": "application development venv and release-evidence build env (5.5.5)",
       "install_reference": "requirements-dev.in",
-      "tested_version": "5.5.5",
+      "tested_version": "5.5.5 (dev and release-evidence)",
       "enforcement": [
-        "manual release maintenance"
+        "manual release maintenance",
+        "release evidence generation"
       ],
       "network_policy": "offline-runtime",
       "entrypoints": [
-        "scripts/generate_third_party_licenses.py"
+        "scripts/generate_third_party_licenses.py",
+        ".github/workflows/build.yml"
       ],
       "tracked_configuration": [
         "dev-docs/info/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md"
@@ -521,6 +525,40 @@
       "network_policy": "local-sonarqube-and-image-installation",
       "entrypoints": [
         "scripts/run_local_sonarqube.py"
+      ],
+      "tracked_configuration": []
+    },
+    {
+      "id": "cyclonedx-bom",
+      "category": "license-compliance",
+      "purpose": "Generate the CycloneDX SBOM of the clean release Python environment.",
+      "install_scope": "release-evidence build env (requirements-build)",
+      "install_reference": "requirements-build.in",
+      "tested_version": "9.0.2",
+      "enforcement": [
+        "release evidence generation"
+      ],
+      "network_policy": "offline-runtime",
+      "entrypoints": [
+        "scripts/release_sbom.py",
+        "scripts/generate_third_party_licenses.py",
+        ".github/workflows/build.yml"
+      ],
+      "tracked_configuration": []
+    },
+    {
+      "id": "syft",
+      "category": "dependency-vulnerability",
+      "purpose": "Generate the CycloneDX inventory of the final frozen bundle for Grype scanning.",
+      "install_scope": "pinned GitHub Action (download-syft), release builds only",
+      "install_reference": ".github/workflows/build.yml",
+      "tested_version": "1.57.2",
+      "enforcement": [
+        "release evidence generation"
+      ],
+      "network_policy": "github-actions-only",
+      "entrypoints": [
+        ".github/workflows/build.yml"
       ],
       "tracked_configuration": []
     }

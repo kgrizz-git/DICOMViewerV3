@@ -1,0 +1,74 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "serialNumber": "urn:uuid:c94e03fc-f118-4215-aed5-94c98e3eee50",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-12T23:12:22-05:00",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "author": "anchore",
+          "name": "syft",
+          "version": "1.57.2"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "name": "/Users/runner/work/repo/repo/tmp/sbom-fixtures/venv",
+      "bom-ref": "root"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "python-gdcm",
+      "version": "3.2.6",
+      "bom-ref": "pkg:pypi/python-gdcm@3.2.6",
+      "purl": "pkg:pypi/python-gdcm@3.2.6",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "lib/python3.12/site-packages/gdcm.py"
+          }
+        ]
+      },
+      "cpe": "cpe:2.3:a:\\\\\"vendor_project\\\\\"_\\\\\\\\<project:product:1.0:*:*:*:*:*:*:*",
+      "properties": [
+        {
+          "name": "syft:cpe23",
+          "value": "cpe:2.3:a:\\\\\"vendor_project\\\\\"_\\\\\\\\<project:product:1.0:*:*:*:*:*:*:*"
+        },
+        {
+          "name": "syft:package:foundBy",
+          "value": "python-package-cataloger"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pillow",
+      "version": "12.0.0",
+      "bom-ref": "pkg:pypi/pillow@12.0.0",
+      "purl": "pkg:pypi/pillow@12.0.0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "lib/python3.12/site-packages/PIL/Image.py"
+          }
+        ]
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "root",
+      "dependsOn": [
+        "pkg:pypi/python-gdcm@3.2.6",
+        "pkg:pypi/pillow@12.0.0"
+      ]
+    }
+  ]
+}
