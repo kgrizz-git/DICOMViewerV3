@@ -1,6 +1,6 @@
 # Building Executables for DICOM Viewer V3
 
-**Last updated:** 2026-12-12
+**Last updated:** 2026-12-14
 
 This guide explains how to compile the DICOM Viewer V3 application into standalone executables for macOS, Windows, and Linux.
 
@@ -495,6 +495,7 @@ the GitHub Release; Grype output stays in the artifact only.
 | `THIRD_PARTY_LICENSES-<os>.md` | `pip-licenses` attribution (summary + license texts) |
 | `bundle-<os>.cdx.json` | Syft CycloneDX SBOM of the frozen bundle |
 | `grype-<os>.json`, `grype-summary-<os>.md` | Report-only Grype scan of the Syft SBOM |
+| `grype-classified-<os>.json`, `grype-classified-<os>.md` | Full classification of every unique finding (python / wheel-native / distro / other) with severity, fixability, and bundle-relative locations; artifact-only |
 
 All JSON/Markdown evidence is checked for host-specific runner, home, and temp paths before upload;
 a hit fails the build. Reproduce locally (venv active; Syft/Grype installed):
@@ -528,6 +529,10 @@ if [ -n "${XDG_CACHE_HOME:-}" ]; then rewrite+=(--rewrite-prefix "$XDG_CACHE_HOM
 python scripts/release_sbom.py sanitize --input tmp/release-evidence/grype.json "${rewrite[@]}"
 python scripts/release_sbom.py grype-summary \
     --json tmp/release-evidence/grype.json \
+    --bundle-sbom tmp/release-evidence/bundle.cdx.json \
+    --classified-out tmp/release-evidence/grype-classified-local.json \
+    --classified-markdown tmp/release-evidence/grype-classified-local.md \
+    --platform local \
     --out tmp/release-evidence/grype-summary.md
 python scripts/release_sbom.py verify-artifacts --dir tmp/release-evidence
 ```

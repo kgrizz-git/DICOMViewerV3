@@ -275,10 +275,10 @@ def test_grype_summary_counts_and_missing_report(tmp_path: Path) -> None:
         == 0
     )
     text = out.read_text()
-    assert "| Critical | 1 |" in text
-    assert "| High | 1 |" in text
-    assert "| **Total** | **2** |" in text
-    assert "CVE-2" in text
+    assert "Unique findings: **2** (2 matches)" in text
+    assert "Critical/High: **2**" in text
+    assert "| other (unknown 2) | 2 | 1 | 1 |" in text
+    assert "CVE-2" in text and "CVE-1" in text
 
     missing = tmp_path / "missing.json"
     out2 = tmp_path / "summary2.md"
@@ -363,6 +363,178 @@ def test_verify_artifacts_rejects_runner_paths_and_unverified_wheel(
 def test_detector_categories(text: str, category: str) -> None:
     hits = _SBOM.find_paths({"v": text})
     assert [hit[1] for hit in hits] == [category]
+
+
+def _write_grype_fixture(directory: Path) -> tuple[Path, Path]:
+    report = directory / "grype-linux.json"
+    report.write_text(
+        json.dumps(
+            {
+                "descriptor": {
+                    "name": "grype",
+                    "version": "0.122.1",
+                    "db": {"status": {"schemaVersion": "v6.1.10"}},
+                },
+                "matches": [
+                    {
+                        "vulnerability": {
+                            "id": "CVE-1",
+                            "severity": "High",
+                            "fix": {"state": "fixed", "versions": ["9.9"]},
+                        },
+                        "artifact": {
+                            "name": "libssl",
+                            "version": "3.0",
+                            "type": "deb",
+                            "purl": "pkg:deb/ubuntu/libssl@3.0",
+                            "locations": [{"path": "/_internal/libssl.so.3"}],
+                        },
+                    },
+                    {
+                        "vulnerability": {"id": "CVE-2", "severity": "High"},
+                        "artifact": {
+                            "name": "pyside6.abi3",
+                            "version": "6.11.2",
+                            "type": "binary",
+                            "locations": [
+                                {"path": "/_internal/PySide6/pyside6.abi3.dll"}
+                            ],
+                        },
+                    },
+                ],
+            }
+        )
+    )
+    sbom = directory / "bundle-linux.cdx.json"
+    sbom.write_text(
+        json.dumps(
+            {
+                "metadata": {
+                    "tools": {"components": [{"name": "syft", "version": "1.57.2"}]}
+                },
+                "components": [
+                    {
+                        "name": "pyside6.abi3",
+                        "properties": [
+                            {
+                                "name": "syft:location:0:path",
+                                "value": "/_internal/PySide6/pyside6.abi3.dll",
+                            }
+                        ],
+                    }
+                ],
+            }
+        )
+    )
+    return report, sbom
+
+
+def test_grype_summary_writes_classified_artifacts(tmp_path: Path) -> None:
+    report, sbom = _write_grype_fixture(tmp_path)
+    summary = tmp_path / "summary.md"
+    classified = tmp_path / "grype-classified-linux.json"
+    classified_md = tmp_path / "grype-classified-linux.md"
+
+    assert (
+        _SBOM.main(
+            [
+                "grype-summary",
+                "--json",
+                str(report),
+                "--bundle-sbom",
+                str(sbom),
+                "--classified-out",
+                str(classified),
+                "--classified-markdown",
+                str(classified_md),
+                "--out",
+                str(summary),
+                "--platform",
+                "linux",
+                "--top",
+                "1",
+            ]
+        )
+        == 0
+    )
+    top_lines = [
+        line for line in summary.read_text().splitlines() if line.startswith("- `")
+    ]
+    assert len(top_lines) == 1
+
+    data = json.loads(classified.read_text())
+    assert data["schema"] == "grype-triage/v1"
+    assert data["platform"] == "linux"
+    assert data["tool_versions"]["grype"] == "0.122.1"
+    assert data["tool_versions"]["syft"] == "1.57.2"
+    assert data["tool_versions"]["grype_db_schema"] == "v6.1.10"
+    origins = {finding["package"]: finding for finding in data["findings"]}
+    assert origins["libssl"]["origin"] == "distro"
+    assert origins["pyside6.abi3"]["origin"] == "wheel-native"
+    assert origins["pyside6.abi3"]["owner"] == "pyside6"
+    assert "distro" in classified_md.read_text()
+    assert _SBOM.find_paths(data) == []
+    assert _SBOM.find_paths(classified_md.read_text(), narrow=True) == []
+
+
+@pytest.mark.parametrize("tools_components", [{"name": "syft"}, "syft", None, 5])
+def test_grype_summary_tolerates_malformed_tools_metadata(
+    tmp_path: Path, tools_components
+) -> None:
+    report, _sbom = _write_grype_fixture(tmp_path)
+    bundle = tmp_path / "odd.cdx.json"
+    bundle.write_text(
+        json.dumps(
+            {"metadata": {"tools": {"components": tools_components}}, "components": []}
+        )
+    )
+    summary = tmp_path / "summary.md"
+    args = ["grype-summary", "--json", str(report), "--bundle-sbom", str(bundle)]
+    assert _SBOM.main([*args, "--out", str(summary)]) == 0
+    assert "syft" not in summary.read_text()
+
+
+def test_grype_summary_degrades_without_a_valid_bundle_sbom(tmp_path: Path) -> None:
+    report, _sbom = _write_grype_fixture(tmp_path)
+    broken = tmp_path / "broken.cdx.json"
+    broken.write_text("{not json")
+    summary = tmp_path / "summary.md"
+    assert (
+        _SBOM.main(
+            [
+                "grype-summary",
+                "--json",
+                str(report),
+                "--bundle-sbom",
+                str(broken),
+                "--out",
+                str(summary),
+            ]
+        )
+        == 0
+    )
+    assert "owner map: unavailable" in summary.read_text()
+
+
+def test_verify_artifacts_covers_classified_evidence(tmp_path: Path) -> None:
+    directory = tmp_path / "evidence"
+    directory.mkdir()
+    (directory / "grype-classified-linux.md").write_text(
+        "Locations like /tmp/build are fine in a license-like doc.\n"
+    )
+    (directory / "grype-classified-linux.json").write_text(
+        json.dumps({"findings": [{"locations": ["/_internal/libssl.so.3"]}]})
+    )
+    (directory / "grype-linux.json").write_text("{truncated")
+    assert _SBOM.main(["verify-artifacts", "--dir", str(directory)]) == 0
+
+    (directory / "grype-classified-linux.json").write_text(
+        json.dumps({"findings": [{"locations": ["/home/runner/work/x"]}]})
+    )
+    assert _SBOM.main(["verify-artifacts", "--dir", str(directory)]) == 1
+
+    (directory / "grype-classified-linux.json").write_text("{truncated")
+    assert _SBOM.main(["verify-artifacts", "--dir", str(directory)]) == 1
 
 
 def test_advisory_descriptions_are_not_runner_evidence() -> None:

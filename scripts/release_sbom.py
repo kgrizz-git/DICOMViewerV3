@@ -35,6 +35,17 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+_SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(_SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_DIR))
+
+from grype_triage import (
+    classify_findings,
+    render_markdown,
+    render_summary,
+    triage_to_dict,
+)
+
 # Host-specific paths (strict detector). Narrow excludes tmproot only.
 _PATH_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("drive", re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:(?:\\|/)[A-Za-z0-9._~$%]")),
@@ -518,71 +529,82 @@ def sanitize(args: argparse.Namespace) -> int:
     return 0
 
 
-_SEVERITIES = ("critical", "high", "medium", "low", "negligible", "unknown")
+def _load_bundle(path: str) -> tuple[list[dict[str, Any]] | None, str]:
+    """Return (components, syft_version); a missing/malformed SBOM is None."""
+    if not path:
+        return None, ""
+    try:
+        data = _load_json(Path(path))
+    except EvidenceError:
+        return None, ""
+    if not isinstance(data, dict):
+        return None, ""
+    components = data.get("components")
+    metadata = data.get("metadata")
+    tools = metadata.get("tools") if isinstance(metadata, dict) else None
+    tool_components = tools.get("components") if isinstance(tools, dict) else None
+    syft = ""
+    for component in tool_components if isinstance(tool_components, list) else []:
+        if (
+            isinstance(component, dict)
+            and str(component.get("name", "")).lower() == "syft"
+            and component.get("version")
+        ):
+            syft = str(component["version"])
+            break
+    return (components if isinstance(components, list) else None), syft
 
 
-def _summary_text(report: dict[str, Any], exit_code: str, top: int) -> str:
-    matches = report.get("matches")
-    if not isinstance(matches, list):
-        matches = []
-    counts = dict.fromkeys(_SEVERITIES, 0)
-    rows: list[tuple[str, str, str, str]] = []
-    for match in matches:
-        if not isinstance(match, dict):
-            continue
-        vulnerability = match.get("vulnerability") or {}
-        artifact = match.get("artifact") or {}
-        severity = str(vulnerability.get("severity", "unknown")).lower()
-        counts[severity if severity in counts else "unknown"] += 1
-        rows.append(
-            (
-                str(artifact.get("name", "unknown")),
-                str(artifact.get("version", "—")),
-                str(vulnerability.get("id", "unknown")),
-                severity,
-            )
-        )
-    total = sum(counts.values())
-    lines = [
-        "# Grype vulnerability report",
-        "",
-        f"Grype exit code: `{exit_code}`. Report-only; findings do not block the release.",
-        "",
-        "| Severity | Count |",
-        "|---|---|",
-        *(f"| {name.title()} | {counts[name]} |" for name in _SEVERITIES),
-        f"| **Total** | **{total}** |",
-        "",
-    ]
-    if rows:
-        lines.extend(
-            [
-                f"Top {min(top, len(rows))} findings:",
-                "",
-                "| Package | Version | Vulnerability | Severity |",
-                "|---|---|---|---|",
-                *(f"| {a} | {b} | {c} | {d.title()} |" for a, b, c, d in rows[:top]),
-                "",
-            ]
-        )
-    return "\n".join(lines)
+def _tool_versions(report: dict[str, Any], syft_version: str) -> dict[str, str]:
+    versions: dict[str, str] = {}
+    descriptor = report.get("descriptor")
+    if isinstance(descriptor, dict):
+        if descriptor.get("name") and descriptor.get("version"):
+            versions[str(descriptor["name"]).lower()] = str(descriptor["version"])
+        db = descriptor.get("db")
+        status = db.get("status") if isinstance(db, dict) else None
+        if isinstance(status, dict) and status.get("schemaVersion"):
+            versions["grype_db_schema"] = str(status["schemaVersion"])
+    if syft_version:
+        versions["syft"] = syft_version
+    return versions
 
 
 def grype_summary(args: argparse.Namespace) -> int:
-    report: dict[str, Any] = {}
     source = Path(args.json)
+    text = ""
     try:
         report = _load_json(source)
         if not isinstance(report, dict):
             raise EvidenceError("Grype report is not a JSON object")
     except EvidenceError:
         text = (
-            "# Grype vulnerability report\n\n"
+            "# Grype triage (report-only)\n\n"
             f"Grype did not produce a report (exit `{args.grype_exit}`).\n"
             "Report-only evidence; continue with the SBOMs and attribution.\n"
         )
     else:
-        text = _summary_text(report, args.grype_exit, args.top)
+        components, syft_version = _load_bundle(args.bundle_sbom)
+        versions = _tool_versions(report, syft_version)
+        matches = report.get("matches")
+        triage = classify_findings(
+            matches if isinstance(matches, list) else [],
+            components,
+            tool_versions=versions,
+            platform=args.platform,
+        )
+        text = render_summary(triage, top=args.top)
+        if args.classified_out:
+            out = Path(args.classified_out)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(
+                json.dumps(triage_to_dict(triage), indent=2) + "\n",
+                encoding="utf-8",
+            )
+        if args.classified_markdown:
+            out = Path(args.classified_markdown)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(render_markdown(triage), encoding="utf-8")
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text, encoding="utf-8")
@@ -591,20 +613,28 @@ def grype_summary(args: argparse.Namespace) -> int:
         if summary:
             with Path(summary).open("a", encoding="utf-8") as handle:
                 handle.write(text + "\n")
-    print("[sbom] wrote the Grype summary")
+    print("[sbom] wrote the Grype triage summary")
     return 0
+
+
+def _is_scanner_grype_report(name: str) -> bool:
+    return name.startswith("grype-") and not name.startswith(
+        ("grype-summary-", "grype-classified-")
+    )
 
 
 def _verify_file(path: Path) -> int:
     name = path.name
-    if name.startswith(("THIRD_PARTY_LICENSES-", "grype-summary-")):
-        return _verify_text(path, narrow=True) if name.endswith(".md") else 0
+    if name.endswith(".md") and name.startswith(
+        ("THIRD_PARTY_LICENSES-", "grype-summary-", "grype-classified-")
+    ):
+        return _verify_text(path, narrow=True)
     if not name.endswith(".json"):
         return 0
     try:
         data = _load_json(path)
     except EvidenceError:
-        if name.startswith("grype-"):
+        if _is_scanner_grype_report(name):
             try:
                 path.unlink()
             except OSError:
@@ -681,6 +711,10 @@ def _parser() -> argparse.ArgumentParser:
     summary.add_argument("--out", required=True)
     summary.add_argument("--grype-exit", default="unknown")
     summary.add_argument("--top", type=int, default=10)
+    summary.add_argument("--bundle-sbom", default="")
+    summary.add_argument("--classified-out", default="")
+    summary.add_argument("--classified-markdown", default="")
+    summary.add_argument("--platform", default="")
     summary.add_argument("--step-summary", action="store_true")
     summary.set_defaults(func=grype_summary)
 
