@@ -1,9 +1,11 @@
 # Bundled FFmpeg (LGPL) — packager notice
 
-Frozen DICOM Viewer V3 builds may ship a static **FFmpeg 7.1.5** CLI built from the official source release:
+Frozen DICOM Viewer V3 builds may ship a static **FFmpeg 9.1** CLI built from the official source release:
 
-- **Tarball:** https://ffmpeg.org/releases/ffmpeg-7.1.5.tar.xz
-- **SHA-256:** `de668509caf9e35e3cd162473441fdb29538c6d96ed080292b3cf9e6fc5d558f`
+- **Tarball:** https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
+- **SHA-256:** `1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433`
+
+The official release tarball is PGP-signed (`ffmpeg-9.1.tar.xz.asc`); its signature was verified with the ffmpeg.org release signing key `FCF986EA15E6E293A5644F10B4322F04D67658D8` on 2026-12-15 before the SHA-256 above was pinned in `scripts/build_lgpl_ffmpeg.py`.
 
 **Configure line** (same as `scripts/build_lgpl_ffmpeg.py`):
 

@@ -9,6 +9,9 @@ All notable changes to DICOM Viewer V3 are documented here. The format is based 
 ### Added
 - **DICOM File Info lists every file in the series:** the non-modal **DICOM File Info** dialog now has an expandable **Files in this Series** list showing every loaded file in the series in slice order, the slice position/range each file provides, its instance number, and its frame count for multi-frame files. The file containing the currently shown slice is marked with `●` (the current slice from the viewer/main menu, the first file from the series navigator). **Copy list** copies the full paths of the listed files, one per line. The list is built only when expanded; slice changes only update the active-file indicator. **Semantic versioning note: minor** (new user-visible capability; `0.5.0` is still unreleased, so the next pre-release cut becomes `0.5.0-beta.2`).
 
+### Changed
+- **Bundled LGPL FFmpeg 9.1:** Frozen builds now build and bundle LGPL **FFmpeg 9.1** (was 7.1.5) from the official digest-pinned source release (`scripts/build_lgpl_ffmpeg.py`; PGP-verified SHA-256 `1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433`), using the same configure line and `mpeg4` / `mpeg2video` / `mpeg` audit. This clears the FFmpeg 7.1.5 release-vulnerability findings (including the three Critical advisories) while the unfixed remainder feeds the later Grype baseline; packager notice: **`resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md`**. **Semantic versioning note: patch** (bundled dependency security update; no viewer behavior change).
+
 ## [0.5.0-beta.1] - 2026-12-11
 
 First pre-release build of 0.5.0 for early testers. The builds are unsigned, so the first launch needs a manual approval: on macOS, open **System Settings → Privacy & Security** and choose **Open Anyway**; on Windows, choose **More info → Run anyway**.

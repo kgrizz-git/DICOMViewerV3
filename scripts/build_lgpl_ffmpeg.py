@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build and audit a static LGPL FFmpeg CLI for frozen DICOM Viewer releases.
 
-Downloads one pinned official FFmpeg 7.1.x source tarball, verifies its
+Downloads one pinned official FFmpeg 9.1 source tarball, verifies its
 SHA-256 digest, configures and compiles a static ``ffmpeg`` executable with
 the repository's LGPL configure line, stages the binary plus license texts
 under ``build/ffmpeg-lgpl/``, and audits ``ffmpeg -version`` / ``-encoders`` /
@@ -58,7 +58,7 @@ Usage (from repository root)::
         --encoders-file path/to/encoders.txt \\
         --muxers-file path/to/muxers.txt
     python scripts/build_lgpl_ffmpeg.py build
-    python scripts/build_lgpl_ffmpeg.py build --tarball /path/to/ffmpeg-7.1.5.tar.xz
+    python scripts/build_lgpl_ffmpeg.py build --tarball /path/to/ffmpeg-9.1.tar.xz
 
 Exit code: 0 on success, 1 on audit/build/digest failure, 2 on usage errors.
 """
@@ -80,15 +80,17 @@ from pathlib import Path
 
 LOGGER = logging.getLogger("build_lgpl_ffmpeg")
 
-# Latest 7.1.x on https://ffmpeg.org/releases/ as of implementation (2026-10-17).
-# Upstream publishes PGP ``.asc`` signatures but no ``.tar.xz.sha256`` sidecar for
-# recent releases; digest verified by downloading the official tarball to ``tmp/``
-# and matching Debian ``ffmpeg_7.1.5.orig.tar.xz`` / Homebrew ``ffmpeg@7`` metadata.
-FFMPEG_VERSION = "7.1.5"
+# FFmpeg 9.1 (released 2026-11-20), latest stable on https://ffmpeg.org/releases/
+# as of 2026-12-15. Upstream publishes PGP ``.asc`` signatures (and optional
+# post-quantum ``.pq.asc`` files) but no ``.tar.xz.sha256`` sidecar for recent
+# releases; digest verified by downloading the official tarball and checking
+# ``ffmpeg-9.1.tar.xz.asc`` with the ffmpeg.org release signing key
+# FCF986EA15E6E293A5644F10B4322F04D67658D8 (Good signature, 2026-12-15).
+FFMPEG_VERSION = "9.1"
 FFMPEG_TARBALL_BASENAME = f"ffmpeg-{FFMPEG_VERSION}.tar.xz"
 FFMPEG_TARBALL_URL = f"https://ffmpeg.org/releases/{FFMPEG_TARBALL_BASENAME}"
 FFMPEG_TARBALL_SHA256 = (
-    "de668509caf9e35e3cd162473441fdb29538c6d96ed080292b3cf9e6fc5d558f"
+    "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433"
 )
 
 CONFIGURE_ARGS: tuple[str, ...] = (
@@ -269,7 +271,7 @@ def download_tarball(destination: Path) -> None:
     The 600 second limit is the process socket default for this call only.
     """
     # Keep this literal identical to ``FFMPEG_TARBALL_URL`` (version + basename).
-    pinned_url = "https://ffmpeg.org/releases/ffmpeg-7.1.5.tar.xz"
+    pinned_url = "https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz"
     if pinned_url != FFMPEG_TARBALL_URL:
         raise FfmpegLgplError(
             "Download URL literal does not match FFMPEG_TARBALL_URL"
@@ -280,7 +282,7 @@ def download_tarball(destination: Path) -> None:
     socket.setdefaulttimeout(600)
     try:
         with (
-            urllib.request.urlopen("https://ffmpeg.org/releases/ffmpeg-7.1.5.tar.xz") as response,
+            urllib.request.urlopen("https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz") as response,
             destination.open("wb") as handle,
         ):
             shutil.copyfileobj(response, handle)

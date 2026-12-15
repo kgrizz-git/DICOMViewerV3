@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-13
+**Last updated:** 2026-12-15
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-15
+
+- **Bundled LGPL FFmpeg pin bumped 7.1.5 → 9.1 (Grype baseline step 2a).** `scripts/build_lgpl_ffmpeg.py` now pins official FFmpeg **9.1** (`https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz`, SHA-256 `1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433`) and updates both Semgrep-safe URL literals. Provenance: upstream publishes no `.sha256` sidecar; the PGP signature `ffmpeg-9.1.tar.xz.asc` verified as a Good signature from ffmpeg.org's release key `FCF986EA15E6E293A5644F10B4322F04D67658D8` before pinning. The configure line, forbidden-flag audit, and required encoders/muxers (`mpeg4`, `mpeg2video`, `mpeg`) are unchanged; a local 9.1 configure/build probe passed with `License: LGPL version 2.1 or later`, `COPYING.LGPLv2.1` present, and no GPL/nonfree/version3 flags. A local imageio-ffmpeg 0.6.0 smoke encoded AVI/MP4/MPG (including a non-16-aligned frame exercising `scale`), and all three decoded cleanly with the 9.1 CLI; the staging audit script passed. Why 9.1: from the 208-finding run 49076887821 baseline, 7.1.6 clears 0 findings, 8.1.4 clears 25 (leaving 2 Criticals), and 9.1 clears all 74 fixed findings including all 3 Criticals; a 2026-12-15 pinned-Grype 0.122.1 replay against the bundle SBOM showed FFmpeg findings falling 235→29 (all remaining have no fix; only `CVE-2026-137076` is from the original 208 IDs). Tests: `tests/test_build_lgpl_ffmpeg.py` now pins the 9.1 version/URL/SHA-256, checks the generated build manifest, and verifies both URL literals. Docs/notices updated: `resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md`, `BUNDLED_PACKAGES_AND_FONTS_LICENSES.md`, `LICENSE_AND_COMPLIANCE_PLAN.md`, `FFMPEG_REPLACEMENT_PLAN.md`, `GDCM_DECODER_PRODUCTIONIZATION_PLAN.md`, `TO_DO.md`, and `CHANGELOG.md`. The three-platform Build Executables `workflow_dispatch` artifact re-check remains to be recorded after the branch is pushed (this implementation batch was not pushed).
 
 ## 2026-12-13
 
