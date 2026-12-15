@@ -469,6 +469,16 @@ def _unowned_count(report: TriageReport) -> int:
     )
 
 
+def _unowned_lines(report: TriageReport) -> list[str]:
+    """Distinguish a confirmed missing owner from an unavailable owner map."""
+    unowned = _unowned_count(report)
+    if not unowned:
+        return []
+    if report.owner_map_available:
+        return [f"- Wheel-native findings without an owner component: {unowned}"]
+    return [f"- Wheel-native findings with unknown ownership: {unowned}"]
+
+
 def _summary_table(report: TriageReport) -> list[str]:
     lines = [
         "| Origin | Findings | Critical | High | Medium | Low | Negligible | Unknown | Fixable C/H |",
@@ -529,9 +539,7 @@ def render_summary(report: TriageReport, *, top: int = 10) -> str:
         lines.append(
             "- Wheel owner map: unavailable (bundle SBOM missing or malformed)"
         )
-    unowned = _unowned_count(report)
-    if unowned:
-        lines.append(f"- Wheel-native findings without an owner component: {unowned}")
+    lines.extend(_unowned_lines(report))
     lines.extend(["", *_summary_table(report), "", "Top Critical/High:"])
     lines.extend(_top_lines(report, top))
     lines.append(
@@ -588,14 +596,7 @@ def render_markdown(report: TriageReport, *, location_limit: int = 3) -> str:
         lines.append(
             "- Wheel owner map: unavailable (bundle SBOM missing or malformed)"
         )
-    unowned = _unowned_count(report)
-    if unowned:
-        if report.owner_map_available:
-            lines.append(
-                f"- Wheel-native findings without an owner component: {unowned}"
-            )
-        else:
-            lines.append(f"- Wheel-native findings with unknown ownership: {unowned}")
+    lines.extend(_unowned_lines(report))
     groups: dict[tuple[str, str], list[Finding]] = {}
     for finding in report.findings:
         groups.setdefault((finding.origin, finding.detail), []).append(finding)

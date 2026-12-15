@@ -262,7 +262,21 @@ def test_summary_notes_wheel_native_findings_without_an_owner() -> None:
         ]
     )
     summary = _TRIAGE.render_summary(report)
-    assert "without an owner component: 1" in summary
+    assert "with unknown ownership: 1" in summary
+    assert "without an owner component" not in summary
+    owned = _TRIAGE.render_summary(
+        _TRIAGE.classify_findings(
+            [
+                _match(
+                    "CVE-A",
+                    "High",
+                    _artifact(locations=["_internal/PySide6/Qt6Core.dll"]),
+                )
+            ],
+            [],
+        )
+    )
+    assert "without an owner component: 1" in owned
     assert "with unknown ownership: 1" in _TRIAGE.render_markdown(report)
 
 
