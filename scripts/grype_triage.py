@@ -584,9 +584,18 @@ def render_markdown(report: TriageReport, *, location_limit: int = 3) -> str:
         f"- Unique findings: {totals['findings']} ({totals['matches']} matches)",
         f"- Critical/High: {totals['critical_high']} ({totals['fixable_critical_high']} fixable)",
     ]
+    if not report.owner_map_available:
+        lines.append(
+            "- Wheel owner map: unavailable (bundle SBOM missing or malformed)"
+        )
     unowned = _unowned_count(report)
     if unowned:
-        lines.append(f"- Wheel-native findings without an owner component: {unowned}")
+        if report.owner_map_available:
+            lines.append(
+                f"- Wheel-native findings without an owner component: {unowned}"
+            )
+        else:
+            lines.append(f"- Wheel-native findings with unknown ownership: {unowned}")
     groups: dict[tuple[str, str], list[Finding]] = {}
     for finding in report.findings:
         groups.setdefault((finding.origin, finding.detail), []).append(finding)

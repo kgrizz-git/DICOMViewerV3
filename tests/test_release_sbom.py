@@ -451,10 +451,16 @@ def test_grype_summary_writes_classified_artifacts(tmp_path: Path) -> None:
                 str(summary),
                 "--platform",
                 "linux",
+                "--top",
+                "1",
             ]
         )
         == 0
     )
+    top_lines = [
+        line for line in summary.read_text().splitlines() if line.startswith("- `")
+    ]
+    assert len(top_lines) == 1
 
     data = json.loads(classified.read_text())
     assert data["schema"] == "grype-triage/v1"
@@ -469,6 +475,23 @@ def test_grype_summary_writes_classified_artifacts(tmp_path: Path) -> None:
     assert "distro" in classified_md.read_text()
     assert _SBOM.find_paths(data) == []
     assert _SBOM.find_paths(classified_md.read_text(), narrow=True) == []
+
+
+@pytest.mark.parametrize("tools_components", [{"name": "syft"}, "syft", None, 5])
+def test_grype_summary_tolerates_malformed_tools_metadata(
+    tmp_path: Path, tools_components
+) -> None:
+    report, _sbom = _write_grype_fixture(tmp_path)
+    bundle = tmp_path / "odd.cdx.json"
+    bundle.write_text(
+        json.dumps(
+            {"metadata": {"tools": {"components": tools_components}}, "components": []}
+        )
+    )
+    summary = tmp_path / "summary.md"
+    args = ["grype-summary", "--json", str(report), "--bundle-sbom", str(bundle)]
+    assert _SBOM.main([*args, "--out", str(summary)]) == 0
+    assert "syft" not in summary.read_text()
 
 
 def test_grype_summary_degrades_without_a_valid_bundle_sbom(tmp_path: Path) -> None:

@@ -542,10 +542,9 @@ def _load_bundle(path: str) -> tuple[list[dict[str, Any]] | None, str]:
     components = data.get("components")
     metadata = data.get("metadata")
     tools = metadata.get("tools") if isinstance(metadata, dict) else None
+    tool_components = tools.get("components") if isinstance(tools, dict) else None
     syft = ""
-    for component in (
-        tools.get("components") if isinstance(tools, dict) else None
-    ) or []:
+    for component in tool_components if isinstance(tool_components, list) else []:
         if (
             isinstance(component, dict)
             and str(component.get("name", "")).lower() == "syft"
@@ -594,7 +593,7 @@ def grype_summary(args: argparse.Namespace) -> int:
             tool_versions=versions,
             platform=args.platform,
         )
-        text = render_summary(triage)
+        text = render_summary(triage, top=args.top)
         if args.classified_out:
             out = Path(args.classified_out)
             out.parent.mkdir(parents=True, exist_ok=True)

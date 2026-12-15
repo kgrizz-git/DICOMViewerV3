@@ -110,9 +110,13 @@ release build have been reviewed on all three targets.
   file-level review of the exact GDCM wheel/native assets is not automated.)*
   Differences are review findings, not automatic failures.
 - [ ] Run Grype against the Syft SBOM for the release vulnerability report. It is a vulnerability
-      check, not a license/notice validator. *(CI-automated, report-only: the summary and the
-      origin-classified table (`grype-classified-<os>.json/.md`) are in the `release-sbom-<os>`
-      artifact and never block the build; baseline gating is future work.)*
+      check, not a license/notice validator. *(CI-automated, report-only for vulnerability
+      findings: the summary and the origin-classified table (`grype-classified-<os>.json/.md`)
+      are in the `release-sbom-<os>` artifact. Classified JSON/Markdown are produced only when
+      classification succeeds; with no parsable Grype report only the summary is written.
+      Vulnerability findings never block, but the path-free verification step can fail the job on
+      unsafe paths or unreadable classified evidence. The severity baseline gate remains future
+      work.)*
 - [ ] Reconcile every GDCM/native asset with its actual license and notice source. Do not infer
       distribution rights solely from `python-gdcm` package metadata. Obtain release/compliance
       review before shipment.
@@ -133,6 +137,48 @@ Step 1 ships origin classification (`scripts/grype_triage.py`) and the
    conditions) and enable the new-Critical/High gate: fail closed on a
    missing/invalid Grype report, treat severity escalation as fatal, and report
    stale/expired records.
+
+   **Baseline file shape (`security/grype-baseline.json`, not yet added):**
+
+   ```json
+   {
+     "schema_version": 1,
+     "tool": "grype",
+     "reviewed": "YYYY-MM-DD",
+     "policies": [
+       {"os": "any|linux|macos|windows", "origin": "other",
+        "detail": "bundled-tool", "package": "ffmpeg",
+        "fix_state": ["wont-fix", "not-fixed", "unknown"],
+        "max_severity": "High", "reason": "...",
+        "removal_condition": "...", "reviewed": "YYYY-MM-DD",
+        "reviewer": "maintainer", "expires": "YYYY-MM-DD"}
+     ],
+     "entries": [
+       {"os": "...", "id": "CVE-...", "aliases": ["GHSA-..."],
+        "package": "...", "version": "...", "origin": "...",
+        "severity": "Critical", "reason": "...",
+        "removal_condition": "...", "reviewed": "YYYY-MM-DD",
+        "reviewer": "maintainer", "expires": "YYYY-MM-DD"}
+     ]
+   }
+   ```
+
+   Policies accept a class of findings only while `os`, `origin`, optional
+   `detail`/`package`, the `fix_state` set, the severity cap (`max_severity`),
+   and `expires` all match; broad policies list only non-fixable states so a
+   finding with an available fix always surfaces for a per-CVE decision.
+   Per-CVE entries match `(os|any, id-or-alias, package, version)` with
+   observed severity at or below the recorded severity. Every record needs
+   `reason`, `removal_condition`, `reviewed`, `reviewer`, and `expires`;
+   classifier changes that affect policies are reviewed in the same PR.
+
+   **Gate rule (step 3):** per platform, fail closed when the Grype report is
+   missing, empty, or unparsable (never treat that as green). Accept a finding
+   only through an unexpired per-CVE entry or a matching policy with observed
+   severity ≤ its cap. Fail on any unaccepted Critical/High, on severity
+   escalation above a cap, and on expired records; report stale entries and
+   policies with zero matches as non-blocking removal notes. Medium and below
+   stay advisory.
 
 ## Phase 3 — Final release gate
 

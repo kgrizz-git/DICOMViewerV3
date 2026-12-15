@@ -263,7 +263,7 @@ def test_summary_notes_wheel_native_findings_without_an_owner() -> None:
     )
     summary = _TRIAGE.render_summary(report)
     assert "without an owner component: 1" in summary
-    assert "without an owner component: 1" in _TRIAGE.render_markdown(report)
+    assert "with unknown ownership: 1" in _TRIAGE.render_markdown(report)
 
 
 def test_markdown_locationless_finding_uses_a_dash() -> None:
@@ -271,3 +271,21 @@ def test_markdown_locationless_finding_uses_a_dash() -> None:
         [_match("CVE-A", "High", _artifact(name="mystery"))]
     )
     assert "| — |" in _TRIAGE.render_markdown(report)
+
+
+def test_markdown_describes_unknown_ownership_without_owner_map() -> None:
+    matches = [
+        _match(
+            "CVE-A",
+            "High",
+            _artifact(locations=["_internal/PySide6/Qt6Core.dll"]),
+        )
+    ]
+    unavailable = _TRIAGE.render_markdown(_TRIAGE.classify_findings(matches))
+    assert "Wheel owner map: unavailable" in unavailable
+    assert "with unknown ownership: 1" in unavailable
+    assert "without an owner component" not in unavailable
+
+    available = _TRIAGE.render_markdown(_TRIAGE.classify_findings(matches, []))
+    assert "Wheel owner map: unavailable" not in available
+    assert "without an owner component: 1" in available
