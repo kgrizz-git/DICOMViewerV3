@@ -519,8 +519,8 @@ python scripts/generate_third_party_licenses.py \
 syft dir:dist/DICOMViewerV3 -o cyclonedx-json=tmp/release-evidence/bundle.cdx.json
 python scripts/release_sbom.py sanitize --bundle dist/DICOMViewerV3 \
     --input tmp/release-evidence/bundle.cdx.json
-GRYPE_DB_CACHE_DIR="$PWD/tmp/release-evidence/grype-db" \
-    grype sbom:tmp/release-evidence/bundle.cdx.json \
+export GRYPE_DB_CACHE_DIR="$PWD/tmp/release-evidence/grype-db"
+grype sbom:tmp/release-evidence/bundle.cdx.json \
     -o json > tmp/release-evidence/grype.json
 rewrite=(--rewrite-prefix "$PWD=<workspace>"
          --rewrite-prefix "$GRYPE_DB_CACHE_DIR=<grype-db>")
