@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 from gui.navigator_colors import SUBWINDOW_DOT_COLORS, subwindow_slot_display_number
+from gui.untrusted_text import literal_tooltip
 from utils.privacy.console import print_redacted
 
 
@@ -131,8 +132,9 @@ class StudyLabel(QFrame):
         Qt may deliver hover to the child ``QLabel``; mirroring the string keeps
         the tooltip visible regardless of which child is hit-tested.
         """
-        self.setToolTip(text)
-        self.label.setToolTip(text)
+        wrapped = literal_tooltip(text)
+        self.setToolTip(wrapped)
+        self.label.setToolTip(wrapped)
 
 
 class SeriesThumbnail(QFrame):

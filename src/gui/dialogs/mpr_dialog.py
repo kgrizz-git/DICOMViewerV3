@@ -154,6 +154,7 @@ class MprDialog(QDialog):
         series_layout.addRow("Series:", self._series_combo)
 
         self._series_info_label = QLabel("")
+        self._series_info_label.setTextFormat(Qt.TextFormat.PlainText)
         self._series_info_label.setStyleSheet(_STYLE_SERIES_INFO)
         series_layout.addRow("", self._series_info_label)
 
