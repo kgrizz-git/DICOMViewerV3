@@ -73,7 +73,7 @@ def test_signing_fails_closed_on_release_builds() -> None:
 def test_sign_step_is_inside_out_with_hardened_runtime() -> None:
     step = _by_name(_SIGN)
     assert "steps.macos_signing.outputs.enabled == 'true'" in step["if"]
-    assert isinstance(step.get("timeout-minutes"), int)
+    assert step.get("timeout-minutes", 0) >= 60
     script = step["run"]
     assert "scripts/macos/entitlements.plist" in script
     assert "--options runtime" in script
