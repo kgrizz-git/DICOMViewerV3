@@ -321,7 +321,7 @@ jobs:
           rm -f "$RUNNER_TEMP/cert.p12"
 
           IDENTITY_LINE="$(security find-identity -v -p codesigning "$KEYCHAIN_PATH" \
-            | grep 'Developer ID Application' | head -1)"
+            | grep 'Developer ID Application' | head -1 || true)"
           # Sign by SHA-1 hash: names can be ambiguous when the runner's login
           # keychain also holds a certificate with the same common name.
           IDENTITY="$(printf '%s' "$IDENTITY_LINE" | awk '{print $2}')"
@@ -337,7 +337,7 @@ jobs:
       - name: Sign macOS app (Developer ID, hardened runtime)
         if: matrix.os == 'macos-latest' && steps.macos_signing.outputs.enabled == 'true'
         shell: bash
-        timeout-minutes: 45
+        timeout-minutes: 60
         env:
           IDENTITY: ${{ steps.macos_signing.outputs.identity }}
         run: |
@@ -946,7 +946,7 @@ jobs:
           echo "Notarized, stapled, and Gatekeeper-accepted: $DMG_NAME"
 
       - name: Remove signing certificate (macOS)
-        if: always() && matrix.os == 'macos-latest' && steps.macos_signing.outputs.enabled == 'true'
+        if: always() && matrix.os == 'macos-latest' && steps.macos_signing.outcome != 'skipped'
         shell: bash
         run: |
           set -uo pipefail
