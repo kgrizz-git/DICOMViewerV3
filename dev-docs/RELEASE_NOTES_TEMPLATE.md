@@ -33,15 +33,16 @@ Release assets are named `DICOMViewerV3-X.Y.Z-Windows.zip`,
   `DICOMViewerV3\DICOMViewerV3.exe`. No Python installation or administrator
   rights are required.
 - **macOS:** Download `DICOMViewerV3-X.Y.Z-macOS.dmg`, open it, and drag
-  `DICOMViewerV3.app` to Applications. An unsigned build is blocked the first
-  time by Gatekeeper. To allow it:
+  `DICOMViewerV3.app` to Applications. Signed and notarized builds launch
+  normally. If the build is unsigned (signing secrets not configured),
+  Gatekeeper blocks it the first time. To allow it:
   1. Open the app once and dismiss the warning.
   2. Open **System Settings → Privacy & Security**.
   3. Scroll to **Security**, click **Open Anyway** next to the DICOMViewerV3
      message, and confirm with your password.
   4. Open the app again and choose **Open**.
 
-  Remove these steps once releases are signed and notarized.
+  Remove the unsigned-build steps once signed releases are verified.
 - **Linux:** Download `DICOMViewerV3-X.Y.Z-x86_64.AppImage`, run
   `chmod +x DICOMViewerV3-X.Y.Z-x86_64.AppImage`, then launch it.
 

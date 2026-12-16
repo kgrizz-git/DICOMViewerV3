@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-16
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-16
+
+- **macOS Developer ID signing and notarization wired into Build Executables.** The macOS leg of `.github/workflows/build.yml` now imports the Developer ID Application certificate into a temporary keychain (removed in an `always()` step, original keychain search list restored), signs the PyInstaller `.app` inside-out (every Mach-O file, then framework bundles, then the outer bundle with `scripts/macos/entitlements.plist`), notarizes the DMG with `notarytool --wait`, staples the ticket, and gates the upload on `xcrun stapler validate` plus `spctl --assess`. Signing runs before the SBOM/Grype evidence steps so the evidence describes the shipped binaries, and the identity is selected by SHA-1 hash because common names can be ambiguous. Five repository secrets drive it (`APPLE_CERTIFICATE_P12`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`): non-release runs skip with a warning when they are absent, while tag pushes and manual publish runs fail closed. Validation: a local replay against an existing bundle signed 839 Mach-O files plus 16 framework bundles, `codesign --verify --deep --strict` passed, and the signed app's `--decoder-fixture-smoke` passed under hardened runtime with the three entitlements applied. The first signed CI run is still pending the secrets. Docs: `CODE_SIGNING_AND_NOTARIZATION.md`, `VERSIONED_RELEASE_PLAN.md`, `COMMERCIAL_RELEASE_READINESS.md`, `RELEASE_CHECKLIST.md`, `RELEASE_NOTES_TEMPLATE.md`, and `TO_DO.md`.
 
 ## 2026-12-15
 

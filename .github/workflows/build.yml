@@ -272,6 +272,95 @@ jobs:
         run: |
           pyinstaller DICOMViewerV3.spec --clean --noconfirm
 
+      # --- macOS Developer ID signing (runs before the SBOM steps so the
+      # evidence describes the shipped, signed binaries) ---
+      - name: Import Developer ID certificate (macOS)
+        id: macos_signing
+        if: matrix.os == 'macos-latest'
+        shell: bash
+        env:
+          APPLE_CERTIFICATE_P12: ${{ secrets.APPLE_CERTIFICATE_P12 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          REQUIRE_SIGNING: ${{ startsWith(github.ref, 'refs/tags/') || inputs.publish_to_release == true }}
+        run: |
+          set -euo pipefail
+          missing=""
+          for name in APPLE_CERTIFICATE_P12 APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
+            if [ -z "${!name:-}" ]; then
+              missing="${missing} ${name}"
+            fi
+          done
+          if [ -n "${missing}" ]; then
+            if [ "${REQUIRE_SIGNING}" = "true" ]; then
+              echo "Error: release builds require macOS signing/notarization secrets; missing:${missing}" >&2
+              echo "See dev-docs/info/CODE_SIGNING_AND_NOTARIZATION.md (Credentials & CI automation)." >&2
+              exit 1
+            fi
+            echo "::warning::macOS signing secrets are not configured (missing:${missing}); the DMG will be unsigned and Gatekeeper will block the first launch."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 16)"
+          # Keep the runner's existing keychains in the search list.
+          security list-keychains -d user | sed -e 's/^[[:space:]]*//' -e 's/"//g' > "$RUNNER_TEMP/original-keychains.txt"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          # shellcheck disable=SC2046  # keychain paths contain no spaces; splitting is intended
+          security list-keychains -d user -s "$KEYCHAIN_PATH" $(cat "$RUNNER_TEMP/original-keychains.txt")
+          # Decode without relying on the BSD/GNU base64 flag differences.
+          printf '%s' "$APPLE_CERTIFICATE_P12" | python -c "import base64,sys; sys.stdout.buffer.write(base64.b64decode(sys.stdin.read()))" > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN_PATH" -P "$APPLE_CERTIFICATE_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH" > /dev/null
+          rm -f "$RUNNER_TEMP/cert.p12"
+
+          IDENTITY_LINE="$(security find-identity -v -p codesigning "$KEYCHAIN_PATH" \
+            | grep 'Developer ID Application' | head -1)"
+          # Sign by SHA-1 hash: names can be ambiguous when the runner's login
+          # keychain also holds a certificate with the same common name.
+          IDENTITY="$(printf '%s' "$IDENTITY_LINE" | awk '{print $2}')"
+          IDENTITY_NAME="$(printf '%s' "$IDENTITY_LINE" | sed -n 's/.*"\(.*\)".*/\1/p')"
+          if [ -z "$IDENTITY" ] || [ -z "$IDENTITY_NAME" ]; then
+            echo "Error: no Developer ID Application identity found in the imported certificate." >&2
+            exit 1
+          fi
+          echo "Imported signing identity: ${IDENTITY_NAME} (${IDENTITY})"
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+          echo "identity=${IDENTITY}" >> "$GITHUB_OUTPUT"
+
+      - name: Sign macOS app (Developer ID, hardened runtime)
+        if: matrix.os == 'macos-latest' && steps.macos_signing.outputs.enabled == 'true'
+        shell: bash
+        timeout-minutes: 45
+        env:
+          IDENTITY: ${{ steps.macos_signing.outputs.identity }}
+        run: |
+          set -euo pipefail
+          APP="dist/DICOMViewerV3.app"
+          ENTITLEMENTS="scripts/macos/entitlements.plist"
+          test -d "$APP"
+          test -f "$ENTITLEMENTS"
+          # Inside-out: every Mach-O file first (deepest code), then framework
+          # bundles, then the outer .app bundle last so its seal covers them all.
+          find "$APP" -type f -print0 | while IFS= read -r -d '' f; do
+            if file -b "$f" | grep -q 'Mach-O'; then
+              codesign --force --timestamp --options runtime --sign "$IDENTITY" "$f"
+            fi
+          done
+          find "$APP" -name '*.framework' -type d -print0 | while IFS= read -r -d '' fw; do
+            codesign --force --timestamp --options runtime --sign "$IDENTITY" "$fw"
+          done
+          codesign --force --timestamp --options runtime \
+            --entitlements "$ENTITLEMENTS" --sign "$IDENTITY" "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          echo "Signed and verified: $APP"
+
       - name: Verify frozen FFmpeg bundle
         shell: bash
         run: |
@@ -812,6 +901,61 @@ jobs:
           fi
           hdiutil detach "${MOUNT_POINT}" -quiet
           rm -rf "${MOUNT_POINT}"
+
+      - name: Notarize and staple DMG (macOS)
+        if: matrix.os == 'macos-latest' && steps.macos_signing.outputs.enabled == 'true'
+        shell: bash
+        timeout-minutes: 60
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          GH_REF: ${{ github.ref }}
+          RELEASE_TAG: ${{ inputs.release_tag_name }}
+          PUBLISH: ${{ inputs.publish_to_release }}
+        run: |
+          set -euo pipefail
+          if [ "$PUBLISH" = "true" ] && [ -n "$RELEASE_TAG" ]; then
+            VERSION=$(echo "$RELEASE_TAG" | sed 's/^v//')
+          elif [[ "$GH_REF" == refs/tags/* ]]; then
+            VERSION=$(echo "$GH_REF" | sed 's/refs\/tags\/v//')
+          else
+            VERSION="latest"
+          fi
+          DMG_NAME="DICOMViewerV3-${VERSION}-macOS.dmg"
+          test -f "$DMG_NAME"
+          json="$(xcrun notarytool submit "$DMG_NAME" \
+            --apple-id "$APPLE_ID" \
+            --password "$APPLE_APP_SPECIFIC_PASSWORD" \
+            --team-id "$APPLE_TEAM_ID" \
+            --wait --output-format json)"
+          echo "$json"
+          submission_id="$(printf '%s' "$json" | python -c 'import json,sys; print(json.load(sys.stdin)["id"])')"
+          status="$(printf '%s' "$json" | python -c 'import json,sys; print(json.load(sys.stdin)["status"])')"
+          if [ "$status" != "Accepted" ]; then
+            echo "Error: notarization finished with status '${status}'." >&2
+            xcrun notarytool log "$submission_id" \
+              --apple-id "$APPLE_ID" \
+              --password "$APPLE_APP_SPECIFIC_PASSWORD" \
+              --team-id "$APPLE_TEAM_ID" || true
+            exit 1
+          fi
+          xcrun stapler staple "$DMG_NAME"
+          xcrun stapler validate "$DMG_NAME"
+          spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG_NAME"
+          echo "Notarized, stapled, and Gatekeeper-accepted: $DMG_NAME"
+
+      - name: Remove signing certificate (macOS)
+        if: always() && matrix.os == 'macos-latest' && steps.macos_signing.outputs.enabled == 'true'
+        shell: bash
+        run: |
+          set -uo pipefail
+          if [ -f "$RUNNER_TEMP/original-keychains.txt" ]; then
+            # shellcheck disable=SC2046  # keychain paths contain no spaces; splitting is intended
+            security list-keychains -d user -s $(cat "$RUNNER_TEMP/original-keychains.txt") || true
+          fi
+          security delete-keychain "$RUNNER_TEMP/app-signing.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/original-keychains.txt"
 
       - name: Log distribution sizes
         shell: bash
