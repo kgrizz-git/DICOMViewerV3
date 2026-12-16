@@ -77,6 +77,14 @@ def test_literal_tooltip_escapes_and_preserves_lines() -> None:
 
 
 @pytest.mark.qt
+def test_literal_tooltip_preserves_consecutive_spaces(qapp) -> None:
+    wrapped = literal_tooltip("/data/A  B/x.dcm")
+    document = QTextDocument()
+    document.setHtml(wrapped)
+    assert document.toPlainText() == "/data/A  B/x.dcm"
+
+
+@pytest.mark.qt
 def test_detail_pane_shows_literal_markup_and_keeps_bold_labels(qapp) -> None:
     ds = _dataset(
         _item(

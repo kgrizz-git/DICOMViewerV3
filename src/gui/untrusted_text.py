@@ -32,7 +32,7 @@ def literal_tooltip(text: str) -> str:
         return ""
     normalized = text.replace("\r\n", "\n").replace("\r", "\n")
     body = escape_untrusted(normalized).replace("\n", "<br/>")
-    return f"<qt>{body}</qt>"
+    return f'<qt><span style="white-space:pre-wrap;">{body}</span></qt>'
 
 
 class LiteralTextBrowser(QTextBrowser):

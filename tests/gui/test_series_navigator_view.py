@@ -89,8 +89,14 @@ def test_study_divider_and_label_basic_properties(qapp) -> None:
 
     assert label.label.text() == "Study B"
     assert label.width() == 123
-    assert label.toolTip() == "<qt>Tooltip</qt>"
-    assert label.label.toolTip() == "<qt>Tooltip</qt>"
+    assert (
+        label.toolTip()
+        == '<qt><span style="white-space:pre-wrap;">Tooltip</span></qt>'
+    )
+    assert (
+        label.label.toolTip()
+        == '<qt><span style="white-space:pre-wrap;">Tooltip</span></qt>'
+    )
 
 
 @pytest.mark.qt
