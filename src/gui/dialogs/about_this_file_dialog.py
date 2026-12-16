@@ -42,6 +42,7 @@ from core.series_file_list import (
     SeriesGeneration,
     normalize_series_file_path,
 )
+from gui.untrusted_text import literal_tooltip
 
 _ACTIVE_FILE_MARKER = "●"
 _EMPTY_VALUE = "—"
@@ -235,6 +236,7 @@ class AboutThisFileDialog(QDialog):
 
         # Value
         value_label = QLabel("—")
+        value_label.setTextFormat(Qt.TextFormat.PlainText)
         value_label.setWordWrap(True)
         value_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(value_label)
@@ -447,7 +449,7 @@ class AboutThisFileDialog(QDialog):
             ["", cls._slice_text(entry), entry.display_name, instance, frames]
         )
         if entry.path:
-            item.setToolTip(2, entry.path)
+            item.setToolTip(2, literal_tooltip(entry.path))
         return item
 
     @staticmethod

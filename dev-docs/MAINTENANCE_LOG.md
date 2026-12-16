@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-13
+**Last updated:** 2026-12-15
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-15
+
+- **Qt rich-text handling for DICOM text.** The Structured Report detail pane now escapes every interpolated field and uses `LiteralTextBrowser` in `src/gui/untrusted_text.py`, whose `loadResource` returns an empty image or text resource instead of loading files. The Structured Report warning and fallback labels, DICOM File Info values, the fusion base-series line, and the MPR series-info line use plain-text `QLabel`s; navigator, missing-study, and file-list path tooltips use the new `literal_tooltip` helper. The `scripts/line_complexity_grandfather.json` caps were not raised. Tests: `tests/gui/test_sr_html_escape.py` and the updated navigator/about-file tooltip assertions.
 
 ## 2026-12-13
 

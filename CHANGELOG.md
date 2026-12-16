@@ -9,6 +9,9 @@ All notable changes to DICOM Viewer V3 are documented here. The format is based 
 ### Added
 - **DICOM File Info lists every file in the series:** the non-modal **DICOM File Info** dialog now has an expandable **Files in this Series** list showing every loaded file in the series in slice order, the slice position/range each file provides, its instance number, and its frame count for multi-frame files. The file containing the currently shown slice is marked with `●` (the current slice from the viewer/main menu, the first file from the series navigator). **Copy list** copies the full paths of the listed files, one per line. The list is built only when expanded; slice changes only update the active-file indicator. **Semantic versioning note: minor** (new user-visible capability; `0.5.0` is still unreleased, so the next pre-release cut becomes `0.5.0-beta.2`).
 
+### Fixed
+- **DICOM text shown as plain characters in rich-text controls:** Structured Report detail fields, DICOM File Info values, the fusion base-series line, the MPR series-info line, and the series navigator, study-index missing-study, and file-list path tooltips now show DICOM text that looks like HTML (for example text starting with `<`) as characters instead of rich formatting. Bold field labels in the Structured Report detail pane stay. **Semantic versioning note: patch** (security fix; no version bump while `0.5.0` is still unreleased).
+
 ## [0.5.0-beta.1] - 2026-12-11
 
 First pre-release build of 0.5.0 for early testers. The builds are unsigned, so the first launch needs a manual approval: on macOS, open **System Settings → Privacy & Security** and choose **Open Anyway**; on Windows, choose **More info → Run anyway**.

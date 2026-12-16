@@ -30,6 +30,7 @@ from gui.dialogs.study_index_dialog_common import (
     _MSG_RELOCATE_UNCHANGED,
     _TITLE_STUDY_INDEX,
 )
+from gui.untrusted_text import literal_tooltip
 from utils.log_sanitizer import sanitize_message
 
 _MISSING_COLUMNS = (
@@ -124,7 +125,7 @@ class _MissingStudiesDialog(QDialog):
             )
             for col, text in enumerate(values):
                 item = QTableWidgetItem(text)
-                item.setToolTip(text)
+                item.setToolTip(literal_tooltip(text))
                 self._table.setItem(row, col, item)
         self._table.resizeColumnsToContents()
         has_rows = bool(self._records)

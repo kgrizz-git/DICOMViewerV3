@@ -15,7 +15,6 @@ Requirements:
     - PySide6 for GUI components
 """
 
-
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor, QFont, QTextCharFormat, QTextCursor
 from PySide6.QtWidgets import (
@@ -119,6 +118,7 @@ class FusionControlsWidget(QWidget):
         group_layout.addWidget(base_label)
 
         self.base_series_display = QLabel("Not set")
+        self.base_series_display.setTextFormat(Qt.TextFormat.PlainText)
         self.base_series_display.setStyleSheet("font-style: italic;")
         group_layout.addWidget(self.base_series_display)
 

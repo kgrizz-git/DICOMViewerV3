@@ -194,7 +194,7 @@ def test_expand_lists_files_and_marks_active_row(qapp) -> None:
     file_cells = [dlg.files_tree.topLevelItem(i).text(2) for i in range(3)]
     assert file_cells == ["a.dcm", "b.dcm", "c.dcm"]
     assert [dlg.files_tree.topLevelItem(i).text(0) for i in range(3)] == ["", "●", ""]
-    assert dlg.files_tree.topLevelItem(1).toolTip(2) == paths[1]
+    assert dlg.files_tree.topLevelItem(1).toolTip(2) == "<qt>/data/b.dcm</qt>"
     assert dlg.copy_files_button.isEnabled()
 
 

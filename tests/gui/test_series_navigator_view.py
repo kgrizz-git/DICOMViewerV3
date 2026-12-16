@@ -89,8 +89,8 @@ def test_study_divider_and_label_basic_properties(qapp) -> None:
 
     assert label.label.text() == "Study B"
     assert label.width() == 123
-    assert label.toolTip() == "Tooltip"
-    assert label.label.toolTip() == "Tooltip"
+    assert label.toolTip() == "<qt>Tooltip</qt>"
+    assert label.label.toolTip() == "<qt>Tooltip</qt>"
 
 
 @pytest.mark.qt
