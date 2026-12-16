@@ -58,6 +58,7 @@ from gui.series_navigator_model import (
     study_label_from_dataset,
 )
 from gui.series_navigator_view import SeriesThumbnail, StudyDivider, StudyLabel
+from gui.untrusted_text import literal_tooltip
 from utils.debug_flags import DEBUG_NAV
 from utils.perf_timer import perf_mark, perf_timer
 from utils.privacy.console import print_redacted
@@ -493,12 +494,11 @@ class SeriesNavigator(QWidget):
         thumbnail.about_this_file_requested.connect(self.about_this_file_requested.emit)
         thumbnail.close_series_signal.connect(self.close_series_requested.emit)
         thumbnail.close_study_signal.connect(self.close_study_requested.emit)
-        thumbnail.setToolTip(
-            build_series_navigator_tooltip(
-                first_dataset,
-                privacy_mode=self._privacy_mode_enabled,
-            )
+        series_tooltip = build_series_navigator_tooltip(
+            first_dataset,
+            privacy_mode=self._privacy_mode_enabled,
         )
+        thumbnail.setToolTip(literal_tooltip(series_tooltip))
 
         is_current = series_uid == current_series_uid and study_uid == current_study_uid
         thumbnail.set_current(is_current)
@@ -592,13 +592,12 @@ class SeriesNavigator(QWidget):
             instance_thumbnail.close_series_signal.connect(self.close_series_requested.emit)
             instance_thumbnail.close_study_signal.connect(self.close_study_requested.emit)
             instance_thumbnail.set_show_slice_frame_count_badge(False)
-            instance_thumbnail.setToolTip(
-                build_instance_navigator_tooltip(
-                    first_dataset,
-                    instance_label,
-                    privacy_mode=self._privacy_mode_enabled,
-                )
+            instance_tooltip = build_instance_navigator_tooltip(
+                first_dataset,
+                instance_label,
+                privacy_mode=self._privacy_mode_enabled,
             )
+            instance_thumbnail.setToolTip(literal_tooltip(instance_tooltip))
             instance_composite_key = f"{study_uid}:{series_uid}:{slice_index}"
             self.instance_thumbnails[instance_composite_key] = instance_thumbnail
             series_group_layout.addWidget(instance_thumbnail)

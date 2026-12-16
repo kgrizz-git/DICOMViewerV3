@@ -12,6 +12,9 @@ All notable changes to DICOM Viewer V3 are documented here. The format is based 
 ### Changed
 - **Bundled LGPL FFmpeg 9.1:** Frozen builds now build and bundle LGPL **FFmpeg 9.1** (was 7.1.5) from the official digest-pinned source release (`scripts/build_lgpl_ffmpeg.py`; PGP-verified SHA-256 `1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433`), using the same configure line and `mpeg4` / `mpeg2video` / `mpeg` audit. This clears the FFmpeg 7.1.5 release-vulnerability findings (including the three Critical advisories) while the unfixed remainder feeds the later Grype baseline; packager notice: **`resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md`**. **Semantic versioning note: patch** (bundled dependency security update; no viewer behavior change).
 
+### Fixed
+- **DICOM text shown as plain characters in rich-text controls:** Structured Report detail fields, DICOM File Info values, the fusion base-series line, the MPR series-info line, and the series navigator, study-index missing-study, and file-list path tooltips now show DICOM text that looks like HTML (for example text starting with `<`) as characters instead of rich formatting. Bold field labels in the Structured Report detail pane stay. **Semantic versioning note: patch** (security fix; no version bump while `0.5.0` is still unreleased).
+
 ## [0.5.0-beta.1] - 2026-12-11
 
 First pre-release build of 0.5.0 for early testers. The builds are unsigned, so the first launch needs a manual approval: on macOS, open **System Settings → Privacy & Security** and choose **Open Anyway**; on Windows, choose **More info → Run anyway**.

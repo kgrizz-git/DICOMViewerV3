@@ -40,7 +40,6 @@ from PySide6.QtWidgets import (
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
-    QTextBrowser,
     QTreeView,
     QVBoxLayout,
     QWidget,
@@ -69,6 +68,10 @@ from core.sr_document_tree import (
     sr_tree_to_json_dict,
 )
 from core.sr_sop_classes import structured_report_storage_label
+from gui.untrusted_text import (
+    LiteralTextBrowser,
+    escape_untrusted,
+)
 from utils.log_sanitizer import sanitize_message
 
 
@@ -279,6 +282,7 @@ class StructuredReportBrowserDialog(QDialog):
         warn_parts.extend(self._events.notes)
         if warn_parts:
             wlab = QLabel("\n".join(warn_parts))
+            wlab.setTextFormat(Qt.TextFormat.PlainText)
             wlab.setWordWrap(True)
             wlab.setStyleSheet("color: #a60;")
             layout.addWidget(wlab)
@@ -296,7 +300,7 @@ class StructuredReportBrowserDialog(QDialog):
         for c in range(5):
             self._tree_view.resizeColumnToContents(c)
         split.addWidget(self._tree_view)
-        self._detail = QTextBrowser()
+        self._detail = LiteralTextBrowser()
         self._detail.setPlaceholderText("Select a tree row for raw detail.")
         split.addWidget(self._detail)
         split.setStretchFactor(0, 3)
@@ -357,7 +361,9 @@ class StructuredReportBrowserDialog(QDialog):
             sl.addWidget(self._summary_table)
         else:
             msg = self._dose_summary_error or "Not a dose SR or summary unavailable."
-            sl.addWidget(QLabel(msg))
+            msg_label = QLabel(msg)
+            msg_label.setTextFormat(Qt.TextFormat.PlainText)
+            sl.addWidget(msg_label)
         self._tabs.addTab(sum_w, "Dose summary")
 
         raw = QWidget()
@@ -467,12 +473,19 @@ class StructuredReportBrowserDialog(QDialog):
         if not isinstance(node, SrContentNode):
             return
         lines = [
-            f"<b>Concept</b>: {node.concept_label}",
-            f"<b>Relationship</b>: {node.relationship}",
-            f"<b>Value type</b>: {node.value_type}",
-            f"<b>Value</b>: {_privacy_cell(node.value_text, node.value_type, self._effective_privacy())}",
-            f"<b>Reference</b>: {_privacy_cell(node.reference_text, node.value_type, self._effective_privacy())}",
-            f"<b>node_id</b>: {node.node_id} &nbsp; <b>path</b>: {node.path_indices}",
+            f"<b>Concept</b>: {escape_untrusted(node.concept_label)}",
+            f"<b>Relationship</b>: {escape_untrusted(node.relationship)}",
+            f"<b>Value type</b>: {escape_untrusted(node.value_type)}",
+            "<b>Value</b>: "
+            + escape_untrusted(
+                _privacy_cell(node.value_text, node.value_type, self._effective_privacy())
+            ),
+            "<b>Reference</b>: "
+            + escape_untrusted(
+                _privacy_cell(node.reference_text, node.value_type, self._effective_privacy())
+            ),
+            f"<b>node_id</b>: {escape_untrusted(str(node.node_id))} &nbsp; "
+            f"<b>path</b>: {escape_untrusted(str(node.path_indices))}",
         ]
         self._detail.setHtml("<br/>".join(lines))
 

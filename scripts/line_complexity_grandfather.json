@@ -25,7 +25,7 @@
     "src/gui/overlay_manager.py": 1111,
     "src/gui/qa_app_facade.py": 1216,
     "src/gui/roi_coordinator.py": 1138,
-    "src/gui/series_navigator.py": 1114,
+    "src/gui/series_navigator.py": 1113,
     "src/gui/slice_display_manager.py": 1623,
     "src/gui/view_state_manager.py": 1204,
     "src/gui/volume_viewer_widget.py": 1649,
