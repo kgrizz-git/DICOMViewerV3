@@ -7,8 +7,10 @@ from pathlib import Path
 import pytest
 
 from scripts.build_lgpl_ffmpeg import (
+    FFMPEG_TARBALL_BASENAME,
     FFMPEG_TARBALL_SHA256,
     FFMPEG_TARBALL_URL,
+    FFMPEG_VERSION,
     FfmpegAuditError,
     TarballDigestError,
     audit_ffmpeg_outputs,
@@ -27,7 +29,7 @@ _GOOD_CONFIG = (
 
 def _version_block(configuration: str) -> str:
     return (
-        "ffmpeg version 7.1.5 Copyright (c) 2000-2025 the FFmpeg developers\n"
+        f"ffmpeg version {FFMPEG_VERSION} Copyright (c) 2000-2026 the FFmpeg developers\n"
         f"configuration: {configuration}\n"
     )
 
@@ -109,19 +111,28 @@ def test_missing_mpeg_muxer_fails() -> None:
 
 
 def test_verify_tarball_sha256_rejects_mismatch(tmp_path: Path) -> None:
-    blob = tmp_path / "ffmpeg-7.1.5.tar.xz"
+    blob = tmp_path / FFMPEG_TARBALL_BASENAME
     blob.write_bytes(b"not a real tarball")
     with pytest.raises(TarballDigestError, match="SHA-256 mismatch"):
         verify_tarball_sha256(blob)
 
 
 def test_verify_tarball_sha256_accepts_matching_digest(tmp_path: Path) -> None:
-    blob = tmp_path / "ffmpeg-7.1.5.tar.xz"
+    blob = tmp_path / FFMPEG_TARBALL_BASENAME
     blob.write_bytes(b"fixture bytes for digest test")
     import hashlib
 
     digest = hashlib.sha256(blob.read_bytes()).hexdigest()
     verify_tarball_sha256(blob, expected_sha256=digest)
+
+
+def test_pinned_release_constants() -> None:
+    assert FFMPEG_VERSION == "9.1"
+    assert FFMPEG_TARBALL_BASENAME == "ffmpeg-9.1.tar.xz"
+    assert FFMPEG_TARBALL_URL == "https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz"
+    assert FFMPEG_TARBALL_SHA256 == (
+        "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433"
+    )
 
 
 def test_pinned_digest_constant_is_lowercase_hex() -> None:
@@ -176,6 +187,30 @@ def test_stage_replaces_stale_lgplv3_notice(tmp_path: Path, monkeypatch: pytest.
     assert not (stage / "COPYING.LGPLv3").exists()
 
 
+def test_stage_writes_manifest_with_pinned_release(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("scripts.build_lgpl_ffmpeg.repo_root", lambda: tmp_path)
+    source = tmp_path / "src"
+    source.mkdir()
+    (source / "COPYING.LGPLv2.1").write_text("lgpl-2.1\n", encoding="utf-8")
+    built = tmp_path / "ffmpeg"
+    built.write_bytes(b"fake-ffmpeg")
+    configuration = "--disable-gpl --disable-nonfree"
+
+    stage_built_ffmpeg(built, source, configuration)
+
+    manifest = (
+        tmp_path / "build" / "ffmpeg-lgpl" / "ffmpeg-lgpl-build-manifest.txt"
+    ).read_text(encoding="utf-8")
+    assert f"ffmpeg_version={FFMPEG_VERSION}\n" in manifest
+    assert f"tarball={FFMPEG_TARBALL_BASENAME}\n" in manifest
+    assert f"tarball_url={FFMPEG_TARBALL_URL}\n" in manifest
+    assert f"tarball_sha256={FFMPEG_TARBALL_SHA256}\n" in manifest
+    assert "configure_line=./configure --disable-gpl --disable-nonfree" in manifest
+    assert f"built_configuration={configuration}\n" in manifest
+
+
 def test_urlopen_uses_the_pinned_tarball_url_literal() -> None:
     """The download call must pass the pinned URL as a literal, not a name.
 
@@ -185,3 +220,4 @@ def test_urlopen_uses_the_pinned_tarball_url_literal() -> None:
     """
     source = Path("scripts/build_lgpl_ffmpeg.py").read_text(encoding="utf-8")
     assert f'urllib.request.urlopen("{FFMPEG_TARBALL_URL}")' in source
+    assert f'pinned_url = "{FFMPEG_TARBALL_URL}"' in source

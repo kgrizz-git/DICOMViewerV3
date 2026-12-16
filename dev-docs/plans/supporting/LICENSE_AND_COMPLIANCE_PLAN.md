@@ -82,7 +82,7 @@ the remaining frozen-build and artifact-inventory gates.
 **Important (reviewer note):** Do NOT use `opencv-python` as a replacement — its wheel ALSO bundles a GPLv3 FFmpeg (libavcodec/libx264/libx265) and links it in-process (worse than imageio-ffmpeg's subprocess model). `opencv-python` is also not a dependency of this project.
 
 **Better replacement options:**
-1. **Bundle the digest-pinned official FFmpeg 7.1.5 LGPL CLI** from `scripts/build_lgpl_ffmpeg.py` ([`FFMPEG_REPLACEMENT_PLAN.md`](FFMPEG_REPLACEMENT_PLAN.md) §4). Keep the `imageio-ffmpeg` Python wrapper and strip only its wheel binary at freeze time. The app already uses only LGPL-safe encoders (`mpeg4`, `mpeg2video`) in `src/gui/cine_video_export.py`, so no codec regression.
+1. **Bundle the digest-pinned official FFmpeg 9.1 LGPL CLI** from `scripts/build_lgpl_ffmpeg.py` ([`FFMPEG_REPLACEMENT_PLAN.md`](FFMPEG_REPLACEMENT_PLAN.md) §4). Keep the `imageio-ffmpeg` Python wrapper and strip only its wheel binary at freeze time. The app already uses only LGPL-safe encoders (`mpeg4`, `mpeg2video`) in `src/gui/cine_video_export.py`, so no codec regression.
 2. **Zero-FFmpeg fallback:** Pillow animated GIF (already used) + multi-frame Secondary Capture DICOM export, or a user-supplied system `ffmpeg` on `PATH` / `IMAGEIO_FFMPEG_EXE`.
 3. **PyAV (`av`)** only after verifying its wheel's bundled `libavcodec` config per OS (some PyAV wheels also link GPL x264).
 

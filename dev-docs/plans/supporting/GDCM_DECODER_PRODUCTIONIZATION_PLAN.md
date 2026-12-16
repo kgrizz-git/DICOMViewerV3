@@ -1,7 +1,7 @@
 # GDCM Decoder Release Validation Plan
 
 **Status:** In progress — release evidence and cross-platform validation remaining
-**Last updated:** 2026-12-13  
+**Last updated:** 2026-12-15  
 **Priority:** P0 — commercial-release Tier 0 blocker  
 **Branch:** `plan/gdcm-decoder-productionization`  
 **TO_DO ref:** Release / Product → “Replace GPL `pylibjpeg-libjpeg` with selected `python-gdcm` + verify decode”
@@ -127,9 +127,16 @@ Step 1 ships origin classification (`scripts/grype_triage.py`) and the
 `grype-classified-<os>.json/.md` evidence. Remaining work, tracked in
 [`TO_DO.md`](../../TO_DO.md) under Maintenance:
 
-1. Bump the LGPL ffmpeg pin in `scripts/build_lgpl_ffmpeg.py` to an upstream
+1. ~~Bump the LGPL ffmpeg pin in `scripts/build_lgpl_ffmpeg.py` to an upstream
    release that clears the macOS/Linux ffmpeg findings (208 unique findings at
-   ffmpeg 7.1.5 on each platform; many already report an upstream fix).
+   ffmpeg 7.1.5 on each platform; many already report an upstream fix).~~ **Done
+   in code 2026-12-15:** pin bumped from 7.1.5 to **9.1** (PGP-verified SHA-256,
+   same configure line, `mpeg4`/`mpeg2video`/`mpeg` audit). Local 2026-12-15
+   Grype 0.122.1 replay on the bundle SBOM drops FFmpeg findings 235→29
+   (clears 207 of the 208 original IDs and all 3 Criticals; remaining findings
+   have no fix). The three-platform Build Executables `workflow_dispatch`
+   artifact re-check is pending branch push; see `MAINTENANCE_LOG.md` §
+   2026-12-15.
 2. Move the build's embedded Python from 3.12.10 to the latest 3.12 patch on
    macOS and Windows (the Windows runtime findings are Python/SQLite/zlib).
 3. Populate `security/grype-baseline.json` for the remainder using policy-level

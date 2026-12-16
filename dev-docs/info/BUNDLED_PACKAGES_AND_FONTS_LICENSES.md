@@ -2,7 +2,7 @@
 
 **Purpose:** Living checklist of **third-party Python packages**, **vendored native binaries**, and **shipped fonts** that may appear in a **PyInstaller** (or source) distribution of DICOM Viewer V3, with pointers to **authoritative license text**.  
 **Status:** Maintainer reference — **not** legal advice; product owners remain responsible for compliance, attribution, and source-offer obligations where licenses require them.  
-**Last updated:** 2026-12-11
+**Last updated:** 2026-12-15
 
 ---
 
@@ -19,7 +19,7 @@
 - **Two different axes:** **Commercial** means for-profit use (sales, paid services, internal use at a company). **Proprietary closed source** means you do **not** publish your application’s source under an open license. They are **orthogonal**: many products are **commercial + closed source**; open source can also be commercial (e.g. paid support). Copyleft cares about **redistribution and combination**, not “do you charge money?” alone.
 - **Most direct Python dependencies** are **MIT / BSD / Apache-style**. Those generally **allow commercial distribution** and **do not force you to open-source your own code**, subject to **attribution / license-file** requirements.
 - **PySide6 / Qt (LGPL path)** — Common pattern for **commercial, closed-source** desktop apps: comply with **LGPL** (notices, delivery/relinking rules as applicable per Qt documentation). That is **not** “must publish all viewer source on GitHub.”
-- **FFmpeg (cine export)** — **Frozen builds** bundle a static **LGPL** FFmpeg 7.1.5 CLI from `scripts/build_lgpl_ffmpeg.py` (see `resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md`). **Unfrozen dev** installs may still use the **GPL** binary from the `imageio-ffmpeg` wheel; that wheel binary must not appear in `dist/`. Commercial release readiness item #2 stays open until Windows, macOS, and Linux frozen compliance gates pass (see `COMMERCIAL_RELEASE_READINESS.md`).
+- **FFmpeg (cine export)** — **Frozen builds** bundle a static **LGPL** FFmpeg 9.1 CLI from `scripts/build_lgpl_ffmpeg.py` (see `resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md`). **Unfrozen dev** installs may still use the **GPL** binary from the `imageio-ffmpeg` wheel; that wheel binary must not appear in `dist/`. Commercial release readiness item #2 stays open until Windows, macOS, and Linux frozen compliance gates pass (see `COMMERCIAL_RELEASE_READINESS.md`).
 - **Classic JPEG decoder** — `pylibjpeg-libjpeg` (GPL-3.0) is no longer in the runtime
   requirements. `python-gdcm==3.2.6` is selected for JPEG Baseline / Extended / Lossless; its
   package metadata declares Apache-2.0. The final frozen-bundle inventory must still capture the
@@ -151,6 +151,7 @@ See **`dev-docs/info/BUILDING_EXECUTABLES.md`** and **`DICOMViewerV3.spec`**.
 
 | Date | Notes |
 |------|--------|
+| 2026-12-15 | Bumped the bundled LGPL FFmpeg CLI from 7.1.5 to **9.1** with the same configure line and PGP-verified digest (`1a4d394…fde2433`); clears the FFmpeg 7.1.5 Grype findings (see `MAINTENANCE_LOG.md` and `resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md`). |
 | 2026-12-11 | Updated the basis version to **`0.5.0-beta.1`** for the first 0.5.0 pre-release. The dependency set is unchanged from the 2026-12-09 review. |
 | 2026-12-09 | Refreshed basis for the **`PySide6==6.11.2`** pin: verified the 6.11.2 wheel `METADATA` (`License: LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only` for `pyside6`, `pyside6-essentials`, `pyside6-addons`, `shiboken6` — no table change needed), documented the 6.11.2 package layout (QtPdf/QtWebEngine inside `pyside6-addons`; separate `pyside6-pdf` / `pyside6-webengine` packages arrived in 6.12), and updated the application version to **`0.5.0`**. |
 | 2026-07-29 | Replaced GPL `pylibjpeg-libjpeg` in runtime requirements with `python-gdcm==3.2.6`; removed its license-policy exception. The wheel metadata declares Apache-2.0; final GDCM native-asset inventory and notices remain release work. |
