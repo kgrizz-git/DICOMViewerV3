@@ -932,6 +932,7 @@ jobs:
         shell: bash
         timeout-minutes: 60
         env:
+          IDENTITY: ${{ steps.macos_signing.outputs.identity }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -949,6 +950,10 @@ jobs:
           fi
           DMG_NAME="DICOMViewerV3-${VERSION}-macOS.dmg"
           test -f "$DMG_NAME"
+          # A disk image is not executable code, so no runtime flag, but Gatekeeper
+          # checks the downloaded DMG's own signature; it must be signed first.
+          codesign --force --timestamp --sign "$IDENTITY" "$DMG_NAME"
+          codesign --verify --verbose=2 "$DMG_NAME"
           bash scripts/macos/notarize.sh "$DMG_NAME"
           xcrun stapler staple "$DMG_NAME"
           xcrun stapler validate "$DMG_NAME"

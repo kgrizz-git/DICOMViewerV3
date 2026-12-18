@@ -183,12 +183,15 @@ def test_dmg_notarization_staples_and_validates_inner_app() -> None:
     assert "matrix.os == 'macos-latest'" in step["if"]
     assert "steps.macos_signing.outputs.enabled == 'true'" in step["if"]
     assert step["timeout-minutes"] >= 60
+    assert step["env"]["IDENTITY"] == "${{ steps.macos_signing.outputs.identity }}"
     for secret in ("APPLE_ID", "APPLE_APP_SPECIFIC_PASSWORD", "APPLE_TEAM_ID"):
         assert step["env"][secret] == "${{ secrets." + secret + " }}"
     script = step["run"]
     order = _indexed(
         script,
         [
+            'codesign --force --timestamp --sign "$IDENTITY" "$DMG_NAME"',
+            'codesign --verify --verbose=2 "$DMG_NAME"',
             'bash scripts/macos/notarize.sh "$DMG_NAME"',
             'xcrun stapler staple "$DMG_NAME"',
             'xcrun stapler validate "$DMG_NAME"',

@@ -351,10 +351,11 @@ repository secrets are configured (2026-12-18):
    (`notarytool submit --wait --output-format json`, requiring status
    `Accepted`), **staples the app**, and validates it with `xcrun stapler
    validate` and `spctl --assess --type execute`. It then builds the DMG from
-   the stapled app, submits and staples the DMG the same way, validates the DMG
-   with `spctl --assess`, and mounts it to confirm the **inner app's** ticket
-   and Gatekeeper assessment. Every check is release-blocking and runs before
-   upload.
+   the stapled app, **signs the DMG itself** (`codesign --force --timestamp`)
+   before submitting it to the same helper, staples the DMG, validates it with
+   `spctl --assess --type open --context context:primary-signature`, and mounts
+   it to confirm the **inner app's** ticket and Gatekeeper assessment. Every
+   check is release-blocking and runs before upload.
 4. **Missing secrets:** ordinary `workflow_dispatch` runs skip signing with a
    warning; tag pushes and manual publish runs (release builds) fail closed.
 5. The entitlements file grants three hardened-runtime exceptions for the
@@ -470,6 +471,13 @@ Then re-sign and re-notarize.
    - Test on a clean system without your development environment
    - Test on different macOS versions if possible
    - Verify Gatekeeper acceptance
+
+7. **Disk images:**
+   - Sign the `.dmg` itself (`codesign --force --timestamp --sign "$IDENTITY" MyApp.dmg`)
+     before notarizing and stapling it. Gatekeeper checks the downloaded disk
+     image's own signature; an unsigned DMG fails `spctl --assess --type open
+     --context context:primary-signature` with `source=no usable signature`,
+     even when the app inside is signed and notarized.
 
 ## Additional Resources
 

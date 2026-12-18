@@ -54,12 +54,14 @@ that procedure. The GitHub release body starts from
       summary (report-only, artifact-only) has been reviewed.
 - [ ] Release notes are prepared from [RELEASE_NOTES_TEMPLATE.md](RELEASE_NOTES_TEMPLATE.md).
 - [ ] Each platform's downloaded executable is smoke-tested from the release page.
-- [ ] The macOS DMG is signed, notarized, and stapled: `xcrun stapler validate
+- [ ] The macOS DMG is signed, notarized, and stapled: after downloading it in
+      a browser (so it is quarantined), `xcrun stapler validate
       DICOMViewerV3-X.Y.Z-macOS.dmg` and `spctl --assess --type open --context
       context:primary-signature --verbose=2 DICOMViewerV3-X.Y.Z-macOS.dmg` pass;
       after mounting, `xcrun stapler validate` and `spctl --assess --type
       execute --verbose=2` also pass on the enclosed `DICOMViewerV3.app`, which
-      launches offline with no Gatekeeper prompt.
+      launches offline. The routine "downloaded from the Internet" first-launch
+      confirmation is expected; a blocking Gatekeeper dialog is a failure.
 - [ ] The minimum macOS version is verified and filled into the release notes
       (`[MIN_MACOS]`). The bundle sets no `LSMinimumSystemVersion`, so the
       `.app` declares and reports no minimum; the bundled binaries carry their
