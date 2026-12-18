@@ -1,6 +1,6 @@
 # Building Executables for DICOM Viewer V3
 
-**Last updated:** 2026-12-14
+**Last updated:** 2026-12-18
 
 This guide explains how to compile the DICOM Viewer V3 application into standalone executables for macOS, Windows, and Linux.
 
@@ -484,7 +484,7 @@ A GitHub Actions workflow file is already included in the project at `.github/wo
 5. **Create releases** with executables attached when you push tags
 6. **Stage the offline documentation bundle** before freezing (`pip install --require-hashes -r requirements-docs.txt`, then `python scripts/build_offline_docs.py`), and **verify** the frozen output contains `resources/help/docs/index.html` — every run, including plain test builds, so Help → Documentation works offline in shipped executables. See [Release step: staging the offline doc bundle](#release-step-staging-the-offline-doc-bundle).
 7. **Validate the release tag before building**: on a tag push or manual publish run, `scripts/check_release_version.py` requires the tag to equal `v` plus `src/version.py` `__version__`, including any `-pre` suffix. Ordinary branch builds skip the check.
-8. **Sign and notarize the macOS DMG** when the Apple repository secrets are configured (Developer ID signing of the whole bundle, `notarytool` submission, stapled ticket, Gatekeeper assessment). Release builds fail closed if the secrets are missing; see [Code signing & notarization](CODE_SIGNING_AND_NOTARIZATION.md#credentials--ci-automation).
+8. **Sign and notarize the macOS app and DMG** (the Apple repository secrets are configured) — Developer ID signing of the whole bundle, `notarytool` submission and stapling of the app and then the DMG, and Gatekeeper assessment of both including the app inside the mounted image. Release builds fail closed if the secrets are missing; see [Code signing & notarization](CODE_SIGNING_AND_NOTARIZATION.md#credentials--ci-automation).
 
 ### Release SBOM and vulnerability evidence
 

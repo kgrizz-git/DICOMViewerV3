@@ -3,7 +3,7 @@
 **Status:** Implemented on the branch. Build Executables run 39093453422 (2026-10-18, commit `0a2f1ce`) passed on Windows, macOS, and Ubuntu, including a from-source Windows LGPL compile and the frozen-bundle audit. The pinned LGPL release was later bumped from 7.1.5 to **9.1** (same configure line; `mpeg4`/`mpeg2video`/`mpeg` audit verified). Signing and a launched-process `_MEIPASS` check remain open.
 **Priority:** P0 — commercial-release Tier 0 blocker
 **TO_DO ref:** Release / Product — [Commercial Release Readiness](../../COMMERCIAL_RELEASE_READINESS.md) item #2 ("Replace `imageio-ffmpeg` — bundled FFmpeg 7.1 binary is a GPL build"); [License & library compliance](LICENSE_AND_COMPLIANCE_PLAN.md) §0b
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-18
 **Owner:** product/release
 
 This plan is an engineering recommendation, not a legal opinion. Counsel still reviews the final notice text and source offer before a paid release.
@@ -161,7 +161,7 @@ BtbN GitHub builds are not the supply chain. The rolling `latest` tag is rewritt
 - [x] In `.github/workflows/build.yml`, run the LGPL build before `pyinstaller`, then after the freeze:
   1. Fail if `dist/` contains `imageio_ffmpeg/binaries/ffmpeg*`.
   2. Run the bundled `ffmpeg -version` and fail on the same whole flags as Phase 2: `--enable-gpl`, `--enable-nonfree`, `--enable-libx264`, `--enable-libx265`, `--enable-postproc`. Do not fail on `--disable-libx264`, `--disable-libx265`, or `--disable-postproc`.
-- [ ] Sign the bundled executable with the app: Windows Authenticode when signing is enabled, macOS Developer ID + Hardened Runtime before notarization. `USE_UPX = False` on macOS stays. The build workflow has no Authenticode, codesign, or notarization step, so there is nothing to attach the bundled `ffmpeg` to yet.
+- [ ] Sign the bundled executable with the app: Windows Authenticode when signing is enabled, macOS Developer ID + Hardened Runtime before notarization. `USE_UPX = False` on macOS stays. The macOS leg of `build.yml` now signs the whole `.app` (including the bundled `ffmpeg` Mach-O) and notarizes/staples it (2026-12-16; app stapling 2026-12-18). Windows Authenticode is still missing, so the Windows half remains open.
 
 ### Phase 4 — Notices and docs
 

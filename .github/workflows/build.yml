@@ -287,6 +287,7 @@ jobs:
           REQUIRE_SIGNING: ${{ startsWith(github.ref, 'refs/tags/') || inputs.publish_to_release == true }}
         run: |
           set -euo pipefail
+          umask 077
           missing=""
           for name in APPLE_CERTIFICATE_P12 APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
             if [ -z "${!name:-}" ]; then
@@ -349,7 +350,7 @@ jobs:
           # Inside-out: every Mach-O file first (deepest code), then framework
           # bundles, then the outer .app bundle last so its seal covers them all.
           find "$APP" -type f -print0 | while IFS= read -r -d '' f; do
-            if file -b "$f" | grep -q 'Mach-O'; then
+            if file -b "$f" | grep 'Mach-O' >/dev/null; then
               codesign --force --timestamp --options runtime --sign "$IDENTITY" "$f"
             fi
           done
@@ -444,6 +445,30 @@ jobs:
           # Short retention: release evidence is reviewed from the run, not archived here.
           retention-days: 7
           if-no-files-found: warn
+
+      - name: Notarize and staple app (macOS)
+        if: matrix.os == 'macos-latest' && steps.macos_signing.outputs.enabled == 'true'
+        shell: bash
+        timeout-minutes: 60
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          APP="dist/DICOMViewerV3.app"
+          ZIP="$RUNNER_TEMP/DICOMViewerV3-app-notarize.zip"
+          test -d "$APP"
+          trap 'rm -f "$ZIP"' EXIT
+          ditto -c -k --keepParent "$APP" "$ZIP"
+          bash scripts/macos/notarize.sh "$ZIP"
+          rm -f "$ZIP"
+          # Staple the app itself. The DMG ticket alone does not cover the app
+          # after the user drags it out of the mounted image.
+          xcrun stapler staple "$APP"
+          xcrun stapler validate "$APP"
+          spctl --assess --type execute --verbose=2 "$APP"
+          echo "Notarized, stapled, and Gatekeeper-accepted: $APP"
 
       # --- Release SBOM, attribution, and vulnerability evidence (GDCM Phase 2) ---
       # Artifacts are path-free and PHI-free. Do not add ::warning::/::notice::
@@ -924,26 +949,25 @@ jobs:
           fi
           DMG_NAME="DICOMViewerV3-${VERSION}-macOS.dmg"
           test -f "$DMG_NAME"
-          json="$(xcrun notarytool submit "$DMG_NAME" \
-            --apple-id "$APPLE_ID" \
-            --password "$APPLE_APP_SPECIFIC_PASSWORD" \
-            --team-id "$APPLE_TEAM_ID" \
-            --wait --output-format json)"
-          echo "$json"
-          submission_id="$(printf '%s' "$json" | python -c 'import json,sys; print(json.load(sys.stdin)["id"])')"
-          status="$(printf '%s' "$json" | python -c 'import json,sys; print(json.load(sys.stdin)["status"])')"
-          if [ "$status" != "Accepted" ]; then
-            echo "Error: notarization finished with status '${status}'." >&2
-            xcrun notarytool log "$submission_id" \
-              --apple-id "$APPLE_ID" \
-              --password "$APPLE_APP_SPECIFIC_PASSWORD" \
-              --team-id "$APPLE_TEAM_ID" || true
-            exit 1
-          fi
+          bash scripts/macos/notarize.sh "$DMG_NAME"
           xcrun stapler staple "$DMG_NAME"
           xcrun stapler validate "$DMG_NAME"
           spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG_NAME"
-          echo "Notarized, stapled, and Gatekeeper-accepted: $DMG_NAME"
+          # The stapled app ticket must survive inside the DMG for offline first launch.
+          MOUNT_POINT=$(mktemp -d /tmp/dvv3-signed-dmg.XXXXXX)
+          cleanup_dmg() {
+            hdiutil detach "$MOUNT_POINT" -quiet || true
+            rm -rf "$MOUNT_POINT"
+          }
+          trap cleanup_dmg EXIT
+          hdiutil attach "$DMG_NAME" -mountpoint "$MOUNT_POINT" -nobrowse -readonly
+          test -d "$MOUNT_POINT/DICOMViewerV3.app"
+          xcrun stapler validate "$MOUNT_POINT/DICOMViewerV3.app"
+          spctl --assess --type execute --verbose=2 "$MOUNT_POINT/DICOMViewerV3.app"
+          hdiutil detach "$MOUNT_POINT" -quiet
+          rm -rf "$MOUNT_POINT"
+          trap - EXIT
+          echo "Notarized, stapled, and Gatekeeper-accepted: $DMG_NAME (inner app ticket validated)"
 
       - name: Remove signing certificate (macOS)
         if: always() && matrix.os == 'macos-latest' && steps.macos_signing.outcome != 'skipped'

@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-16
+**Last updated:** 2026-12-18
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-18
+
+- **macOS signing/notarization follow-ups from the pre-PR reviews; Apple secrets configured.** The maintainer added the five Apple repository secrets (`APPLE_CERTIFICATE_P12`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`). Review-driven workflow changes: the signed `.app` is now notarized (ZIP submission) and stapled **before** the DMG is built, then the DMG is notarized/stapled and a mounted-DMG gate validates the inner app's ticket and Gatekeeper assessment; notarization is centralized in `scripts/macos/notarize.sh` (requires JSON status `Accepted`, dumps the `notarytool log` and exits 1 otherwise). Signing keeps `umask 077` for the temporary certificate, and the Mach-O probe uses `grep 'Mach-O' >/dev/null` so `grep -q` cannot SIGPIPE `file` under `pipefail`. `tests/test_build_workflow_macos_signing.py` now asserts exact entitlements via `plistlib`, the fail-closed branch literal, mandatory signing/staple/validation ordering, the inner-app check, and exercises `notarize.sh` against a stub `xcrun` for accepted, rejected, and missing-artifact paths (7/7 mutations killed). Docs updated to record the configured secrets and the first-signed-run/hardened-entitlement follow-ups (P0/P2 in `TO_DO.md`, manual smoke entry, `RELEASE_CHECKLIST.md`, `FFMPEG_REPLACEMENT_PLAN.md`). The first signed CI run is pending merge/rehearsal.
 
 ## 2026-12-16
 

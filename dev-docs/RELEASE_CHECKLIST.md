@@ -1,6 +1,6 @@
 # Release Checklist
 
-**Last updated:** 2026-12-12
+**Last updated:** 2026-12-18
 
 Use this gate list for every tagged release. Commands, tag creation, the
 SonarQube pre-push gate, and asset rotation stay in
@@ -54,6 +54,12 @@ that procedure. The GitHub release body starts from
       summary (report-only, artifact-only) has been reviewed.
 - [ ] Release notes are prepared from [RELEASE_NOTES_TEMPLATE.md](RELEASE_NOTES_TEMPLATE.md).
 - [ ] Each platform's downloaded executable is smoke-tested from the release page.
+- [ ] The macOS DMG is signed, notarized, and stapled: `xcrun stapler validate
+      DICOMViewerV3-X.Y.Z-macOS.dmg` and `spctl --assess --type open --context
+      context:primary-signature --verbose=2 DICOMViewerV3-X.Y.Z-macOS.dmg` pass;
+      after mounting, `xcrun stapler validate` and `spctl --assess --type
+      execute --verbose=2` also pass on the enclosed `DICOMViewerV3.app`, which
+      launches offline with no Gatekeeper prompt.
 - [ ] The minimum macOS version is verified and filled into the release notes
       (`[MIN_MACOS]`). The bundle sets no `LSMinimumSystemVersion`, so the
       `.app` declares and reports no minimum; the bundled binaries carry their
@@ -78,9 +84,6 @@ These are intentionally not part of the current release path:
 
 - **Windows installer (NSIS/Inno Setup):** zip-only for the first release;
   revisit after the first release ships.
-- **macOS signing and notarization:** implemented in `build.yml` (2026-12-16);
-  until the Apple secrets are configured, unsigned builds still need the
-  documented Gatekeeper "Open Anyway" instruction.
 - **First-release execution:** no tag has been created yet; this happens when
   the maintainer cuts the first release.
 - **README download badge/section:** add after the first tagged release ships.

@@ -5,13 +5,13 @@ This guide explains how to code sign and notarize your DICOM Viewer V3 macOS app
 **Mac App Store distribution is a separate track** and is not covered here; see [`PREPARE_FOR_DISTRIBUTED_RELEASE.md`](PREPARE_FOR_DISTRIBUTED_RELEASE.md) §2.
 
 **Enrollment status: the maintainer is enrolled in the Apple Developer Program**
-(membership paid, 2026-12-04), and the **Developer ID Application**
-certificate exists in the maintainer's keychain (verified 2026-12-16). The
-remaining prerequisites are operational: export the certificate as a `.p12`
-and add the signing/notarization repository secrets (see **Credentials & CI
-automation** below). `.github/workflows/build.yml` now signs, notarizes, and
-staples the macOS DMG when those secrets are present, and release builds (tag
-pushes or manual publish) **fail closed** if they are missing. The PyInstaller spec
+(membership paid, 2026-12-04), the **Developer ID Application** certificate is
+installed (verified 2026-12-16), and all five signing/notarization repository
+secrets are configured (2026-12-18; see **Credentials & CI automation** below).
+`.github/workflows/build.yml` signs the app, notarizes and staples the app and
+then the DMG, and validates the app inside the mounted DMG before upload;
+release builds (tag pushes or manual publish) **fail closed** if the secrets are
+missing. The first signed CI run is still pending. The PyInstaller spec
 keeps **UPX off on macOS** (`USE_UPX = not IS_DARWIN`) so the layout stays
 compatible with signing — see **`DICOMViewerV3.spec`** and
 **`dev-docs/info/PYINSTALLER_BUNDLE_SIZE_AND_BASELINES.md`**.
@@ -28,8 +28,9 @@ Authenticode options), see the dated research note
 - **Sign up:** https://developer.apple.com/programs/
 - You need a valid Apple ID to enroll
 - **Status: enrolled 2026-12-04; Developer ID Application certificate created
-  and installed (verified 2026-12-16).** Next step: export the certificate and
-  configure the CI secrets (see **Credentials & CI automation** below).
+  and installed (verified 2026-12-16); repository secrets configured
+  2026-12-18.** Next step: verify the first signed CI build end to end (see
+  **Credentials & CI automation** below).
 
 ### 2. App-Specific Password
 
@@ -86,7 +87,9 @@ codesign --deep --force --verify --verbose \
 
 ### Creating an Entitlements File
 
-If you get an error about entitlements, create a minimal `entitlements.plist` file in your project root:
+The reviewed minimal entitlements file lives at `scripts/macos/entitlements.plist`.
+For a manual run pass `--entitlements scripts/macos/entitlements.plist`; the
+samples below show the same content under a local `entitlements.plist` name:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -329,8 +332,9 @@ echo "========================================="
 
 ## Credentials & CI automation
 
-For a repeatable release, signing is wired into `.github/workflows/build.yml`
-(macOS leg) rather than run by hand:
+For a repeatable release, signing and notarization are wired into
+`.github/workflows/build.yml` (macOS leg) rather than run by hand. All five
+repository secrets are configured (2026-12-18):
 
 1. **Repository secrets** (Settings → Secrets and variables → Actions):
    - `APPLE_CERTIFICATE_P12` — base64 of the exported Developer ID Application `.p12`
@@ -338,21 +342,30 @@ For a repeatable release, signing is wired into `.github/workflows/build.yml`
    - `APPLE_ID` — the Apple ID email
    - `APPLE_APP_SPECIFIC_PASSWORD` — the app-specific password used by `notarytool`
    - `APPLE_TEAM_ID` — the 10-character Team ID (currently `4L5KZT9954`)
-2. The job imports the certificate into a temporary keychain, signs the
-   PyInstaller `.app` **inside-out** (every Mach-O file first, then framework
-   bundles, then the outer bundle with `scripts/macos/entitlements.plist`), and
-   removes the keychain in an `always()` cleanup step.
-3. It submits the `.dmg` to `notarytool --wait`, **staples the DMG**, then
-   validates with `xcrun stapler validate` and `spctl --assess` as
-   release-blocking steps, and only then uploads the asset.
+2. The job imports the certificate into a temporary keychain (secret material
+   written under `umask 077`), signs the PyInstaller `.app` **inside-out**
+   (every Mach-O file first, then framework bundles, then the outer bundle with
+   `scripts/macos/entitlements.plist`), and removes the keychain in an
+   `always()` cleanup step.
+3. It first submits a ZIP of the signed `.app` to `scripts/macos/notarize.sh`
+   (`notarytool submit --wait --output-format json`, requiring status
+   `Accepted`), **staples the app**, and validates it with `xcrun stapler
+   validate` and `spctl --assess --type execute`. It then builds the DMG from
+   the stapled app, submits and staples the DMG the same way, validates the DMG
+   with `spctl --assess`, and mounts it to confirm the **inner app's** ticket
+   and Gatekeeper assessment. Every check is release-blocking and runs before
+   upload.
 4. **Missing secrets:** ordinary `workflow_dispatch` runs skip signing with a
    warning; tag pushes and manual publish runs (release builds) fail closed.
-5. The entitlements file grants three hardened-runtime exceptions required by the
-   frozen bundle: `com.apple.security.cs.allow-jit` (Qt QML's JavaScript engine),
+5. The entitlements file grants three hardened-runtime exceptions for the
+   frozen bundle: `com.apple.security.cs.allow-jit` (JIT/executable-memory
+   users such as Qt QML's JavaScript engine),
    `com.apple.security.cs.allow-unsigned-executable-memory` (Python C
    extensions), and `com.apple.security.cs.disable-library-validation`
-   (extension modules loaded by the embedded interpreter). Keep it minimal:
-   add an entitlement only with a concrete runtime failure as justification.
+   (extension modules loaded by the embedded interpreter). Their individual
+   necessity has not yet been isolated by a removal test — see the P2
+   follow-up in [TO_DO.md](../TO_DO.md) — so keep the file minimal and add an
+   entitlement only with a concrete runtime failure as justification.
 6. Never commit the certificate, the `.p12` password, or the notarytool
    credentials — secrets live in the repository's encrypted secrets only.
 
