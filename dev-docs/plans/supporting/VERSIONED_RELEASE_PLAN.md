@@ -1,6 +1,6 @@
 # Versioned Release Plan
 
-**Status:** CI/docs path implemented; first signed beta `0.5.0-beta.2` prepared; licensing and cross-platform QA remain<br>
+**Status:** CI/docs path implemented; first signed beta `v0.5.0-beta.2` published 2026-12-19; licensing and cross-platform QA remain<br>
 **Priority:** P0<br>
 **Last updated:** 2026-12-19<br>
 **TO_DO ref:** Release / Product — "Make versioned release with executables"
@@ -143,24 +143,28 @@ them.
       dispatch, no publish) verified the full path: app and DMG accepted and
       stapled, inner app accepted (`Notarized Developer ID`), downloaded
       artifact checks passed, and the GUI launch smoke passed. The first signed
-      beta is `0.5.0-beta.2`. **Guide:**
+      beta `v0.5.0-beta.2` was published 2026-12-19 (run `50512953655`). **Guide:**
       [`CODE_SIGNING_AND_NOTARIZATION.md`](../../info/CODE_SIGNING_AND_NOTARIZATION.md#credentials--ci-automation).
 
 ---
 
 ## Phase 5 — Release execution
 
-- [ ] Complete every item in [RELEASE_CHECKLIST.md](../../RELEASE_CHECKLIST.md)
-      for the next signed release (`v0.5.0-beta.2`).
+- [ ] Complete every item in [RELEASE_CHECKLIST.md](../../RELEASE_CHECKLIST.md).
+      **Partial:** `v0.5.0-beta.2` shipped 2026-12-19; cache-cold offline
+      first launch, minimum-macOS host verification, and cross-platform QA
+      remain tracked in `dev-docs/TO_DO.md`.
 - [x] Decide the first release version (`v0.5.0` beta vs `v1.0.0`).
       **Done:** chose `v0.5.0` beta; `v0.5.0-beta.1` shipped 2026-12-12.
-- [ ] Tag, push, and verify CI creates the release with attached executables.
-      **Prepared:** version/changelog finalization for `v0.5.0-beta.2` on a PR;
-      tag and push follow merge.
+- [x] Tag, push, and verify CI creates the release with attached executables.
+      **Done (2026-12-19):** annotated `v0.5.0-beta.2` on `34dae32`; run
+      `50512953655` succeeded on all 3 platforms and published the GitHub
+      Release with 15 assets.
 - [ ] Download and smoke-test each platform's release asset. **Partial:**
-      signed macOS rehearsal run `50448618484` verified the DMG, inner app,
-      downloaded artifact, and GUI launch; cache-cold offline launch remains
-      (see Manual Smoke Checks); release assets await the tag.
+      published macOS DMG downloaded and verified (`stapler`/`spctl` accepted
+      DMG and inner app; Developer ID runtime signature; ticket stapled);
+      Windows/Linux asset smoke, cache-cold offline launch, and GUI launch
+      smoke remain tracked.
 - [ ] Add a README download section/badge. **Deferred:** tracked in
       `dev-docs/TO_DO.md` under Release / Product.
 
@@ -168,12 +172,12 @@ them.
 
 ## Phase 6 — Post-release process
 
-- [ ] Start a new `[Unreleased]` section after a release. **Deferred until the
-      first release; procedure is in [RELEASING.md](../../RELEASING.md) and the
-      checklist.**
-- [ ] Bump `src/version.py` to the next development version. **Deferred:** runs
-      after the first release (for `0.5.0`, the suggested next value is
-      `0.6.0-dev`).
+- [x] Start a new `[Unreleased]` section after a release. **Done for
+      `v0.5.0-beta.2`:** the empty `[Unreleased]` section is present; future
+      releases follow [RELEASING.md](../../RELEASING.md) and the checklist.
+- [ ] Bump `src/version.py` to the next development version after a full
+      release. **Deferred:** beta pre-releases keep the beta version; for
+      `0.5.0` the suggested next value is `0.6.0-dev`.
 - [x] Document the release process in [RELEASING.md](../../RELEASING.md).
       **Done:** added the exact tag/version rule, links to the checklist and
       template, and the archive-document contract.
@@ -186,9 +190,9 @@ them.
    (production)? Recommendation remains `v0.5.0`; deferred to the maintainer.
 2. **Code signing:** macOS signing/notarization is implemented in `build.yml`
    (2026-12-16; app stapling 2026-12-18), the Apple secrets are configured
-   (2026-12-18), and the first signed rehearsal was verified (run `50448618484`,
-   2026-12-19) for the first signed beta `0.5.0-beta.2`. Windows signing
-   remains open.
+   (2026-12-18), and the first signed beta `v0.5.0-beta.2` was published
+   2026-12-19 (run `50512953655`) after the verified rehearsal (run
+   `50448618484`). Windows signing remains open.
 3. **Windows installer:** zip for the first release; installer deferred.
 4. **Update checker:** no in-app update check; deferred to post-first-release.
 5. **Dependency on License plan:** still open. `LICENSE` and

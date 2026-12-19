@@ -12,7 +12,8 @@ secrets are configured (2026-12-18; see **Credentials & CI automation** below).
 then the DMG, and validates the app inside the mounted DMG before upload;
 release builds (tag pushes or manual publish) **fail closed** if the secrets are
 missing. The first signed CI rehearsal was verified on 2026-12-19 (run
-`50448618484`) and the first signed beta is `0.5.0-beta.2`. The PyInstaller spec
+`50448618484`) and the first signed beta `v0.5.0-beta.2` was published
+2026-12-19 (run `50512953655`). The PyInstaller spec
 keeps **UPX off on macOS** (`USE_UPX = not IS_DARWIN`) so the layout stays
 compatible with signing — see **`DICOMViewerV3.spec`** and
 **`dev-docs/info/PYINSTALLER_BUNDLE_SIZE_AND_BASELINES.md`**.
@@ -31,8 +32,8 @@ Authenticode options), see the dated research note
 - **Status: enrolled 2026-12-04; Developer ID Application certificate created
   and installed (verified 2026-12-16); repository secrets configured
   2026-12-18; first signed CI rehearsal verified in run `50448618484`
-  (2026-12-19).** The first signed beta is `0.5.0-beta.2` (see
-  **Credentials & CI automation** below).
+  (2026-12-19); first signed beta `v0.5.0-beta.2` published 2026-12-19
+  (run `50512953655`).** See **Credentials & CI automation** below.
 
 ### 2. App-Specific Password
 
