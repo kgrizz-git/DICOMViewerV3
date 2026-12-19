@@ -172,12 +172,12 @@ them.
 
 ## Phase 6 — Post-release process
 
-- [ ] Start a new `[Unreleased]` section after a release. **Deferred until the
-      first release; procedure is in [RELEASING.md](../../RELEASING.md) and the
-      checklist.**
-- [ ] Bump `src/version.py` to the next development version. **Deferred:** runs
-      after the first release (for `0.5.0`, the suggested next value is
-      `0.6.0-dev`).
+- [x] Start a new `[Unreleased]` section after a release. **Done for
+      `v0.5.0-beta.2`:** the empty `[Unreleased]` section is present; future
+      releases follow [RELEASING.md](../../RELEASING.md) and the checklist.
+- [ ] Bump `src/version.py` to the next development version after a full
+      release. **Deferred:** beta pre-releases keep the beta version; for
+      `0.5.0` the suggested next value is `0.6.0-dev`.
 - [x] Document the release process in [RELEASING.md](../../RELEASING.md).
       **Done:** added the exact tag/version rule, links to the checklist and
       template, and the archive-document contract.
