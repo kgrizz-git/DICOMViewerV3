@@ -1,6 +1,6 @@
 # Release Notes Template
 
-**Last updated:** 2026-12-18
+**Last updated:** 2026-12-19
 
 Copy this file into the GitHub Release body and replace each bracket
 placeholder with its release-specific value. Replace every `X.Y.Z` with the
@@ -31,18 +31,12 @@ Release assets are named `DICOMViewerV3-X.Y.Z-Windows.zip`,
 
 - **Windows:** Download `DICOMViewerV3-X.Y.Z-Windows.zip`, extract it, and run
   `DICOMViewerV3\DICOMViewerV3.exe`. No Python installation or administrator
-  rights are required.
-- **macOS:** Download `DICOMViewerV3-X.Y.Z-macOS.dmg`, open it, and drag
-  `DICOMViewerV3.app` to Applications. Signed and notarized builds launch
-  normally. If the build is unsigned (signing secrets not configured),
-  Gatekeeper blocks it the first time. To allow it:
-  1. Open the app once and dismiss the warning.
-  2. Open **System Settings → Privacy & Security**.
-  3. Scroll to **Security**, click **Open Anyway** next to the DICOMViewerV3
-     message, and confirm with your password.
-  4. Open the app again and choose **Open**.
-
-  Remove the unsigned-build steps once signed releases are verified.
+  rights are required. Windows builds are unsigned, so SmartScreen may show
+  "Windows protected your PC"; choose **More info → Run anyway**.
+- **macOS:** Download `DICOMViewerV3-X.Y.Z-macOS.dmg`, open it, drag
+  `DICOMViewerV3.app` to Applications, and launch it. The DMG and app are
+  Developer ID signed, notarized, and stapled; the routine first-launch
+  "downloaded from the Internet" confirmation is expected.
 - **Linux:** Download `DICOMViewerV3-X.Y.Z-x86_64.AppImage`, run
   `chmod +x DICOMViewerV3-X.Y.Z-x86_64.AppImage`, then launch it.
 

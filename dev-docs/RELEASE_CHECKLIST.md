@@ -1,6 +1,6 @@
 # Release Checklist
 
-**Last updated:** 2026-12-18
+**Last updated:** 2026-12-19
 
 Use this gate list for every tagged release. Commands, tag creation, the
 SonarQube pre-push gate, and asset rotation stay in
@@ -91,6 +91,4 @@ These are intentionally not part of the current release path:
 
 - **Windows installer (NSIS/Inno Setup):** zip-only for the first release;
   revisit after the first release ships.
-- **First-release execution:** no tag has been created yet; this happens when
-  the maintainer cuts the first release.
-- **README download badge/section:** add after the first tagged release ships.
+- **README download badge/section:** tracked in [TO_DO.md](TO_DO.md) under Release / Product.
