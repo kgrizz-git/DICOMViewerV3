@@ -2,7 +2,7 @@
 
 **Status:** CI/docs path implemented; first-release execution and licensing remain<br>
 **Priority:** P0<br>
-**Last updated:** 2026-12-18<br>
+**Last updated:** 2026-12-19<br>
 **TO_DO ref:** Release / Product — "Make versioned release with executables"
 
 ---
@@ -133,15 +133,18 @@ them.
       `dev-docs/info/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md` inventory instead.
 - [ ] Windows installer (NSIS/Inno Setup). **Deferred:** zip-only for the first
       release; revisit after it ships.
-- [ ] macOS signing and notarization. **CI support implemented 2026-12-16;
-      app stapling added 2026-12-18:** the macOS leg of `build.yml` imports the
-      Developer ID certificate, signs the `.app` inside-out with hardened
-      runtime, notarizes and staples the app, builds the DMG from the stapled
-      app, then notarizes and staples the DMG and validates the inner app from
-      the mounted image with `stapler`/`spctl`. Release builds fail closed
-      without the secrets. **All five Apple repository secrets are configured
-      (2026-12-18). Remaining:** verify the first signed DMG end to end (see
-      [`CODE_SIGNING_AND_NOTARIZATION.md`](../../info/CODE_SIGNING_AND_NOTARIZATION.md#credentials--ci-automation)).
+- [x] macOS signing and notarization. **CI implemented 2026-12-16; app
+      stapling 2026-12-18; verified 2026-12-19:** the macOS leg of `build.yml`
+      imports the Developer ID certificate, signs the `.app` inside-out with
+      hardened runtime, notarizes and staples the app, builds the DMG from the
+      stapled app, then signs, notarizes, and staples the DMG and validates the
+      inner app from the mounted image with `stapler`/`spctl`. Release builds
+      fail closed without the secrets. Rehearsal run `50448618484` (manual
+      dispatch, no publish) verified the full path: app and DMG accepted and
+      stapled, inner app accepted (`Notarized Developer ID`), downloaded
+      artifact checks passed, and the GUI launch smoke passed. The first signed
+      beta is `0.5.0-beta.2`. **Guide:**
+      [`CODE_SIGNING_AND_NOTARIZATION.md`](../../info/CODE_SIGNING_AND_NOTARIZATION.md#credentials--ci-automation).
 
 ---
 
@@ -181,8 +184,9 @@ them.
 1. **First release version:** `v0.5.0` (beta/pre-release) or `v1.0.0`
    (production)? Recommendation remains `v0.5.0`; deferred to the maintainer.
 2. **Code signing:** macOS signing/notarization is implemented in `build.yml`
-   (2026-12-16; app stapling 2026-12-18) and the Apple secrets are configured
-   (2026-12-18); the first signed DMG run is still pending. Windows signing
+   (2026-12-16; app stapling 2026-12-18), the Apple secrets are configured
+   (2026-12-18), and the first signed rehearsal was verified (run `50448618484`,
+   2026-12-19) for the first signed beta `0.5.0-beta.2`. Windows signing
    remains open.
 3. **Windows installer:** zip for the first release; installer deferred.
 4. **Update checker:** no in-app update check; deferred to post-first-release.

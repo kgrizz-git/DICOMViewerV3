@@ -1,8 +1,13 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-18
+**Last updated:** 2026-12-19
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-19
+
+- **First signed macOS rehearsal verified; GUI launch smoke passed.** `Build Executables` run `50448618484` (manual `workflow_dispatch` on `main` `6bd118c`, no publish) succeeded on Windows, macOS, and Linux. The macOS leg signed, notarized, and stapled `DICOMViewerV3.app` (notary `Accepted`), built/signed/notarized/stapled the DMG (`Accepted`), validated the mounted inner app with `stapler validate` + `spctl` (`accepted`, `source=Notarized Developer ID`), and removed the temporary keychain. Downloaded `DICOMViewerV3-latest-macOS.dmg` (SHA-256 `f2c85136e5b2315b63c1181583cb709690d35a30b5de35d2c1350eaf04b5bfe4`) locally: DMG and inner app `stapler validate` passed; `spctl` accepted both (`source=Notarized Developer ID`); the DMG is signed by `Developer ID Application: Kevin Grizzard (4L5KZT9954)`; the app passes `codesign --verify --deep --strict` with hardened runtime (`flags=0x10000(runtime)`), `Notarization Ticket=stapled`, and the three `scripts/macos/entitlements.plist` entitlements; the DMG root contains the app, `CHANGELOG.md`, and `BUNDLED_PACKAGES_AND_FONTS_LICENSES.md`. GUI launch smoke on macOS 27.2.1: launched `DICOMViewerV3.app` from the read-only mounted DMG; the main `DICOM Viewer V3` window opened (2508×1382, layer 0), the process stayed alive and idle (~567 MB RSS) with no crash report or app error/fault logs, then exited and the image detached cleanly. The cache-cold offline first launch on a fresh Mac or VM remains open in `TO_DO.md` Manual Smoke Checks because the online `spctl` check ran on this Mac first.
+- **First signed beta release prep (`0.5.0-beta.2`).** Bumped `src/version.py` and the `CHANGELOG.md` Current version line to `0.5.0-beta.2`, moved `[Unreleased]` entries into `[0.5.0-beta.2] - 2026-12-19` with a signed/notarized macOS build entry and updated compare links, refreshed the `BUNDLED_PACKAGES_AND_FONTS_LICENSES.md` basis version and revision history, updated the code-signing/readiness/versioned-release/TO_DO statuses to record the verified rehearsal, and simplified `RELEASE_NOTES_TEMPLATE.md` macOS installation for signed releases.
 
 ## 2026-12-18
 

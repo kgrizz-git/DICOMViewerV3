@@ -2,14 +2,19 @@
 
 All notable changes to DICOM Viewer V3 are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [dev-docs/info/SEMANTIC_VERSIONING_GUIDE.md](dev-docs/info/SEMANTIC_VERSIONING_GUIDE.md) for version increment rules.
 
-**Current version:** `0.5.0-beta.1` — kept in sync with [`src/version.py`](src/version.py) (`__version__`). This is the canonical app version even when changes are only listed under **[Unreleased]** between formal tagged releases; bump both together when you cut a release or intentionally advance the project version.
+**Current version:** `0.5.0-beta.2` — kept in sync with [`src/version.py`](src/version.py) (`__version__`). This is the canonical app version even when changes are only listed under **[Unreleased]** between formal tagged releases; bump both together when you cut a release or intentionally advance the project version.
 
 ## [Unreleased]
+
+## [0.5.0-beta.2] - 2026-12-19
+
+First signed pre-release of 0.5.0. The macOS DMG and the app inside it are Developer ID signed, notarized, and stapled; Windows and Linux builds remain unsigned.
 
 ### Added
 - **DICOM File Info lists every file in the series:** the non-modal **DICOM File Info** dialog now has an expandable **Files in this Series** list showing every loaded file in the series in slice order, the slice position/range each file provides, its instance number, and its frame count for multi-frame files. The file containing the currently shown slice is marked with `●` (the current slice from the viewer/main menu, the first file from the series navigator). **Copy list** copies the full paths of the listed files, one per line. The list is built only when expanded; slice changes only update the active-file indicator. **Semantic versioning note: minor** (new user-visible capability; `0.5.0` is still unreleased, so the next pre-release cut becomes `0.5.0-beta.2`).
 
 ### Changed
+- **Signed and notarized macOS build:** the macOS DMG is signed with the Developer ID Application certificate and notarized, the app inside is notarized and stapled before the DMG is built, and the DMG's mounted app is validated for its own ticket and Gatekeeper acceptance. First launch no longer needs the previous "Open Anyway" Gatekeeper workaround; the routine "downloaded from the Internet" confirmation is expected. **Semantic versioning note: patch** (distribution change; no viewer behavior change).
 - **Bundled LGPL FFmpeg 9.1:** Frozen builds now build and bundle LGPL **FFmpeg 9.1** (was 7.1.5) from the official digest-pinned source release (`scripts/build_lgpl_ffmpeg.py`; PGP-verified SHA-256 `1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433`), using the same configure line and `mpeg4` / `mpeg2video` / `mpeg` audit. A local Grype replay cleared 207 of the 208 original FFmpeg baseline IDs, including all three Critical advisories; `CVE-2026-137076` remains, and the unfixed remainder feeds the later Grype baseline. Packager notice: **`resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md`**. **Semantic versioning note: patch** (bundled dependency security update; no viewer behavior change).
 
 ### Fixed
@@ -1026,7 +1031,8 @@ First pre-release build of 0.5.0 for early testers. The builds are unsigned, so 
 ### Notes
 - No official release has been made yet. Version 0.1.0 marks initial development; move to 1.0.0 when the public API is stable (see dev-docs/info/SEMANTIC_VERSIONING_GUIDE.md).
 
-[Unreleased]: https://github.com/kgrizz-git/DICOMViewerV3/compare/v0.5.0-beta.1...HEAD
+[Unreleased]: https://github.com/kgrizz-git/DICOMViewerV3/compare/v0.5.0-beta.2...HEAD
+[0.5.0-beta.2]: https://github.com/kgrizz-git/DICOMViewerV3/compare/v0.5.0-beta.1...v0.5.0-beta.2
 [0.5.0-beta.1]: https://github.com/kgrizz-git/DICOMViewerV3/releases/tag/v0.5.0-beta.1
 [0.4.0]: https://github.com/kgrizz-git/DICOMViewerV3/compare/v0.1.2...v0.4.0
 [0.1.2]: https://github.com/kgrizz-git/DICOMViewerV3/compare/v0.1.1...v0.1.2
