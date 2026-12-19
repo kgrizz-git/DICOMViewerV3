@@ -1,6 +1,6 @@
 # Building Executables for DICOM Viewer V3
 
-**Last updated:** 2026-12-14
+**Last updated:** 2026-12-18
 
 This guide explains how to compile the DICOM Viewer V3 application into standalone executables for macOS, Windows, and Linux.
 
@@ -250,6 +250,10 @@ For maximum portability on Linux, you can create an AppImage:
 
 #### Code Signing
 
+> **CI does this automatically** when the Apple secrets are configured (see
+> [Code signing & notarization](CODE_SIGNING_AND_NOTARIZATION.md#credentials--ci-automation)).
+> The steps below are the local fallback for a one-off build.
+
 For distribution outside the Mac App Store, you should code sign your application:
 
 ```bash
@@ -480,6 +484,7 @@ A GitHub Actions workflow file is already included in the project at `.github/wo
 5. **Create releases** with executables attached when you push tags
 6. **Stage the offline documentation bundle** before freezing (`pip install --require-hashes -r requirements-docs.txt`, then `python scripts/build_offline_docs.py`), and **verify** the frozen output contains `resources/help/docs/index.html` — every run, including plain test builds, so Help → Documentation works offline in shipped executables. See [Release step: staging the offline doc bundle](#release-step-staging-the-offline-doc-bundle).
 7. **Validate the release tag before building**: on a tag push or manual publish run, `scripts/check_release_version.py` requires the tag to equal `v` plus `src/version.py` `__version__`, including any `-pre` suffix. Ordinary branch builds skip the check.
+8. **Sign and notarize the macOS app and DMG** (the Apple repository secrets are configured) — Developer ID signing of the whole bundle and the DMG itself, `notarytool` submission and stapling of the app and then the DMG, and Gatekeeper assessment of both including the app inside the mounted image. Release builds fail closed if the secrets are missing; see [Code signing & notarization](CODE_SIGNING_AND_NOTARIZATION.md#credentials--ci-automation).
 
 ### Release SBOM and vulnerability evidence
 
@@ -719,7 +724,7 @@ You can modify `.github/workflows/build.yml` to:
 
 - **Requires GitHub repository**: You need to push your code to GitHub
 - **Build time**: Free tier includes 2000 minutes/month for private repos (unlimited for public)
-- **No code signing**: macOS/Windows executables won't be code signed (you'd need to sign them locally or use additional services)
+- **Code signing**: macOS builds are signed and notarized by CI when the Apple secrets are configured (Windows is still unsigned; the Microsoft Store/MSIX path is planned)
 - **Artifact expiration**: Actions artifacts expire after **30 days** in this repo (`retention-days` in **`build.yml`**); release assets persist until rotated or deleted
 
 ### Cost

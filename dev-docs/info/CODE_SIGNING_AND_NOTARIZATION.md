@@ -4,12 +4,14 @@ This guide explains how to code sign and notarize your DICOM Viewer V3 macOS app
 
 **Mac App Store distribution is a separate track** and is not covered here; see [`PREPARE_FOR_DISTRIBUTED_RELEASE.md`](PREPARE_FOR_DISTRIBUTED_RELEASE.md) §2.
 
-**Enrollment status (2026-12-04): the maintainer is enrolled in the Apple
-Developer Program** (membership paid). The remaining prerequisite is creating
-the **Developer ID Application** certificate in Certificates, Identifiers &
-Profiles — note that **only the Account Holder** of the team can generate
-Developer ID certificates. Until that certificate exists, end users see Gatekeeper
-prompts; the runbook below is otherwise ready to execute. The PyInstaller spec
+**Enrollment status: the maintainer is enrolled in the Apple Developer Program**
+(membership paid, 2026-12-04), the **Developer ID Application** certificate is
+installed (verified 2026-12-16), and all five signing/notarization repository
+secrets are configured (2026-12-18; see **Credentials & CI automation** below).
+`.github/workflows/build.yml` signs the app, notarizes and staples the app and
+then the DMG, and validates the app inside the mounted DMG before upload;
+release builds (tag pushes or manual publish) **fail closed** if the secrets are
+missing. The first signed CI run is still pending. The PyInstaller spec
 keeps **UPX off on macOS** (`USE_UPX = not IS_DARWIN`) so the layout stays
 compatible with signing — see **`DICOMViewerV3.spec`** and
 **`dev-docs/info/PYINSTALLER_BUNDLE_SIZE_AND_BASELINES.md`**.
@@ -25,8 +27,10 @@ Authenticode options), see the dated research note
 - **Cost:** $99/year
 - **Sign up:** https://developer.apple.com/programs/
 - You need a valid Apple ID to enroll
-- **Status: already enrolled (2026-12-04).** Next step: create the
-  **Developer ID Application** certificate (Step 1 below).
+- **Status: enrolled 2026-12-04; Developer ID Application certificate created
+  and installed (verified 2026-12-16); repository secrets configured
+  2026-12-18.** Next step: verify the first signed CI build end to end (see
+  **Credentials & CI automation** below).
 
 ### 2. App-Specific Password
 
@@ -75,15 +79,17 @@ Sign your app bundle with the certificate:
 codesign --deep --force --verify --verbose \
   --sign "Developer ID Application: Your Name (TEAM_ID)" \
   --options runtime \
-  --entitlements entitlements.plist \
+  --entitlements scripts/macos/entitlements.plist \
   dist/DICOMViewerV3.app
 ```
 
 **Note:** The `--deep` flag is deprecated but still works. For better practice, you might want to sign individual components first, but `--deep` is simpler for PyInstaller apps.
 
-### Creating an Entitlements File
+### Entitlements File
 
-If you get an error about entitlements, create a minimal `entitlements.plist` file in your project root:
+The reviewed minimal entitlements file is checked in at
+`scripts/macos/entitlements.plist`; the examples use that path from the
+repository root. Its contents are:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -105,7 +111,7 @@ Then use:
 codesign --deep --force --verify --verbose \
   --sign "Developer ID Application: Your Name (TEAM_ID)" \
   --options runtime \
-  --entitlements entitlements.plist \
+  --entitlements scripts/macos/entitlements.plist \
   dist/DICOMViewerV3.app
 ```
 
@@ -218,6 +224,8 @@ xcrun stapler validate dist/DICOMViewerV3.app
 
 You should see: **"The validate action worked!"**
 
+`stapler validate` contacts Apple's ticket service to compare the stapled ticket with the latest one, so it needs network access even though the stapled app itself launches offline.
+
 ## Step 9: Final Verification
 
 Test that everything works with Gatekeeper:
@@ -242,7 +250,7 @@ TEAM_ID="YOUR_TEAM_ID"
 APP_PASSWORD="YOUR_APP_SPECIFIC_PASSWORD"
 APP_PATH="dist/DICOMViewerV3.app"
 ZIP_PATH="dist/DICOMViewerV3.zip"
-ENTITLEMENTS="entitlements.plist"
+ENTITLEMENTS="scripts/macos/entitlements.plist"
 
 echo "========================================="
 echo "Code Signing and Notarization Script"
@@ -326,22 +334,42 @@ echo "========================================="
 
 ## Credentials & CI automation
 
-For a repeatable release, wire signing into `.github/workflows/build.yml`
-(macOS job) rather than running the script by hand:
+For a repeatable release, signing and notarization are wired into
+`.github/workflows/build.yml` (macOS leg) rather than run by hand. All five
+repository secrets are configured (2026-12-18):
 
-1. Export the Developer ID certificate (`.p12`) from Keychain Access and store it
-   as a base64-encoded repository secret; the job imports it into a temporary
-   keychain on the `macos-latest` runner (and removes the keychain in a `finally`
-   step).
-2. Sign the PyInstaller `.app` **inside-out** (sign nested binaries/frameworks
-   first, then the bundle) — Apple's current guidance; `--deep` still works for
-   simple PyInstaller bundles and is kept in the manual runbook above.
-3. Submit the `.dmg` (Apple accepts ZIP, PKG, or DMG) to notarization and
-   **staple the DMG** — note that **ZIP archives cannot be stapled**, so if the
-   release ever ships a `.app.zip`, staple the `.app` first and zip afterwards.
-4. Verify with `xcrun stapler validate` and `spctl --assess --verbose --type
-   execute` as release-blocking steps, then upload.
-5. Never commit the certificate, the `.p12` password, or the notarytool
+1. **Repository secrets** (Settings → Secrets and variables → Actions):
+   - `APPLE_CERTIFICATE_P12` — base64 of the exported Developer ID Application `.p12`
+   - `APPLE_CERTIFICATE_PASSWORD` — the password set when exporting the `.p12`
+   - `APPLE_ID` — the Apple ID email
+   - `APPLE_APP_SPECIFIC_PASSWORD` — the app-specific password used by `notarytool`
+   - `APPLE_TEAM_ID` — the 10-character Team ID (currently `4L5KZT9954`)
+2. The job imports the certificate into a temporary keychain (secret material
+   written under `umask 077`), signs the PyInstaller `.app` **inside-out**
+   (every Mach-O file first, then framework bundles, then the outer bundle with
+   `scripts/macos/entitlements.plist`), and removes the keychain in an
+   `always()` cleanup step.
+3. It first submits a ZIP of the signed `.app` to `scripts/macos/notarize.sh`
+   (`notarytool submit --wait --output-format json`, requiring status
+   `Accepted`), **staples the app**, and validates it with `xcrun stapler
+   validate` and `spctl --assess --type execute`. It then builds the DMG from
+   the stapled app, **signs the DMG itself** (`codesign --force --timestamp`)
+   before submitting it to the same helper, staples the DMG, validates it with
+   `spctl --assess --type open --context context:primary-signature`, and mounts
+   it to confirm the **inner app's** ticket and Gatekeeper assessment. Every
+   check is release-blocking and runs before upload.
+4. **Missing secrets:** ordinary `workflow_dispatch` runs skip signing with a
+   warning; tag pushes and manual publish runs (release builds) fail closed.
+5. The entitlements file grants three hardened-runtime exceptions for the
+   frozen bundle: `com.apple.security.cs.allow-jit` (JIT/executable-memory
+   users such as Qt QML's JavaScript engine),
+   `com.apple.security.cs.allow-unsigned-executable-memory` (Python C
+   extensions), and `com.apple.security.cs.disable-library-validation`
+   (extension modules loaded by the embedded interpreter). Their individual
+   necessity has not yet been isolated by a removal test — see the P2
+   follow-up in [TO_DO.md](../TO_DO.md) — so keep the file minimal and add an
+   entitlement only with a concrete runtime failure as justification.
+6. Never commit the certificate, the `.p12` password, or the notarytool
    credentials — secrets live in the repository's encrypted secrets only.
 
 Notarization is automated-signing and malware scanning, not App Review, so a
@@ -445,6 +473,17 @@ Then re-sign and re-notarize.
    - Test on a clean system without your development environment
    - Test on different macOS versions if possible
    - Verify Gatekeeper acceptance
+   - Gatekeeper caches online verdicts, so test an offline first launch (network
+     disconnected before mounting the DMG) on a fresh Mac or VM that has never
+     assessed or launched the app; an online check on the same machine can warm
+     the cache and hide a missing ticket.
+
+7. **Disk images:**
+   - Sign the `.dmg` itself (`codesign --force --timestamp --sign "$IDENTITY" MyApp.dmg`)
+     before notarizing and stapling it. Gatekeeper checks the downloaded disk
+     image's own signature; an unsigned DMG fails `spctl --assess --type open
+     --context context:primary-signature` with `source=no usable signature`,
+     even when the app inside is signed and notarized.
 
 ## Additional Resources
 
@@ -463,7 +502,7 @@ security find-identity -v -p codesigning
 codesign --deep --force --verify --verbose \
   --sign "Developer ID Application: Your Name (TEAM_ID)" \
   --options runtime \
-  --entitlements entitlements.plist \
+  --entitlements scripts/macos/entitlements.plist \
   dist/DICOMViewerV3.app
 
 # Verify signature

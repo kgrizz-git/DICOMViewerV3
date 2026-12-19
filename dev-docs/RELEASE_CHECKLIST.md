@@ -1,6 +1,6 @@
 # Release Checklist
 
-**Last updated:** 2026-12-12
+**Last updated:** 2026-12-18
 
 Use this gate list for every tagged release. Commands, tag creation, the
 SonarQube pre-push gate, and asset rotation stay in
@@ -54,6 +54,19 @@ that procedure. The GitHub release body starts from
       summary (report-only, artifact-only) has been reviewed.
 - [ ] Release notes are prepared from [RELEASE_NOTES_TEMPLATE.md](RELEASE_NOTES_TEMPLATE.md).
 - [ ] Each platform's downloaded executable is smoke-tested from the release page.
+- [ ] The macOS DMG is signed, notarized, and stapled: on an online Mac,
+      download `DICOMViewerV3-X.Y.Z-macOS.dmg` in a browser (so it is
+      quarantined), run `xcrun stapler validate DICOMViewerV3-X.Y.Z-macOS.dmg`
+      and `spctl --assess --type open --context context:primary-signature
+      --verbose=2 DICOMViewerV3-X.Y.Z-macOS.dmg`, then mount it and run `xcrun
+      stapler validate` and `spctl --assess --type execute --verbose=2` on the
+      enclosed `DICOMViewerV3.app` (keep networking on: `stapler validate`
+      fetches the latest ticket from Apple's service). Separately, on a
+      **fresh Mac or VM** that has never assessed or launched the app,
+      download the DMG in a browser, disconnect all networking **before**
+      mounting it, drag the app to `/Applications`, and launch it: the routine
+      "downloaded from the Internet" first-launch confirmation is expected; a
+      blocking Gatekeeper dialog is a failure.
 - [ ] The minimum macOS version is verified and filled into the release notes
       (`[MIN_MACOS]`). The bundle sets no `LSMinimumSystemVersion`, so the
       `.app` declares and reports no minimum; the bundled binaries carry their
@@ -78,8 +91,6 @@ These are intentionally not part of the current release path:
 
 - **Windows installer (NSIS/Inno Setup):** zip-only for the first release;
   revisit after the first release ships.
-- **macOS signing and notarization:** deferred until credentials are available;
-  unsigned builds need the documented Gatekeeper "Open Anyway" instruction.
 - **First-release execution:** no tag has been created yet; this happens when
   the maintainer cuts the first release.
 - **README download badge/section:** add after the first tagged release ships.

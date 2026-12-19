@@ -1,0 +1,313 @@
+"""Structural and behavior checks for macOS signing/notarization in build.yml."""
+
+from __future__ import annotations
+
+import os
+import plistlib
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+_ROOT = Path(__file__).resolve().parents[1]
+_WORKFLOW_PATH = _ROOT / ".github" / "workflows" / "build.yml"
+_WORKFLOW = yaml.safe_load(_WORKFLOW_PATH.read_text())
+_ENTITLEMENTS = _ROOT / "scripts" / "macos" / "entitlements.plist"
+_NOTARIZE_SCRIPT = _ROOT / "scripts" / "macos" / "notarize.sh"
+
+_IMPORT = "Import Developer ID certificate (macOS)"
+_SIGN = "Sign macOS app (Developer ID, hardened runtime)"
+_NOTARIZE_APP = "Notarize and staple app (macOS)"
+_NOTARIZE_DMG = "Notarize and staple DMG (macOS)"
+_CLEANUP = "Remove signing certificate (macOS)"
+_SECRETS = (
+    "APPLE_CERTIFICATE_P12",
+    "APPLE_CERTIFICATE_PASSWORD",
+    "APPLE_ID",
+    "APPLE_APP_SPECIFIC_PASSWORD",
+    "APPLE_TEAM_ID",
+)
+_ENTITLEMENTS_EXPECTED = {
+    "com.apple.security.cs.allow-jit": True,
+    "com.apple.security.cs.allow-unsigned-executable-memory": True,
+    "com.apple.security.cs.disable-library-validation": True,
+}
+_XCRUN_STUB = """\
+#!/usr/bin/env bash
+printf '%s\\n' "$*" >> "$XCRUN_LOG"
+if [ "$1" = "notarytool" ] && [ "$2" = "submit" ]; then
+  if [ "$FAKE_NOTARY_STATUS" = "Accepted" ]; then
+    printf '{"id":"sub-accepted","status":"Accepted"}\\n'
+  else
+    printf '{"id":"sub-rejected","status":"Invalid"}\\n'
+  fi
+  exit 0
+fi
+if [ "$1" = "notarytool" ] && [ "$2" = "log" ]; then
+  printf '{"issues":[]}\\n'
+  exit 0
+fi
+exit 2
+"""
+
+
+def _steps() -> list[dict]:
+    return _WORKFLOW["jobs"]["build"]["steps"]
+
+
+def _by_name(name: str) -> dict:
+    return next(step for step in _steps() if step.get("name") == name)
+
+
+def _names() -> list[str]:
+    return [step.get("name") for step in _steps()]
+
+
+def _indexed(script: str, needles: list[str]) -> list[int]:
+    return [script.index(needle) for needle in needles]
+
+
+def test_signing_and_app_notarization_precede_evidence_and_dmg() -> None:
+    """The SBOM/Grype evidence and DMG must cover the signed, stapled app."""
+    names = _names()
+    ordered = [
+        "Build executable",
+        _IMPORT,
+        _SIGN,
+        "Verify frozen decoder contract and GDCM inventory",
+        "Upload frozen decoder report",
+        _NOTARIZE_APP,
+        "Prepare release evidence environment",
+        "Create DMG (macOS)",
+    ]
+    indices = [names.index(name) for name in ordered]
+    assert indices == sorted(indices)
+
+
+def test_dmg_notarization_runs_after_dmg_verification_and_before_upload() -> None:
+    names = _names()
+    notarize = names.index(_NOTARIZE_DMG)
+    assert names.index("Verify DMG contents (macOS)") < notarize
+    assert notarize < names.index("Upload build artifacts (macOS)")
+    assert notarize < names.index("Create Release (macOS DMG, tag push or manual publish)")
+
+
+def test_import_step_fails_closed_on_release_builds() -> None:
+    step = _by_name(_IMPORT)
+    assert step["id"] == "macos_signing"
+    assert "matrix.os == 'macos-latest'" in step["if"]
+    require = step["env"]["REQUIRE_SIGNING"]
+    assert "startsWith(github.ref, 'refs/tags/')" in require
+    assert "inputs.publish_to_release == true" in require
+    for secret in _SECRETS:
+        assert step["env"][secret] == "${{ secrets." + secret + " }}"
+    script = step["run"]
+    missing_loop = script.split("for name in", 1)[1].split("; do", 1)[0]
+    for secret in _SECRETS:
+        assert secret in missing_loop
+    gate = script.index('if [ "${REQUIRE_SIGNING}" = "true" ]; then')
+    fail = script.index("exit 1", gate)
+    warn = script.index("enabled=false", gate)
+    assert gate < fail < warn
+    assert 'echo "enabled=true" >> "$GITHUB_OUTPUT"' in script
+
+
+def test_import_step_keeps_secret_material_private_and_scoped() -> None:
+    step = _by_name(_IMPORT)
+    assert 'KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"' in step["run"]
+    script = step["run"]
+    assert script.index("umask 077") < script.index("cert.p12")
+    for command in (
+        "security create-keychain",
+        "security set-keychain-settings",
+        "security unlock-keychain",
+        "security import",
+        "security set-key-partition-list",
+    ):
+        assert command in script
+    assert 'rm -f "$RUNNER_TEMP/cert.p12"' in script
+    assert "head -1 || true" in script
+
+
+def test_sign_step_is_inside_out_with_hardened_runtime() -> None:
+    step = _by_name(_SIGN)
+    assert "matrix.os == 'macos-latest'" in step["if"]
+    assert "steps.macos_signing.outputs.enabled == 'true'" in step["if"]
+    assert step["timeout-minutes"] >= 60
+    script = step["run"]
+    assert "grep 'Mach-O' >/dev/null" in script
+    assert "grep -q 'Mach-O'" not in script
+    order = _indexed(
+        script,
+        [
+            "-type f -print0",
+            "-name '*.framework'",
+            '--entitlements "$ENTITLEMENTS"',
+            "codesign --verify --deep --strict",
+        ],
+    )
+    assert order == sorted(order)
+    assert script.count("--options runtime") == 3
+    assert script.count("--timestamp") == 3
+
+
+def test_app_notarization_is_stapled_and_verified_before_dmg() -> None:
+    step = _by_name(_NOTARIZE_APP)
+    assert step["if"] == (
+        "matrix.os == 'macos-latest' && steps.macos_signing.outputs.enabled == 'true'"
+    )
+    assert step["timeout-minutes"] >= 60
+    for secret in ("APPLE_ID", "APPLE_APP_SPECIFIC_PASSWORD", "APPLE_TEAM_ID"):
+        assert step["env"][secret] == "${{ secrets." + secret + " }}"
+    script = step["run"]
+    order = _indexed(
+        script,
+        [
+            "ditto -c -k --keepParent",
+            'bash scripts/macos/notarize.sh "$ZIP"',
+            'xcrun stapler staple "$APP"',
+            'xcrun stapler validate "$APP"',
+            'spctl --assess --type execute --verbose=2 "$APP"',
+        ],
+    )
+    assert order == sorted(order)
+    assert 'rm -f "$ZIP"' in script
+
+
+def test_dmg_notarization_staples_and_validates_inner_app() -> None:
+    step = _by_name(_NOTARIZE_DMG)
+    assert "matrix.os == 'macos-latest'" in step["if"]
+    assert "steps.macos_signing.outputs.enabled == 'true'" in step["if"]
+    assert step["timeout-minutes"] >= 60
+    assert step["env"]["IDENTITY"] == "${{ steps.macos_signing.outputs.identity }}"
+    for secret in ("APPLE_ID", "APPLE_APP_SPECIFIC_PASSWORD", "APPLE_TEAM_ID"):
+        assert step["env"][secret] == "${{ secrets." + secret + " }}"
+    script = step["run"]
+    order = _indexed(
+        script,
+        [
+            'codesign --force --timestamp --sign "$IDENTITY" "$DMG_NAME"',
+            'codesign --verify --verbose=2 "$DMG_NAME"',
+            'bash scripts/macos/notarize.sh "$DMG_NAME"',
+            'xcrun stapler staple "$DMG_NAME"',
+            'xcrun stapler validate "$DMG_NAME"',
+            'spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG_NAME"',
+            'hdiutil attach "$DMG_NAME"',
+            'xcrun stapler validate "$MOUNT_POINT/DICOMViewerV3.app"',
+            'spctl --assess --type execute --verbose=2 "$MOUNT_POINT/DICOMViewerV3.app"',
+        ],
+    )
+    assert order == sorted(order)
+    assert "trap cleanup_dmg EXIT" in script
+    assert "notarytool" not in script
+
+
+def test_notarize_helper_gates_on_accepted_status() -> None:
+    script = _NOTARIZE_SCRIPT.read_text()
+    assert "notarytool submit" in script
+    assert "--wait --output-format json" in script
+    gate = script.index('if [ "$status" != "Accepted" ]; then')
+    log_call = script.index("xcrun notarytool log")
+    fail = script.index("exit 1", log_call)
+    assert gate < log_call < fail
+    for name in ("APPLE_ID", "APPLE_APP_SPECIFIC_PASSWORD", "APPLE_TEAM_ID"):
+        assert f"${name}" in script
+
+
+def _fake_xcrun_bin(tmp_path: Path) -> tuple[Path, Path]:
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    log = tmp_path / "xcrun.log"
+    xcrun = bin_dir / "xcrun"
+    xcrun.write_text(_XCRUN_STUB)
+    xcrun.chmod(0o755)
+    (bin_dir / "python").symlink_to(sys.executable)
+    return bin_dir, log
+
+
+def _run_notarize(
+    tmp_path: Path, status: str, artifact: Path | None
+) -> tuple[subprocess.CompletedProcess[str], list[str]]:
+    bin_dir, log = _fake_xcrun_bin(tmp_path)
+    env = {
+        "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+        "XCRUN_LOG": str(log),
+        "FAKE_NOTARY_STATUS": status,
+        "APPLE_ID": "test-apple-id",
+        "APPLE_APP_SPECIFIC_PASSWORD": "test-app-password",
+        "APPLE_TEAM_ID": "TESTTEAMID",
+    }
+    target = artifact if artifact is not None else tmp_path / "missing.dmg"
+    result = subprocess.run(
+        ["bash", str(_NOTARIZE_SCRIPT), str(target)],
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
+    )
+    calls = log.read_text().splitlines() if log.exists() else []
+    return result, calls
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="bash is required")
+def test_notarize_helper_accepts_accepted_submission(tmp_path: Path) -> None:
+    artifact = tmp_path / "App.zip"
+    artifact.write_bytes(b"x")
+    result, calls = _run_notarize(tmp_path, "Accepted", artifact)
+    assert result.returncode == 0, result.stderr
+    assert "sub-accepted" in result.stdout
+    submit = next(call for call in calls if call.startswith("notarytool submit"))
+    assert str(artifact) in submit
+    assert "--wait --output-format json" in submit
+    assert "--apple-id test-apple-id" in submit
+    assert "--password test-app-password" in submit
+    assert "--team-id TESTTEAMID" in submit
+    assert not any(call.startswith("notarytool log") for call in calls)
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="bash is required")
+def test_notarize_helper_rejects_non_accepted_and_dumps_log(tmp_path: Path) -> None:
+    artifact = tmp_path / "App.zip"
+    artifact.write_bytes(b"x")
+    result, calls = _run_notarize(tmp_path, "Invalid", artifact)
+    assert result.returncode == 1
+    assert "finished with status 'Invalid'" in result.stderr
+    assert "sub-rejected" in result.stdout
+    assert any(call.startswith("notarytool log sub-rejected") for call in calls)
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="bash is required")
+def test_notarize_helper_requires_an_existing_artifact(tmp_path: Path) -> None:
+    result, calls = _run_notarize(tmp_path, "Accepted", None)
+    assert result.returncode == 1
+    assert "artifact not found" in result.stderr
+    assert calls == []
+
+
+def test_entitlements_are_exactly_the_reviewed_minimum() -> None:
+    assert plistlib.loads(_ENTITLEMENTS.read_bytes()) == _ENTITLEMENTS_EXPECTED
+
+
+def test_cleanup_always_restores_then_deletes_and_removes_temp_files() -> None:
+    step = _by_name(_CLEANUP)
+    assert "always()" in step["if"]
+    assert "matrix.os == 'macos-latest'" in step["if"]
+    assert "steps.macos_signing.outcome != 'skipped'" in step["if"]
+    script = step["run"]
+    assert script.index("security list-keychains") < script.index("security delete-keychain")
+    assert "original-keychains.txt" in script
+    assert 'rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/original-keychains.txt"' in script
+    assert "set -uo pipefail" in script
+
+
+def test_secret_values_are_never_echoed() -> None:
+    sources = (_WORKFLOW_PATH.read_text(), _NOTARIZE_SCRIPT.read_text())
+    for text in sources:
+        for line in text.splitlines():
+            for secret in (*_SECRETS, "KEYCHAIN_PASSWORD"):
+                if secret in line:
+                    assert not re.search(r"echo .*\$\{?" + secret, line), line
