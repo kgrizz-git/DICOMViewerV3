@@ -79,17 +79,17 @@ Sign your app bundle with the certificate:
 codesign --deep --force --verify --verbose \
   --sign "Developer ID Application: Your Name (TEAM_ID)" \
   --options runtime \
-  --entitlements entitlements.plist \
+  --entitlements scripts/macos/entitlements.plist \
   dist/DICOMViewerV3.app
 ```
 
 **Note:** The `--deep` flag is deprecated but still works. For better practice, you might want to sign individual components first, but `--deep` is simpler for PyInstaller apps.
 
-### Creating an Entitlements File
+### Entitlements File
 
-The reviewed minimal entitlements file lives at `scripts/macos/entitlements.plist`.
-For a manual run pass `--entitlements scripts/macos/entitlements.plist`; the
-samples below show the same content under a local `entitlements.plist` name:
+The reviewed minimal entitlements file is checked in at
+`scripts/macos/entitlements.plist`; the examples use that path from the
+repository root. Its contents are:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -111,7 +111,7 @@ Then use:
 codesign --deep --force --verify --verbose \
   --sign "Developer ID Application: Your Name (TEAM_ID)" \
   --options runtime \
-  --entitlements entitlements.plist \
+  --entitlements scripts/macos/entitlements.plist \
   dist/DICOMViewerV3.app
 ```
 
@@ -250,7 +250,7 @@ TEAM_ID="YOUR_TEAM_ID"
 APP_PASSWORD="YOUR_APP_SPECIFIC_PASSWORD"
 APP_PATH="dist/DICOMViewerV3.app"
 ZIP_PATH="dist/DICOMViewerV3.zip"
-ENTITLEMENTS="entitlements.plist"
+ENTITLEMENTS="scripts/macos/entitlements.plist"
 
 echo "========================================="
 echo "Code Signing and Notarization Script"
@@ -502,7 +502,7 @@ security find-identity -v -p codesigning
 codesign --deep --force --verify --verbose \
   --sign "Developer ID Application: Your Name (TEAM_ID)" \
   --options runtime \
-  --entitlements entitlements.plist \
+  --entitlements scripts/macos/entitlements.plist \
   dist/DICOMViewerV3.app
 
 # Verify signature
