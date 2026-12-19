@@ -91,4 +91,4 @@ These are intentionally not part of the current release path:
 
 - **Windows installer (NSIS/Inno Setup):** zip-only for the first release;
   revisit after the first release ships.
-- **README download badge/section:** add after the first tagged release ships.
+- **README download badge/section:** tracked in [TO_DO.md](TO_DO.md) under Release / Product.

@@ -31,12 +31,12 @@ Release assets are named `DICOMViewerV3-X.Y.Z-Windows.zip`,
 
 - **Windows:** Download `DICOMViewerV3-X.Y.Z-Windows.zip`, extract it, and run
   `DICOMViewerV3\DICOMViewerV3.exe`. No Python installation or administrator
-  rights are required.
+  rights are required. Windows builds are unsigned, so SmartScreen may show
+  "Windows protected your PC"; choose **More info → Run anyway**.
 - **macOS:** Download `DICOMViewerV3-X.Y.Z-macOS.dmg`, open it, drag
   `DICOMViewerV3.app` to Applications, and launch it. The DMG and app are
   Developer ID signed, notarized, and stapled; the routine first-launch
-  "downloaded from the Internet" confirmation is expected. A blocking
-  Gatekeeper dialog means the build is not release-ready.
+  "downloaded from the Internet" confirmation is expected.
 - **Linux:** Download `DICOMViewerV3-X.Y.Z-x86_64.AppImage`, run
   `chmod +x DICOMViewerV3-X.Y.Z-x86_64.AppImage`, then launch it.
 

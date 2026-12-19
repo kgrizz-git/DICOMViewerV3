@@ -1,6 +1,6 @@
 # Versioned Release Plan
 
-**Status:** CI/docs path implemented; first-release execution and licensing remain<br>
+**Status:** CI/docs path implemented; first signed beta `0.5.0-beta.2` prepared; licensing and cross-platform QA remain<br>
 **Priority:** P0<br>
 **Last updated:** 2026-12-19<br>
 **TO_DO ref:** Release / Product — "Make versioned release with executables"
@@ -148,20 +148,21 @@ them.
 
 ---
 
-## Phase 5 — First release execution
+## Phase 5 — Release execution
 
-- [ ] Complete every item in [RELEASE_CHECKLIST.md](../../RELEASE_CHECKLIST.md).
-      **Deferred:** no tag has been created with this process yet.
-- [ ] Decide the first release version (`v0.5.0` beta vs `v1.0.0`).
-      **Deferred:** maintainer decision; recommendation remains `v0.5.0` as a
-      beta.
+- [ ] Complete every item in [RELEASE_CHECKLIST.md](../../RELEASE_CHECKLIST.md)
+      for the next signed release (`v0.5.0-beta.2`).
+- [x] Decide the first release version (`v0.5.0` beta vs `v1.0.0`).
+      **Done:** chose `v0.5.0` beta; `v0.5.0-beta.1` shipped 2026-12-12.
 - [ ] Tag, push, and verify CI creates the release with attached executables.
-      **Deferred:** first-release execution.
-- [ ] Download and smoke-test each platform's release asset. **Deferred:** no
-      release exists yet.
+      **Prepared:** version/changelog finalization for `v0.5.0-beta.2` on a PR;
+      tag and push follow merge.
+- [ ] Download and smoke-test each platform's release asset. **Partial:**
+      signed macOS rehearsal run `50448618484` verified the DMG, inner app,
+      downloaded artifact, and GUI launch; cache-cold offline launch remains
+      (see Manual Smoke Checks); release assets await the tag.
 - [ ] Add a README download section/badge. **Deferred:** tracked in
-      `dev-docs/TO_DO.md` under Release / Product; add after the first tagged
-      release.
+      `dev-docs/TO_DO.md` under Release / Product.
 
 ---
 
