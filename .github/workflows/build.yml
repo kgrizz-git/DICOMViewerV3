@@ -959,6 +959,8 @@ jobs:
           xcrun stapler validate "$DMG_NAME"
           spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG_NAME"
           # The stapled app ticket must survive inside the DMG for offline first launch.
+          # stapler validate reads that ticket from the read-only mount and contacts
+          # Apple's ticket service for the latest copy, so runner networking is required.
           MOUNT_POINT=$(mktemp -d /tmp/dvv3-signed-dmg.XXXXXX)
           cleanup_dmg() {
             hdiutil detach "$MOUNT_POINT" -quiet || true

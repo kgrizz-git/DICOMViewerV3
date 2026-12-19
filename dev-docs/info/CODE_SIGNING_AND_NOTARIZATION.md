@@ -224,6 +224,8 @@ xcrun stapler validate dist/DICOMViewerV3.app
 
 You should see: **"The validate action worked!"**
 
+`stapler validate` contacts Apple's ticket service to compare the stapled ticket with the latest one, so it needs network access even though the stapled app itself launches offline.
+
 ## Step 9: Final Verification
 
 Test that everything works with Gatekeeper:
