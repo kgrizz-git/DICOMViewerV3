@@ -473,6 +473,10 @@ Then re-sign and re-notarize.
    - Test on a clean system without your development environment
    - Test on different macOS versions if possible
    - Verify Gatekeeper acceptance
+   - Gatekeeper caches online verdicts, so test an offline first launch (network
+     disconnected before mounting the DMG) on a fresh Mac or VM that has never
+     assessed or launched the app; an online check on the same machine can warm
+     the cache and hide a missing ticket.
 
 7. **Disk images:**
    - Sign the `.dmg` itself (`codesign --force --timestamp --sign "$IDENTITY" MyApp.dmg`)

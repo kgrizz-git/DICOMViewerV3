@@ -54,17 +54,19 @@ that procedure. The GitHub release body starts from
       summary (report-only, artifact-only) has been reviewed.
 - [ ] Release notes are prepared from [RELEASE_NOTES_TEMPLATE.md](RELEASE_NOTES_TEMPLATE.md).
 - [ ] Each platform's downloaded executable is smoke-tested from the release page.
-- [ ] The macOS DMG is signed, notarized, and stapled: after downloading it in
-      a browser (so it is quarantined), with networking still on, `xcrun stapler
-      validate DICOMViewerV3-X.Y.Z-macOS.dmg` and `spctl --assess --type open
-      --context context:primary-signature --verbose=2
-      DICOMViewerV3-X.Y.Z-macOS.dmg` pass; after mounting, `xcrun stapler
-      validate` and `spctl --assess --type execute --verbose=2` also pass on the
+- [ ] The macOS DMG is signed, notarized, and stapled: on an online Mac,
+      download `DICOMViewerV3-X.Y.Z-macOS.dmg` in a browser (so it is
+      quarantined), run `xcrun stapler validate DICOMViewerV3-X.Y.Z-macOS.dmg`
+      and `spctl --assess --type open --context context:primary-signature
+      --verbose=2 DICOMViewerV3-X.Y.Z-macOS.dmg`, then mount it and run `xcrun
+      stapler validate` and `spctl --assess --type execute --verbose=2` on the
       enclosed `DICOMViewerV3.app` (keep networking on: `stapler validate`
-      fetches the latest ticket from Apple's service). Disconnect the network
-      and launch the app from `/Applications`: the routine "downloaded from the
-      Internet" first-launch confirmation is expected; a blocking Gatekeeper
-      dialog is a failure.
+      fetches the latest ticket from Apple's service). Separately, on a
+      **fresh Mac or VM** that has never assessed or launched the app,
+      download the DMG in a browser, disconnect all networking **before**
+      mounting it, drag the app to `/Applications`, and launch it: the routine
+      "downloaded from the Internet" first-launch confirmation is expected; a
+      blocking Gatekeeper dialog is a failure.
 - [ ] The minimum macOS version is verified and filled into the release notes
       (`[MIN_MACOS]`). The bundle sets no `LSMinimumSystemVersion`, so the
       `.app` declares and reports no minimum; the bundled binaries carry their
