@@ -500,8 +500,9 @@ def test_filter_highlight_cache_paints_match_without_qtextdocument(qapp) -> None
     painter.end()
     assert len(cache._cache) == 1
     image = pixmap.toImage()
-    # Highlight band should differ from plain background.
-    assert image.pixelColor(40, 10).lightness() != image.pixelColor(4, 10).lightness()
+    # The highlight band is painted; where it lands depends on the platform's font.
+    colors = {image.pixelColor(x, y).name() for x in range(200) for y in range(20)}
+    assert hl.name() in colors
 
 
 def test_delegate_filter_highlight_paints_on_match(qapp) -> None:

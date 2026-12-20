@@ -12,7 +12,6 @@ from pathlib import Path
 
 import pytest
 import yaml
-from symlink_helpers import symlink_or_skip
 
 _ROOT = Path(__file__).resolve().parents[1]
 _WORKFLOW_PATH = _ROOT / ".github" / "workflows" / "build.yml"
@@ -226,8 +225,13 @@ def _fake_xcrun_bin(tmp_path: Path) -> tuple[Path, Path]:
     xcrun = bin_dir / "xcrun"
     xcrun.write_text(_XCRUN_STUB)
     xcrun.chmod(0o755)
-    symlink_or_skip(bin_dir / "python", sys.executable)
+    (bin_dir / "python").symlink_to(sys.executable)
     return bin_dir, log
+
+
+_POSIX_ONLY = pytest.mark.skipif(
+    os.name == "nt", reason="runs the macOS notarize script with POSIX stubs"
+)
 
 
 def _run_notarize(
@@ -255,6 +259,7 @@ def _run_notarize(
 
 
 @pytest.mark.skipif(shutil.which("bash") is None, reason="bash is required")
+@_POSIX_ONLY
 def test_notarize_helper_accepts_accepted_submission(tmp_path: Path) -> None:
     artifact = tmp_path / "App.zip"
     artifact.write_bytes(b"x")
@@ -271,6 +276,7 @@ def test_notarize_helper_accepts_accepted_submission(tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(shutil.which("bash") is None, reason="bash is required")
+@_POSIX_ONLY
 def test_notarize_helper_rejects_non_accepted_and_dumps_log(tmp_path: Path) -> None:
     artifact = tmp_path / "App.zip"
     artifact.write_bytes(b"x")
@@ -282,6 +288,7 @@ def test_notarize_helper_rejects_non_accepted_and_dumps_log(tmp_path: Path) -> N
 
 
 @pytest.mark.skipif(shutil.which("bash") is None, reason="bash is required")
+@_POSIX_ONLY
 def test_notarize_helper_requires_an_existing_artifact(tmp_path: Path) -> None:
     result, calls = _run_notarize(tmp_path, "Accepted", None)
     assert result.returncode == 1

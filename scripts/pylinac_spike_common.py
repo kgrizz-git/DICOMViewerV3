@@ -50,6 +50,8 @@ _DUMP_DROP_KEYS_LOWER = frozenset(
 _UNIX_ABS = re.compile(r"(?<![\w./-])(/[\w./-]+)")
 _WIN_ABS = re.compile(r"(?<![\w:])[A-Za-z]:[\\/][\w. \\/-]+")
 _WIN_UNC_ABS = re.compile(r'(?<!\\)\\\\[^\\/:*?"<>|\r\n]+(?:\\[^\\/:*?"<>|\r\n]+)+')
+# Drive-less Windows home paths, including embedded ones; runs to end of line.
+_WIN_ROOTED_HOME = re.compile(r"\\Users\\[^\r\n]+", re.IGNORECASE)
 # DICOM UID-shaped dotted decimals: roots 0/1/2, ≥3 components (covers 2.25.*).
 _UID_LIKE = re.compile(r"\b(?:0|1|2)(?:\.\d+){2,}\b")
 
@@ -108,6 +110,7 @@ def redact_paths_in_value(value: Any) -> Any:
             return "<redacted-path>"
         replaced = _WIN_UNC_ABS.sub("<redacted-path>", value)
         replaced = _WIN_ABS.sub("<redacted-path>", replaced)
+        replaced = _WIN_ROOTED_HOME.sub("<redacted-path>", replaced)
         replaced = _UNIX_ABS.sub("<redacted-path>", replaced)
         return replaced
     if isinstance(value, dict):

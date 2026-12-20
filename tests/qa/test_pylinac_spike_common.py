@@ -35,6 +35,11 @@ def test_dump_redacts_embedded_windows_unc_paths() -> None:
     assert "private" not in str(redacted)
 
 
+def test_dump_redacts_embedded_drive_less_windows_path() -> None:
+    redacted = redact_results_dump({"notes": r"read \Users\example\a b\x.dcm failed"})
+    assert redacted["notes"] == "read <redacted-path>"
+
+
 def test_dump_drops_institution_address_and_station_keys() -> None:
     tree = {
         "phantom_model": "ACR MRI Large",

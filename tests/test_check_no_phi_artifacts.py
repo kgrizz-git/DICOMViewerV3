@@ -721,7 +721,8 @@ def test_archive_member_name_is_blocked_without_echoing_it(repo):
 def test_absolute_and_escaping_symlinks_are_blocked(repo, target):
     link = repo / "linked-data"
     symlink_or_skip(link, target)
-    subprocess.run(["git", "add", "-f", "linked-data"], cwd=repo, check=True)
+    add = ["git", "-c", "core.symlinks=true", "add", "-f", "linked-data"]
+    subprocess.run(add, cwd=repo, check=True)
     assert phi.check_symlinks(["linked-data"], repo)
     assert _run(repo) == 1
 
