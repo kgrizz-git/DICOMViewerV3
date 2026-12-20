@@ -20,6 +20,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from symlink_helpers import symlink_or_skip
 
 _SCRIPT = (
     Path(__file__).resolve().parent.parent / "scripts" / "check_no_phi_artifacts.py"
@@ -719,7 +720,7 @@ def test_archive_member_name_is_blocked_without_echoing_it(repo):
 @pytest.mark.parametrize("target", ["/private/clinical", "../../outside"])
 def test_absolute_and_escaping_symlinks_are_blocked(repo, target):
     link = repo / "linked-data"
-    link.symlink_to(target)
+    symlink_or_skip(link, target)
     subprocess.run(["git", "add", "-f", "linked-data"], cwd=repo, check=True)
     assert phi.check_symlinks(["linked-data"], repo)
     assert _run(repo) == 1

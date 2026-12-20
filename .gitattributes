@@ -1,3 +1,5 @@
+# Keep LF in every checkout: the PHI gate compares reviewed files byte for byte.
+* text=auto eol=lf
 # cmd.exe parses labels and goto targets reliably only with CRLF line endings.
 *.bat text eol=crlf
 *.cmd text eol=crlf

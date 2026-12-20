@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import Counter
+
 from perf_budget import assert_near_linear, fastest_pair
 from pydicom.dataset import Dataset
 from pydicom.tag import Tag
@@ -271,6 +273,17 @@ def test_panel_stripe_recompute_scales_near_linearly(qapp) -> None:
     )
 
 
+def _fill_color(image, rect) -> QColor:
+    """Return the most common color in *rect*: its fill, wherever the glyphs land."""
+    area = rect.intersected(image.rect())
+    counts = Counter(
+        image.pixel(x, y)
+        for x in range(area.left(), area.right() + 1)
+        for y in range(area.top(), area.bottom() + 1)
+    )
+    return QColor(counts.most_common(1)[0][0])
+
+
 def test_themed_heading_fill_and_name_column_stripe(qapp) -> None:
     """With the real light QSS applied, heading fill and Name-column stripes show."""
     from gui.main_window_theme import get_theme_stylesheet
@@ -298,10 +311,7 @@ def test_themed_heading_fill_and_name_column_stripe(qapp) -> None:
         image = pixmap.toImage()
 
         header_rect = tree.visualItemRect(header)
-        heading_px = image.pixelColor(
-            min(header_rect.left() + 180, header_rect.right() - 4),
-            header_rect.center().y(),
-        )
+        heading_px = _fill_color(image, header_rect)
         band, _fg = group_header_colors(tree.palette())
         pane = QColor("#ffffff")
         assert abs(heading_px.lightness() - pane.lightness()) > 8
@@ -310,10 +320,7 @@ def test_themed_heading_fill_and_name_column_stripe(qapp) -> None:
         odd_row = header.child(1)
         assert odd_row is not None
         odd_rect = tree.visualItemRect(odd_row)
-        name_px = image.pixelColor(
-            min(odd_rect.left() + 180, odd_rect.right() - 4),
-            odd_rect.center().y(),
-        )
+        name_px = _fill_color(image, odd_rect)
         alt = tree.palette().color(QPalette.ColorRole.AlternateBase)
         assert abs(name_px.lightness() - pane.lightness()) > 4
         assert abs(name_px.lightness() - alt.lightness()) <= 50
@@ -509,16 +516,23 @@ def test_delegate_filter_highlight_paints_on_match(qapp) -> None:
     delegate = panel._metadata_tree_delegate
     assert delegate is not None
     index = panel.tree_widget.indexFromItem(row, 1)
-    pixmap = QPixmap(240, 20)
-    pixmap.fill(QColor("#ffffff"))
-    painter = QPainter(pixmap)
-    option = QStyleOptionViewItem()
-    option.rect = QRect(0, 0, 240, 20)
-    option.palette = panel.tree_widget.palette()
-    option.state = QStyle.StateFlag.State_Enabled
-    delegate.paint(painter, option, index)
-    painter.end()
-    assert pixmap.toImage().pixelColor(60, 10).lightness() != pixmap.toImage().pixelColor(4, 10).lightness()
+
+    def paint():
+        pixmap = QPixmap(240, 20)
+        pixmap.fill(QColor("#ffffff"))
+        painter = QPainter(pixmap)
+        option = QStyleOptionViewItem()
+        option.rect = QRect(0, 0, 240, 20)
+        option.palette = panel.tree_widget.palette()
+        option.state = QStyle.StateFlag.State_Enabled
+        delegate.paint(painter, option, index)
+        painter.end()
+        return pixmap.toImage()
+
+    # Compare whole rows: fixed sample points depend on the platform's font.
+    highlighted = paint()
+    delegate._filter_needle = ""
+    assert highlighted != paint()
 
 
 def test_filter_no_match_shows_clear_and_restores_rows(qapp) -> None:

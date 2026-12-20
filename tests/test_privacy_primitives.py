@@ -301,3 +301,9 @@ def test_safe_storage_allows_private_destination_below_launch_directory(
             "{}",
             source_root=checkout,
         )
+
+
+def test_redact_text_covers_drive_less_windows_home_path() -> None:
+    redacted = redact_text(r"open \Users\example\secret\scan.dcm failed")
+    assert "example" not in redacted
+    assert "secret" not in redacted

@@ -8,6 +8,7 @@ monkeypatched so no folder is actually opened.
 
 from __future__ import annotations
 
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -101,7 +102,7 @@ class TestOpenLocation:
         assert result is True
         opener.assert_called_once()
         opened = opener.call_args.args[0].toLocalFile()
-        assert opened == str(db_dir)
+        assert Path(opened) == db_dir
 
     def test_walks_up_to_existing_ancestor(self, qapp, tmp_path):
         cfg = _config(str(tmp_path / "a" / "b" / "study_index.sqlite"))
@@ -109,4 +110,4 @@ class TestOpenLocation:
             result = sii.open_study_index_location(cfg)
         assert result is True
         opened = opener.call_args.args[0].toLocalFile()
-        assert opened == str(tmp_path)
+        assert Path(opened) == tmp_path

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -98,6 +99,7 @@ def test_timeout_is_error_without_output(
     assert "MATCHED-CANARY" not in result.summary()
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX permission bits")
 def test_private_report_rejects_group_permissions(tmp_path: Path) -> None:
     report = tmp_path / "report.json"
     report.write_text("{}", encoding="utf-8")

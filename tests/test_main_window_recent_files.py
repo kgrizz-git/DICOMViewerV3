@@ -214,28 +214,28 @@ def test_recent_menu_context_menu_does_not_leak_actions_on_repeated_open(
 
 @pytest.mark.qt
 def test_remove_recent_file_updates_config_and_menu(main_window, config_manager):
-    paths = ["/data/a", "/data/b", "/data/c"]
+    a, b, c = paths = [os.path.abspath(f"/data/{name}") for name in "abc"]
     _seed_recent_files(config_manager, paths)
     main_window._update_recent_menu()
 
-    main_window._remove_recent_file("/data/b")
+    main_window._remove_recent_file(b)
 
-    assert config_manager.get_recent_files() == ["/data/c", "/data/a"]
+    assert config_manager.get_recent_files() == [c, a]
     actions = _enabled_recent_actions(main_window.recent_menu)
-    assert [a.data() for a in actions] == ["/data/c", "/data/a"]
+    assert [a.data() for a in actions] == [c, a]
 
 
 @pytest.mark.qt
 def test_move_recent_file_updates_config_and_menu(main_window, config_manager):
-    paths = ["/data/a", "/data/b", "/data/c"]
+    a, b, c = paths = [os.path.abspath(f"/data/{name}") for name in "abc"]
     _seed_recent_files(config_manager, paths)
     main_window._update_recent_menu()
 
-    main_window._move_recent_file("/data/c", direction="down")
+    main_window._move_recent_file(c, direction="down")
 
-    assert config_manager.get_recent_files() == ["/data/b", "/data/c", "/data/a"]
+    assert config_manager.get_recent_files() == [b, c, a]
     actions = _enabled_recent_actions(main_window.recent_menu)
-    assert [a.data() for a in actions] == ["/data/b", "/data/c", "/data/a"]
+    assert [a.data() for a in actions] == [b, c, a]
 
 
 @pytest.mark.qt

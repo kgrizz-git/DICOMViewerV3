@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from symlink_helpers import symlink_or_skip
 
 _ROOT = Path(__file__).resolve().parents[1]
 _WORKFLOW_PATH = _ROOT / ".github" / "workflows" / "build.yml"
@@ -225,7 +226,7 @@ def _fake_xcrun_bin(tmp_path: Path) -> tuple[Path, Path]:
     xcrun = bin_dir / "xcrun"
     xcrun.write_text(_XCRUN_STUB)
     xcrun.chmod(0o755)
-    (bin_dir / "python").symlink_to(sys.executable)
+    symlink_or_skip(bin_dir / "python", sys.executable)
     return bin_dir, log
 
 

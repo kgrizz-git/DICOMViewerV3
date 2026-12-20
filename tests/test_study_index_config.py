@@ -36,7 +36,7 @@ class TestDbPath:
     def test_default_uses_protected_when_no_legacy(self, tmp_path):
         host = _make_host(tmp_path)
         path = host.get_default_study_index_db_path()
-        assert path.endswith("study-index/study_index.sqlite")
+        assert Path(path).parts[-2:] == ("study-index", "study_index.sqlite")
         assert "private" in path
 
     def test_default_keeps_legacy_when_protected_absent(self, tmp_path):

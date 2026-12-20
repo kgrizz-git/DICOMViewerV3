@@ -13,6 +13,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from symlink_helpers import symlink_or_skip
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = REPO_ROOT / "scripts" / "check_user_docs_links.py"
 
@@ -137,7 +139,7 @@ class TestUserDocsDevDocsBoundary(unittest.TestCase):
             plan = dev_docs / "plans" / "REAL_PLAN.md"
             plan.write_text("# plan\n")
             link = user_docs / "guide.md"
-            link.symlink_to(Path("..") / "dev-docs" / "plans" / "REAL_PLAN.md")
+            symlink_or_skip(link, Path("..") / "dev-docs" / "plans" / "REAL_PLAN.md")
             # Content with a link that resolves outside user-docs/.
             plan.write_text("See [todo](../dev-docs/TO_DO.md).\n")
             proc = self._run_on_tree(tmp)
@@ -449,7 +451,9 @@ class TestInlineSrcCodePaths(unittest.TestCase):
             (dev_docs / "plans" / "completed" / "OLD.md").write_text(
                 "Back then it was `src/core/mpr_controller.py`.\n"
             )
-            (dev_docs / "NOTE.md").symlink_to(Path("plans/completed") / "OLD.md")
+            symlink_or_skip(
+                dev_docs / "NOTE.md", Path("plans/completed") / "OLD.md"
+            )
             proc = self._run_on_tree(tmp)
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
@@ -465,6 +469,6 @@ class TestInlineSrcCodePaths(unittest.TestCase):
             (tmp / "CHANGELOG.md").write_text(
                 "Once lived at `src/core/mpr_controller.py`.\n"
             )
-            (dev_docs / "NOTE.md").symlink_to(Path("..") / "CHANGELOG.md")
+            symlink_or_skip(dev_docs / "NOTE.md", Path("..") / "CHANGELOG.md")
             proc = self._run_on_tree(tmp)
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)

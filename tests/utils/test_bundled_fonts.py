@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from unittest.mock import patch
 
 from PySide6.QtGui import QFont
@@ -102,7 +103,7 @@ def test_get_bundled_ttf_path() -> None:
         patch("sys._MEIPASS", fake_meipass, create=True),
     ):
         frozen_path = get_bundled_ttf_path("IBM Plex Sans", "Regular")
-        assert frozen_path.startswith(fake_meipass)
+        assert Path(frozen_path).is_relative_to(fake_meipass)
         assert "resources" in frozen_path
         assert "fonts" in frozen_path
 

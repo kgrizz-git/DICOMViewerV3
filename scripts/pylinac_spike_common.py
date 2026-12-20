@@ -57,7 +57,7 @@ _UID_LIKE = re.compile(r"\b(?:0|1|2)(?:\.\d+){2,}\b")
 def _looks_like_absolute_path(text: str) -> bool:
     if not text or len(text) < 3:
         return False
-    if text.startswith("/"):
+    if text.startswith(("/", "\\")):  # Includes drive-less "\\Users\\..." paths.
         return True
     if len(text) >= 3 and text[1] == ":" and text[2] in ("/", "\\"):
         return True

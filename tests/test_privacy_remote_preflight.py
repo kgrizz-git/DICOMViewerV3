@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -58,6 +59,10 @@ def test_gitleaks_wrapper_never_relays_tool_output(tmp_path):
         encoding="utf-8",
     )
     fake.chmod(0o700)
+    if os.name == "nt":  # Windows cannot execute a shebang script directly.
+        shim = tmp_path / "fake-gitleaks.cmd"
+        shim.write_text(f'@"{sys.executable}" "{fake}" %*\n', encoding="utf-8")
+        fake = shim
     code, message = gitleaks.run_scan(repo, "staged", executable=str(fake))
     assert code == 1
     assert "SentinelSecret" not in message

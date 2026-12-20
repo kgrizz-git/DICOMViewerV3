@@ -15,6 +15,7 @@ from scripts.build_lgpl_ffmpeg import (
     TarballDigestError,
     audit_ffmpeg_outputs,
     configure_command,
+    ffmpeg_exe_name,
     find_forbidden_enable_flags,
     pyinstaller_binary_entry,
     pyinstaller_data_entry,
@@ -183,7 +184,7 @@ def test_stage_replaces_stale_lgplv3_notice(tmp_path: Path, monkeypatch: pytest.
 
     stage_built_ffmpeg(built, source, "--disable-gpl --disable-nonfree")
     assert (stage / "COPYING.LGPLv2.1").is_file()
-    assert (stage / "ffmpeg").is_file()
+    assert (stage / ffmpeg_exe_name()).is_file()
     assert not (stage / "COPYING.LGPLv3").exists()
 
 
