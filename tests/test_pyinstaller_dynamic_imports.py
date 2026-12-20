@@ -4,6 +4,8 @@ PyInstaller follows static imports only. A first-party module loaded through
 ``importlib.import_module("...")`` is left out of the bundle unless the spec lists
 it in ``hiddenimports``; v0.5.0-beta.1 and beta.2 could not open files for that
 reason. This test parses source and spec; it neither builds nor executes them.
+It sees direct calls only, not other loader APIs or an aliased import function; the
+frozen smoke in ``scripts/check_frozen_app.py`` is the backstop.
 """
 
 from __future__ import annotations
@@ -46,8 +48,10 @@ def _dynamic_imports(src: Path) -> tuple[dict[str, list[str]], list[tuple[str, s
             if called not in _IMPORT_CALLS:
                 continue
             argument = node.args[0] if node.args else None
-            if not isinstance(argument, ast.Constant) or not isinstance(
-                argument.value, str
+            if (
+                not isinstance(argument, ast.Constant)
+                or not isinstance(argument.value, str)
+                or argument.value.startswith(".")  # Relative: needs review too.
             ):
                 non_literal.append((relative, ast.unparse(node)))
             elif _is_first_party(argument.value, src):
@@ -100,7 +104,8 @@ def test_guard_reports_a_missing_module(tmp_path: Path) -> None:
     (package / "lazy.py").write_text("", encoding="utf-8")
     (package / "caller.py").write_text(
         'import importlib\nimportlib.import_module("core.lazy")\n'
-        'importlib.import_module("cv2")\nimportlib.import_module(name)\n',
+        'importlib.import_module("cv2")\nimportlib.import_module(name)\n'
+        'importlib.import_module(".lazy", "core")\n',
         encoding="utf-8",
     )
 
@@ -109,5 +114,6 @@ def test_guard_reports_a_missing_module(tmp_path: Path) -> None:
     }
     assert not _missing(tmp_path, "Analysis(hiddenimports=['core.lazy'])")
     assert _dynamic_imports(tmp_path)[1] == [
-        ("core/caller.py", "importlib.import_module(name)")
+        ("core/caller.py", "importlib.import_module(name)"),
+        ("core/caller.py", "importlib.import_module('.lazy', 'core')"),
     ]

@@ -131,7 +131,8 @@ notarization and publishing. A failure blocks the release.
   app reports whether its raw streams were `None`, and the checker requires it.
 - [x] Input: the existing reviewed synthetic fixtures in
   `tests/fixtures/dicom_decoder/`. Add no new DICOM files.
-- [x] `QT_QPA_PLATFORM=offscreen`; assert that the plugin is in each bundle.
+- [x] `QT_QPA_PLATFORM=offscreen`. A bundle without that plugin fails the check
+  because the app cannot start and writes no report.
 - [x] Timeout: 5 minutes per launch, 15 for the step. Upload the JSON report with
   short retention, as the decoder step does.
 

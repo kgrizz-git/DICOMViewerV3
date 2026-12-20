@@ -17,6 +17,7 @@ import csv
 import json
 import sys
 import tempfile
+import threading
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -51,6 +52,9 @@ class _FailureRecorder:
 
     def install(self) -> None:
         sys.excepthook = self.exception_hook
+        threading.excepthook = lambda args: self.record_exception(
+            args.exc_type, args.exc_value
+        )
 
         def message_box(*_args: Any, **_kwargs: Any) -> QMessageBox.StandardButton:
             self.failures.append("UNEXPECTED_MESSAGE_BOX")
