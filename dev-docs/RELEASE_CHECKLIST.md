@@ -1,6 +1,6 @@
 # Release Checklist
 
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-20
 
 Use this gate list for every tagged release. Commands, tag creation, the
 SonarQube pre-push gate, and asset rotation stay in
@@ -75,7 +75,9 @@ that procedure. The GitHub release body starts from
       with `minos 15.0` and whose Qt frameworks with `minos 13.0` (checked
       2026-12-09 with `vtool -show-build` on the PyPI wheel), so the expected
       floor is macOS 15. Launch the release DMG on the oldest macOS you intend to support
-      before stating a floor.
+      before stating a floor. The maintainer's oldest available Mac is a MacBook Air
+      on macOS 15.8; a pass there verifies 15.8, not 15.0, so state the tested
+      version.
 
 ## After the release
 

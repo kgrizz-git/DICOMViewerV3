@@ -446,6 +446,32 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+      - name: Verify the frozen app opens a folder and exports
+        shell: bash
+        timeout-minutes: 15
+        # Opens the synthetic fixtures in the real app and exports ROI statistics.
+        # This catches modules PyInstaller could not see; a boot check does not.
+        run: |
+          set -euo pipefail
+          case "${{ matrix.os }}" in
+            windows-*) executable="dist/DICOMViewerV3/DICOMViewerV3.exe" ;;
+            macos-*) executable="dist/DICOMViewerV3.app/Contents/MacOS/DICOMViewerV3" ;;
+            *) executable="dist/DICOMViewerV3/DICOMViewerV3" ;;
+          esac
+          python scripts/check_frozen_app.py \
+            --executable "${executable}" \
+            --fixtures tests/fixtures/dicom_decoder \
+            --report "${RUNNER_TEMP}/frozen-app-report-${{ matrix.os }}.json"
+
+      - name: Upload frozen app report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: frozen-app-report-${{ matrix.os }}
+          path: ${{ runner.temp }}/frozen-app-report-${{ matrix.os }}.json
+          retention-days: 7
+          if-no-files-found: warn
+
       - name: Notarize and staple app (macOS)
         if: matrix.os == 'macos-latest' && steps.macos_signing.outputs.enabled == 'true'
         shell: bash

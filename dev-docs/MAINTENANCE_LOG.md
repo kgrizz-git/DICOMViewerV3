@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-20
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-20
+
+- **Frozen builds checked for missing modules and tested by opening a study.** The MSIX Phase 2 smoke showed that the built app could not open anything: PyInstaller does not follow `importlib.import_module()`, and `core.loading_pipeline_async`, `core.loader_worker`, and the three `core.roi_export_*` writers were not in the spec. `tests/test_pyinstaller_dynamic_imports.py` now fails on any PR that adds a first-party dynamic import without a `hiddenimports` entry. `build.yml` now runs `scripts/check_frozen_app.py` on every platform: it opens the synthetic decoder fixtures in the built app and exports ROI statistics in all three formats, and on Windows repeats this with no standard streams. Plan: [frozen build hotfix](plans/FROZEN_BUILD_MISSING_MODULES_HOTFIX_PLAN.md).
 
 ## 2026-12-19
 

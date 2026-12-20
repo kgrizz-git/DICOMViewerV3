@@ -2,7 +2,7 @@
 
 **Created:** 2026-12-20
 **Last updated:** 2026-12-20
-**Status:** Reviewed 2026-12-20 (Devin, SWE-2 Flash Medium: approve with changes; changes applied below). Implementation in progress.
+**Status:** Reviewed 2026-12-20 (Devin, SWE-2 Flash Medium: approve with changes; changes applied below). Phases 1-4 implemented; code review, CI on macOS/Linux, and the MSIX rerun are pending.
 **Priority:** P0. Packaged builds cannot open any file or folder.
 
 ## Problem and evidence
@@ -43,7 +43,7 @@ release notes, MSIX settings redirection, and replacing the `importlib` calls
 
 ## Phase 1: bundle the modules
 
-- [ ] Add to `hiddenimports` in `DICOMViewerV3.spec`:
+- [x] Add to `hiddenimports` in `DICOMViewerV3.spec`:
   `core.loading_pipeline_async`, `core.loader_worker`, `core.roi_export_txt`,
   `core.roi_export_csv`, `core.roi_export_xlsx`, `core.roi_export_service`. The
   last is already bundled through a static import, but the three writers also load
@@ -52,31 +52,31 @@ release notes, MSIX settings redirection, and replacing the `importlib` calls
 
 ## Phase 2: guard test (runs on every PR; fast, no build)
 
-- [ ] New `tests/test_pyinstaller_dynamic_imports.py`. Parse `src/**/*.py` with
+- [x] New `tests/test_pyinstaller_dynamic_imports.py`. Parse `src/**/*.py` with
   `ast`, collect literal arguments to `importlib.import_module(...)`,
   `import_module(...)` and `__import__(...)`, and keep first-party modules (those
   that resolve under `src/`).
-- [ ] Parse the spec with `ast` (do not execute it), read the string literals in
+- [x] Parse the spec with `ast` (do not execute it), read the string literals in
   `hiddenimports`, and fail with the missing module and its call site.
-- [ ] Fail on a non-literal first-party-looking call unless it is on a short
+- [x] Fail on a non-literal first-party-looking call unless it is on a short
   reviewed allowlist. `tools/annotation_overlay_bitmap.py` passes
   `import_module` as a parameter for optional third-party packages; it must not
   trip the test.
-- [ ] Include a negative case: a synthetic source and spec that must fail.
+- [x] Include a negative case: a synthetic source and spec that must fail.
 
 ## Phase 3: make crashes visible without a console
 
-- [ ] `src/utils/privacy/streams.py`: when the wrapped stream is `None`, discard
+- [x] `src/utils/privacy/streams.py`: when the wrapped stream is `None`, discard
   output safely. `write` returns the text length, `flush` does nothing, and
   attribute access behaves like a text stream. Wrapping a handle on `os.devnull`
   is the simplest way to get all three. Redaction is unchanged for real streams.
-- [ ] `src/main.py`: `exception_hook` must show its dialog even if logging
+- [x] `src/main.py`: `exception_hook` must show its dialog even if logging
   raises. Keep the dialog text unchanged (no private details).
-- [ ] `install_application_privacy_boundaries()`: call `install_privacy_streams()`
+- [x] `install_application_privacy_boundaries()`: call `install_privacy_streams()`
   before `logging.basicConfig`. Today the handler captures the raw `None`, so
   logging would stay dead in windowed builds even after the wrapper fix. Test that
   the root handler's stream is a `PrivacyTextStream`.
-- [ ] Tests: subprocess with both streams set to `None` before startup; assert
+- [x] Tests: subprocess with both streams set to `None` before startup; assert
   `print`, a log call, and `exception_hook` do not raise, and that the dialog
   call is reached (patched `QMessageBox.critical`). Add a regression test that
   redaction still applies to a real stream.
@@ -92,55 +92,58 @@ notarization and publishing. A failure blocks the release.
 
 ### App side
 
-- [ ] New `src/core/`-independent module `src/frozen_app_smoke.py` (it needs both
+- [x] New `src/core/`-independent module `src/frozen_app_smoke.py` (it needs both
   `gui` and `core`; confirm placement with `check_architecture_boundaries.py`),
   entered from `main()` by `--app-smoke <input-dir> --app-smoke-report <file>`.
   Unlike the decoder smoke, it must run after the normal imports and the normal
   privacy setup, because that is what failed.
-- [ ] `main()` builds the real `DICOMViewerApp` as usual, then passes that instance
+- [x] `main()` builds the real `DICOMViewerApp` as usual, then passes that instance
   to the smoke instead of calling `run()`, so the disclaimer does not appear. The
   smoke module must not import `main`: the app runs as `__main__`, so that would
   execute the file twice. Show the main window and run the event loop.
-- [ ] **Open:** emit `main_window.open_files_from_paths_requested`, the signal
+- [x] **Open:** emit `main_window.open_files_from_paths_requested`, the signal
   used by drag-and-drop, so the real handler, worker thread, organiser and
   first-slice display all run. Pass when the expected study, series and instance
   counts are loaded and the focused pane has an image.
-- [ ] **Export ROI statistics:** add one rectangle ROI through the real ROI
+- [x] **Export ROI statistics:** add one rectangle ROI through the real ROI
   manager, then call `roi_export_service.run_export` for TXT, CSV and XLSX.
   Reopen each file and check that it contains the ROI row.
-- [ ] Fail, rather than hang, on an unexpected dialog or an uncaught exception.
+- [x] Fail, rather than hang, on an unexpected dialog or an uncaught exception.
   Inside the smoke only, replace the `QMessageBox` static methods and
   `QDialog.exec` with versions that record a failure and return. The checker's
   timeout is the backstop. The loading progress dialog does not use `exec`.
-- [ ] The smoke flag must add no behaviour to a normal launch.
+- [x] The smoke flag must add no behaviour to a normal launch.
 
 ### Checker side
 
-- [ ] New `scripts/check_frozen_app.py`, following `check_frozen_decoder.py`:
+- [x] New `scripts/check_frozen_app.py`, following `check_frozen_decoder.py`:
   own process group, whole-tree kill on timeout, fixed failure codes and a
   path-free JSON report. Extract the shared process handling instead of copying.
-- [ ] Give the child temporary `APPDATA`, `LOCALAPPDATA`, `HOME`, `XDG_STATE_HOME`,
+- [x] Give the child temporary `APPDATA`, `LOCALAPPDATA`, `HOME`, `XDG_STATE_HOME`,
   `XDG_CONFIG_HOME` and `XDG_CACHE_HOME`, so it never touches real settings.
-- [ ] The checker writes the seed `dicom_viewer_config.json` there, with
+- [x] The checker writes the seed `dicom_viewer_config.json` there, with
   `study_index_auto_add_consent` and `study_index_auto_add_on_open` both `false`,
   so the first-open prompt cannot appear and no index is written.
-- [ ] Return results in a report file, not stdout, so the app can also run
+- [x] Return results in a report file, not stdout, so the app can also run
   without usable standard streams. On Windows, run it once that way: this is how
   users run it and what hid the error. Use a detached process with no redirected
   handles; pipes or `DEVNULL` give the app a valid stream and mask the problem. The
   app reports whether its raw streams were `None`, and the checker requires it.
-- [ ] Input: the existing reviewed synthetic fixtures in
+- [x] Input: the existing reviewed synthetic fixtures in
   `tests/fixtures/dicom_decoder/`. Add no new DICOM files.
-- [ ] `QT_QPA_PLATFORM=offscreen`; assert that the plugin is in each bundle.
-- [ ] Timeout: 5 minutes per launch, 15 for the step. Upload the JSON report with
+- [x] `QT_QPA_PLATFORM=offscreen`; assert that the plugin is in each bundle.
+- [x] Timeout: 5 minutes per launch, 15 for the step. Upload the JSON report with
   short retention, as the decoder step does.
 
 ### Tests
 
-- [ ] Run the smoke from source in the normal test suite (subprocess, offscreen),
+- [x] Run the smoke from source in the normal test suite (subprocess, offscreen),
   so it cannot rot between releases.
-- [ ] Unit-test the checker with fake child processes: pass, missing report,
+- [x] Unit-test the checker with fake child processes: pass, missing report,
   failed check, timeout, launch failure.
+
+The checker imports the kill helper from `check_frozen_decoder.py` instead of
+extracting it, so the existing release gate and its tests are unchanged.
 
 ## Verification
 
@@ -152,6 +155,14 @@ notarization and publishing. A failure blocks the release.
 3. After the branch is pushed with maintainer approval, dispatch `build.yml` with
    `build_msix_prototype: true` and no publishing. All three platforms must pass.
 4. Rerun `scripts/msix_local_smoke.ps1` with the new artifact.
+
+**Result, 2026-12-20 (Windows 11 VM, local PyInstaller builds, step 2):** without the
+Phase 1 entries the check failed with
+`EXCEPTION:ModuleNotFoundError:core.loading_pipeline_async`; with them it passed (9
+studies, all three exports). Both held with and without standard streams.
+
+**Full suite, same VM:** 8,675 passed, 29 failed. 27 of those also fail on `main` at
+`60642d0`; the other two are timing gates that pass alone.
 
 ## Risks
 

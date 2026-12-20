@@ -160,3 +160,53 @@ def test_main_installs_privacy_boundary_before_application_construction(monkeypa
         assert sys.excepthook is main_module.exception_hook
 
     assert sys.excepthook is original_excepthook
+
+
+def test_windowed_startup_survives_missing_streams_and_still_shows_dialog() -> None:
+    """A windowed executable starts with ``sys.stdout`` and ``sys.stderr`` unset."""
+    root = Path(__file__).resolve().parents[1]
+    code = """
+import logging
+import sys
+import main
+
+sys.stdout = None
+sys.stderr = None
+main.install_application_privacy_boundaries()
+
+from utils.privacy.streams import PrivacyTextStream
+
+assert isinstance(logging.getLogger().handlers[0].stream, PrivacyTextStream)
+print("discarded", flush=True)
+print("discarded", file=sys.stderr, flush=True)
+assert sys.stderr.write("four") == 4
+assert sys.stderr.encoding == "utf-8"
+logging.getLogger("windowed").error("discarded")
+
+shown = []
+main.QApplication.instance = staticmethod(lambda: object())
+main.QMessageBox.critical = staticmethod(lambda *args: shown.append(args[1]))
+main.exception_hook(ModuleNotFoundError, ModuleNotFoundError("x"), None)
+
+def broken(*args, **kwargs):
+    raise AttributeError
+
+main.log_structural_event = broken
+main.exception_hook(ModuleNotFoundError, ModuleNotFoundError("x"), None)
+raise SystemExit(0 if shown == ["Fatal Error", "Fatal Error"] else 7)
+"""
+    environment = os.environ.copy()
+    environment["PYTHONPATH"] = str(root / "src")
+    environment.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+    completed = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=root,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    )
+
+    assert completed.returncode == 0, "windowed startup failed without streams"
