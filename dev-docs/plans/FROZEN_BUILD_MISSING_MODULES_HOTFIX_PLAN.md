@@ -2,7 +2,7 @@
 
 **Created:** 2026-12-20
 **Last updated:** 2026-12-20
-**Status:** Draft, awaiting review. Nothing implemented.
+**Status:** Reviewed 2026-12-20 (Devin, SWE-2 Flash Medium: approve with changes; changes applied below). Implementation in progress.
 **Priority:** P0. Packaged builds cannot open any file or folder.
 
 ## Problem and evidence
@@ -45,8 +45,10 @@ release notes, MSIX settings redirection, and replacing the `importlib` calls
 
 - [ ] Add to `hiddenimports` in `DICOMViewerV3.spec`:
   `core.loading_pipeline_async`, `core.loader_worker`, `core.roi_export_txt`,
-  `core.roi_export_csv`, `core.roi_export_xlsx`. `loader_worker` would be found
-  through its importer; list it anyway for clarity.
+  `core.roi_export_csv`, `core.roi_export_xlsx`, `core.roi_export_service`. The
+  last is already bundled through a static import, but the three writers also load
+  it dynamically, so the guard test requires it. `loader_worker` would follow its
+  importer; list it anyway for clarity.
 
 ## Phase 2: guard test (runs on every PR; fast, no build)
 
@@ -70,8 +72,10 @@ release notes, MSIX settings redirection, and replacing the `importlib` calls
   is the simplest way to get all three. Redaction is unchanged for real streams.
 - [ ] `src/main.py`: `exception_hook` must show its dialog even if logging
   raises. Keep the dialog text unchanged (no private details).
-- [ ] Check the order in `install_application_privacy_boundaries()`:
-  `logging.basicConfig` runs first, so its handler captures the raw `None`.
+- [ ] `install_application_privacy_boundaries()`: call `install_privacy_streams()`
+  before `logging.basicConfig`. Today the handler captures the raw `None`, so
+  logging would stay dead in windowed builds even after the wrapper fix. Test that
+  the root handler's stream is a `PrivacyTextStream`.
 - [ ] Tests: subprocess with both streams set to `None` before startup; assert
   `print`, a log call, and `exception_hook` do not raise, and that the dialog
   call is reached (patched `QMessageBox.critical`). Add a regression test that
@@ -93,10 +97,10 @@ notarization and publishing. A failure blocks the release.
   entered from `main()` by `--app-smoke <input-dir> --app-smoke-report <file>`.
   Unlike the decoder smoke, it must run after the normal imports and the normal
   privacy setup, because that is what failed.
-- [ ] Build the real `DICOMViewerApp` and skip `run()`, so the disclaimer does
-  not appear. Show the main window and run the event loop.
-- [ ] Preset study index consent to "never" in the temporary config, so the
-  first-open prompt cannot block and no index is written.
+- [ ] `main()` builds the real `DICOMViewerApp` as usual, then passes that instance
+  to the smoke instead of calling `run()`, so the disclaimer does not appear. The
+  smoke module must not import `main`: the app runs as `__main__`, so that would
+  execute the file twice. Show the main window and run the event loop.
 - [ ] **Open:** emit `main_window.open_files_from_paths_requested`, the signal
   used by drag-and-drop, so the real handler, worker thread, organiser and
   first-slice display all run. Pass when the expected study, series and instance
@@ -104,10 +108,10 @@ notarization and publishing. A failure blocks the release.
 - [ ] **Export ROI statistics:** add one rectangle ROI through the real ROI
   manager, then call `roi_export_service.run_export` for TXT, CSV and XLSX.
   Reopen each file and check that it contains the ROI row.
-- [ ] **Export an image:** one PNG through `ExportManager`; reopen with Pillow
-  and check size and that it is not a single flat value.
-- [ ] Fail, rather than hang, on an unexpected message box or an uncaught
-  exception. The loading progress dialog is expected.
+- [ ] Fail, rather than hang, on an unexpected dialog or an uncaught exception.
+  Inside the smoke only, replace the `QMessageBox` static methods and
+  `QDialog.exec` with versions that record a failure and return. The checker's
+  timeout is the backstop. The loading progress dialog does not use `exec`.
 - [ ] The smoke flag must add no behaviour to a normal launch.
 
 ### Checker side
@@ -115,15 +119,19 @@ notarization and publishing. A failure blocks the release.
 - [ ] New `scripts/check_frozen_app.py`, following `check_frozen_decoder.py`:
   own process group, whole-tree kill on timeout, fixed failure codes and a
   path-free JSON report. Extract the shared process handling instead of copying.
-- [ ] Give the child temporary `APPDATA`, `LOCALAPPDATA`, `HOME` and
-  `XDG_CONFIG_HOME`, so it never touches real settings. Confirm where
-  `ConfigManager` writes on macOS and Linux.
+- [ ] Give the child temporary `APPDATA`, `LOCALAPPDATA`, `HOME`, `XDG_STATE_HOME`,
+  `XDG_CONFIG_HOME` and `XDG_CACHE_HOME`, so it never touches real settings.
+- [ ] The checker writes the seed `dicom_viewer_config.json` there, with
+  `study_index_auto_add_consent` and `study_index_auto_add_on_open` both `false`,
+  so the first-open prompt cannot appear and no index is written.
 - [ ] Return results in a report file, not stdout, so the app can also run
   without usable standard streams. On Windows, run it once that way: this is how
-  users run it and what hid the error.
-- [ ] Input: a reviewed synthetic fixture under `tests/fixtures/`. Add no DICOM.
-- [ ] `QT_QPA_PLATFORM=offscreen`. Confirm the `offscreen` plugin is in each
-  bundle; on Linux, fall back to `xvfb-run` if it is not.
+  users run it and what hid the error. Use a detached process with no redirected
+  handles; pipes or `DEVNULL` give the app a valid stream and mask the problem. The
+  app reports whether its raw streams were `None`, and the checker requires it.
+- [ ] Input: the existing reviewed synthetic fixtures in
+  `tests/fixtures/dicom_decoder/`. Add no new DICOM files.
+- [ ] `QT_QPA_PLATFORM=offscreen`; assert that the plugin is in each bundle.
 - [ ] Timeout: 5 minutes per launch, 15 for the step. Upload the JSON report with
   short retention, as the decoder step does.
 
@@ -168,11 +176,11 @@ notarization and publishing. A failure blocks the release.
 Separate maintainer decisions: a known-issue note on the beta releases, and
 cutting v0.5.0-beta.3.
 
-## Questions for the reviewer
+## Review outcome (2026-12-20)
 
-1. Is an explicit `hiddenimports` list plus the guard test better than
-   `collect_submodules` for the first-party packages?
-2. Does any other first-party load path escape static analysis and the guard?
-3. Is starting a Windows exe from CI without usable standard streams reliable,
-   and what is the right way to do it?
-4. Is the smoke testing enough of the real user path, or too much to be stable?
+- An explicit `hiddenimports` list plus the guard test is preferred over
+  `collect_submodules`. No other first-party dynamic import was found in `src/`.
+- Deferred: a PNG export check through `ExportManager`. Opening a study and
+  exporting ROI statistics already exercises every module this hotfix adds.
+- The reviewer suggested deferring Phase 4 if time is short. Kept, because it is the
+  only check here that would have caught the released bug, and it was requested.
