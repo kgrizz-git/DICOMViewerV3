@@ -257,7 +257,7 @@ For maximum portability on Linux, you can create an AppImage:
 For distribution outside the Mac App Store, you should code sign your application:
 
 ```bash
-codesign --deep --force --verify --verbose --sign "Developer ID Application: Your Name" dist/DICOMViewerV3.app
+codesign --deep --force --verify --verbose --timestamp --sign "Developer ID Application: Your Name" dist/DICOMViewerV3.app
 ```
 
 **Requirements:**
@@ -326,15 +326,18 @@ run.** Signature validity and SmartScreen reputation behave differently:
   expires; without a timestamp, the signature becomes invalid when the
   certificate expires and Windows treats the file as unsigned. Revocation is
   separate and can invalidate a signature.
-- **OV/EV certificates and Azure Artifact Signing subscriptions:** certificates
-  expire on their CA-issued term (Artifact Signing certificates last about 72
-  hours and renew daily). Renewal issues a new certificate/thumbprint, so update
-  CI or HSM configuration; existing timestamped builds do not need re-signing
-  just because the certificate expired. With [Azure Artifact Signing
+- **OV/EV certificates:** certificates expire on their CA-issued term. Renewal
+  issues a new certificate/thumbprint, so update CI or HSM configuration;
+  existing timestamped builds do not need re-signing just because the certificate
+  expired.
+- **Azure Artifact Signing subscriptions:** certificates last about 72 hours and
+  renew daily automatically. Signing is zero-touch and keyed to the certificate
+  profile's durable EKU, so no CI or HSM update is needed per renewal (only if a
+  profile is deleted and recreated). Per the [Azure Artifact Signing
   FAQ](https://learn.microsoft.com/en-us/azure/artifact-signing/faq), cancelling
   the subscription or deleting the account stops certificate renewal and new
   signing, but previously signed, time-stamped files remain valid and can still
-  be validated and installed without an active subscription or licensing server
+  be validated and installed with no subscription or online service check
   (deleting a certificate profile does not revoke its issued certificates).
   Lapsing identity validation also stops renewal/signing. See [Artifact Signing
   certificate management](https://learn.microsoft.com/en-us/azure/artifact-signing/concept-certificate-management).
@@ -343,15 +346,16 @@ run.** Signature validity and SmartScreen reputation behave differently:
   accumulated from clean downloads and runs. A valid signature — including EV or
   Artifact Signing — does not guarantee a warning-free first download; EV no
   longer bypasses SmartScreen (2024). Keep a consistent publisher identity;
-  changing or renewing a certificate can affect reputation, and Microsoft
-  publishes no exact transfer threshold. Microsoft Store distribution is the
-  warning-free path because Microsoft re-signs Store packages and Store installs
-  are not subject to SmartScreen download warnings; the Store listing/account is
-  its own ongoing requirement.
+  changing or renewing a certificate can affect reputation. (Microsoft publishes
+  no exact reputation-accumulation threshold and no certificate-renewal transfer
+  rule.) Microsoft Store distribution is the warning-free path because Microsoft
+  re-signs Store packages and Store installs are not subject to SmartScreen
+  download warnings; the Store listing/account is its own ongoing requirement.
 - **Windows has no Apple-notary-style ticket or subscription check:** these
   signatures plus SmartScreen reputation are the equivalent. Stopping payment
   does not break already shipped signed builds (absent revocation); it stops
-  signing new releases and may leave SmartScreen reputation to rebuild.
+  signing new releases. Already-shipped builds keep their SmartScreen reputation;
+  a new signing identity starts with no reputation.
 
 #### Antivirus False Positives
 

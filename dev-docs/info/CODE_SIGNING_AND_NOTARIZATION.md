@@ -67,21 +67,28 @@ and [certificate support](https://developer.apple.com/support/certificates):
   or launched. Keep the private key and `.p12` safe.
 - **Notarization tickets have no subscription expiry:** once Apple issues a
   ticket (online or stapled), the app/DMG keeps its notarized status unless Apple
-  revokes the ticket or certificate. Users do not need your membership to stay
-  active to launch the shipped build.
+  revokes the ticket or certificate ([Apple's notarization
+  documentation](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)).
+  Users do not need your membership to stay active to launch the shipped build.
 - **Developer ID provisioning profile (only if used):** a profile used for
   advanced capabilities is evaluated at every app launch and must not expire;
   this app does not embed one. Apps without a provisioning profile are evaluated
   as above.
-- **2027 CA change:** Apple's original Developer ID Certification Authority
-  expires on **2027-02-01**. Apps already signed with a secure timestamp and
-  notarized keep working ("previously signed and notarized Mac software (with a
-  secure timestamp) will keep working"). Installer packages (`.pkg`) signed by
-  that old authority stop installing after that date and must be re-signed with
-  a certificate from the current **G2** authority. New certificates are issued
-  from G2 by default; before then, check the issuer in Keychain Access or
-  `security find-identity`. This project ships a DMG containing the `.app`, not
-  a `.pkg`.
+- **2027 CA change:** Apple's [original Developer ID Certification Authority
+  expires on 2027-02-01](https://developer.apple.com/news/?id=w4atic4c). Apps
+  already signed with a secure timestamp and notarized keep working ("previously
+  signed and notarized Mac software (with a secure timestamp) will keep
+  working"). Installer packages (`.pkg`) signed by that old authority stop
+  installing after that date and must be re-signed with a certificate from the
+  **G2** authority. When creating a certificate, select the **G2 Sub-CA**
+  intermediary when prompted: Apple's [replacement
+  guidance](https://developer.apple.com/help/account/certificates/replace-developer-id-certificates)
+  warns that any other option might issue a certificate from the expiring
+  authority. G2-issued Developer ID certificates are valid for one year and must
+  be renewed annually. Check the issuer's Organizational Unit (**G2**) in
+  Keychain Access, or with `security find-certificate -c "Developer ID
+  Application" -p | openssl x509 -noout -issuer`. This project ships a DMG
+  containing the `.app`, not a `.pkg`.
 
 ## Step 1: Get Your Developer ID Certificate
 
@@ -118,6 +125,7 @@ Sign your app bundle with the certificate:
 codesign --deep --force --verify --verbose \
   --sign "Developer ID Application: Your Name (TEAM_ID)" \
   --options runtime \
+  --timestamp \
   --entitlements scripts/macos/entitlements.plist \
   dist/DICOMViewerV3.app
 ```
@@ -150,6 +158,7 @@ Then use:
 codesign --deep --force --verify --verbose \
   --sign "Developer ID Application: Your Name (TEAM_ID)" \
   --options runtime \
+  --timestamp \
   --entitlements scripts/macos/entitlements.plist \
   dist/DICOMViewerV3.app
 ```
@@ -300,6 +309,7 @@ echo "Step 1: Code signing..."
 codesign --deep --force --verify --verbose \
   --sign "$CERT_NAME" \
   --options runtime \
+  --timestamp \
   --entitlements "$ENTITLEMENTS" \
   "$APP_PATH"
 
@@ -541,6 +551,7 @@ security find-identity -v -p codesigning
 codesign --deep --force --verify --verbose \
   --sign "Developer ID Application: Your Name (TEAM_ID)" \
   --options runtime \
+  --timestamp \
   --entitlements scripts/macos/entitlements.plist \
   dist/DICOMViewerV3.app
 
