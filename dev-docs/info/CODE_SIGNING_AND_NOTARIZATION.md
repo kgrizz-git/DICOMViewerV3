@@ -47,6 +47,42 @@ You'll need an app-specific password for notarization (not your regular Apple ID
 
 **Note:** App-specific passwords are required for two-factor authentication accounts.
 
+## Membership, certificate expiry, and notarization lifetime
+
+**Paying the Apple Developer Program fee buys the ability to sign and notarize
+new builds; it is not a per-launch subscription for builds already shipped.**
+Per Apple's [Developer ID guidance](https://developer.apple.com/help/account/certificates/create-developer-id-certificates/)
+and [certificate support](https://developer.apple.com/support/certificates):
+
+- **Membership lapse:** if the Apple Developer Program membership expires, users
+  can still download, install, and run apps already signed with a Developer ID
+  certificate. An active membership is required again to obtain or renew a
+  Developer ID certificate and to submit new notarizations for updates. (Mac App
+  Store distribution is a separate track that depends on an active membership.)
+- **Certificate expiry vs revocation:** a Developer ID Application signature made
+  with a secure timestamp (`codesign --timestamp`, which our workflow always
+  uses) remains valid after the certificate's expiration date; Gatekeeper checks
+  that the certificate was valid when the app was signed. Revocation is
+  different: apps signed with a revoked certificate can no longer be installed
+  or launched. Keep the private key and `.p12` safe.
+- **Notarization tickets have no subscription expiry:** once Apple issues a
+  ticket (online or stapled), the app/DMG keeps its notarized status unless Apple
+  revokes the ticket or certificate. Users do not need your membership to stay
+  active to launch the shipped build.
+- **Developer ID provisioning profile (only if used):** a profile used for
+  advanced capabilities is evaluated at every app launch and must not expire;
+  this app does not embed one. Apps without a provisioning profile are evaluated
+  as above.
+- **2027 CA change:** Apple's original Developer ID Certification Authority
+  expires on **2027-02-01**. Apps already signed with a secure timestamp and
+  notarized keep working ("previously signed and notarized Mac software (with a
+  secure timestamp) will keep working"). Installer packages (`.pkg`) signed by
+  that old authority stop installing after that date and must be re-signed with
+  a certificate from the current **G2** authority. New certificates are issued
+  from G2 by default; before then, check the issuer in Keychain Access or
+  `security find-identity`. This project ships a DMG containing the `.app`, not
+  a `.pkg`.
+
 ## Step 1: Get Your Developer ID Certificate
 
 1. Go to https://developer.apple.com/account/resources/certificates/list
