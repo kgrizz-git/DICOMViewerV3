@@ -121,39 +121,39 @@ def _read_report(path: Path) -> dict[str, object] | None:
     return payload
 
 
+def _safe_details(raw: object) -> list[str]:
+    """Keep fixed codes and module names; redact anything else."""
+    return [
+        item if isinstance(item, str) and _SAFE_FAILURE.fullmatch(item) else "REDACTED"
+        for item in (raw if isinstance(raw, list) else [None])
+    ]
+
+
+def _mapping(raw: object) -> dict[str, object]:
+    return raw if isinstance(raw, dict) else {}
+
+
 def _evaluate(
     payload: dict[str, object], *, detached: bool, allow_source: bool
 ) -> tuple[list[str], dict[str, object]]:
-    raw_counts = payload.get("counts")
+    raw_counts = _mapping(payload.get("counts"))
+    raw_exports = _mapping(payload.get("exports"))
     counts = {
         name: value
         for name in EXPECTED_COUNTS
-        if isinstance(raw_counts, dict)
-        and isinstance(value := raw_counts.get(name), int)
+        if isinstance(value := raw_counts.get(name), int)
     }
-    raw_exports = payload.get("exports")
-    exports = {
-        name: isinstance(raw_exports, dict) and raw_exports.get(name) is True
-        for name in EXPORT_FORMATS
+    exports = {name: raw_exports.get(name) is True for name in EXPORT_FORMATS}
+    details = _safe_details(payload.get("failures"))
+    checks = {
+        "NOT_FROZEN": allow_source or payload.get("frozen") is True,
+        "STREAMS_PRESENT": not detached or payload.get("streams_missing") is True,
+        "OPEN_FAILED": payload.get("opened") is True,
+        "COUNTS_MISMATCH": counts == EXPECTED_COUNTS,
+        "EXPORT_FAILED": all(exports.values()),
+        "APP_REPORTED_FAILURE": not details and payload.get("passed") is True,
     }
-    raw_failures = payload.get("failures")
-    details = [
-        item if isinstance(item, str) and _SAFE_FAILURE.fullmatch(item) else "REDACTED"
-        for item in (raw_failures if isinstance(raw_failures, list) else ["INVALID"])
-    ]
-    failures: list[str] = []
-    if payload.get("frozen") is not True and not allow_source:
-        failures.append("NOT_FROZEN")
-    if detached and payload.get("streams_missing") is not True:
-        failures.append("STREAMS_PRESENT")
-    if payload.get("opened") is not True:
-        failures.append("OPEN_FAILED")
-    if counts != EXPECTED_COUNTS:
-        failures.append("COUNTS_MISMATCH")
-    if not all(exports.values()):
-        failures.append("EXPORT_FAILED")
-    if details or payload.get("passed") is not True:
-        failures.append("APP_REPORTED_FAILURE")
+    failures = [code for code, passed in checks.items() if not passed]
     return failures, {"counts": counts, "exports": exports, "details": details}
 
 
