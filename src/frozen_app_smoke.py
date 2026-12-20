@@ -118,7 +118,7 @@ def _image_shown(app: Any) -> bool:
 
 
 def _open_folder(app: Any, folder: Path, recorder: _FailureRecorder) -> bool:
-    expected = sum(1 for path in folder.glob("*.dcm"))
+    expected = sum(1 for _ in folder.glob("*.dcm"))
     app.main_window.open_files_from_paths_requested.emit([str(folder)])
     _pump_until(
         app,

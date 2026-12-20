@@ -63,34 +63,28 @@ def test_xlsx_export_requires_roi_and_numeric_statistic(
     assert _export_has_roi(path, "XLSX") is expected
 
 
-def test_recorder_accepts_only_the_known_jpegls_warning() -> None:
-    names = ("critical", "warning", "information", "question")
-    original_methods = {name: getattr(QMessageBox, name) for name in names}
-    original_exec = QDialog.exec
-    original_message_exec = QMessageBox.exec
-    original_excepthook = sys.excepthook
-    original_threading_hook = threading.excepthook
-    try:
-        recorder = _FailureRecorder()
-        recorder.install()
-        assert (
-            QMessageBox.warning(
-                None,
-                "JPEG-LS Image Warning",
-                "JPEG-LS transfer syntax detected.\n\nPixel values may not be correct.",
-            )
-            == QMessageBox.StandardButton.Ok
+def test_recorder_accepts_only_the_known_jpegls_warning(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(sys, "excepthook", sys.excepthook)
+    monkeypatch.setattr(threading, "excepthook", threading.excepthook)
+    monkeypatch.setattr(QDialog, "exec", QDialog.exec)
+    monkeypatch.setattr(QMessageBox, "exec", QMessageBox.exec)
+    for name in ("critical", "warning", "information", "question"):
+        monkeypatch.setattr(QMessageBox, name, getattr(QMessageBox, name))
+    recorder = _FailureRecorder()
+    recorder.install()
+    assert (
+        QMessageBox.warning(
+            None,
+            "JPEG-LS Image Warning",
+            "JPEG-LS transfer syntax detected.\n\nPixel values may not be correct.",
         )
-        assert recorder.failures == []
-        QMessageBox.warning(None, "Unexpected Warning", "Something else")
-        assert recorder.failures == ["UNEXPECTED_MESSAGE_BOX"]
-    finally:
-        sys.excepthook = original_excepthook
-        threading.excepthook = original_threading_hook
-        QDialog.exec = original_exec
-        QMessageBox.exec = original_message_exec
-        for name, method in original_methods.items():
-            setattr(QMessageBox, name, method)
+        == QMessageBox.StandardButton.Ok
+    )
+    assert recorder.failures == []
+    QMessageBox.warning(None, "Unexpected Warning", "Something else")
+    assert recorder.failures == ["UNEXPECTED_MESSAGE_BOX"]
 
 
 def test_run_smoke_records_cleanup_failure_before_finalizing(
