@@ -16,7 +16,7 @@ Success means:
 - The dialog shows the reviewed in-repo ACR phantom data (`sample-phantom-data-committed/deid-phantoms/`) with actions to **open a local copy**, **download** it to a writable location, or **copy/open the GitHub folder link**.
 - **Installed/frozen executables work without a repo checkout:** users who download the app (not the source tree) do not ship `sample-phantom-data-committed/` and have no repository root. For them, **Download from GitHub** over HTTPS from a single immutable release asset ZIP is the primary path, links/copy work, and no menu/dialog action depends on a local checkout existing. A local `sample-phantom-data-committed/` copy is only an **Open local folder** convenience shortcut when present.
 - The dialog lists select externally hosted demo/sample DICOM sets as links with provenance and dataset notes, without silently downloading third-party data in v1.
-- ACR CT/MRI analysis flows have a discoverable route to the same dialog when the user has no suitable local data.
+- The **File** menu plus the Quick Start Guide/`USER_GUIDE.md` pointer give users a discoverable route to the dialog and data sources; an optional shortcut from the ACR CT/MRI source prompts is deferred to **Slice C** (post-v1, optional, not required for v1 or TO_DO closeout; see T4.1).
 - User docs list the same sources and explain what each dataset is, its format, and its licensing/terms.
 - No network call blocks the GUI; downloads show progress, can be cancelled, verify expected files, and fail safely with actionable messages.
 - Tests cover the catalog, menu/signal wiring, dialog actions, downloader (including path-safety and cancellation), and docs links.
@@ -81,9 +81,9 @@ A modal `QDialog` with two sections; keep all actions explicit and usable with k
 
 - **Slice A** = Phase 1 + Phase 2 + T4.2/T4.3 docs (File menu dialog, GitHub link/copy, external links, optional local-copy shortcut). The **Download from GitHub** action is hidden/not wired until Slice B's immutable asset exists.
 - **Slice B** = Phase 3 (publish `sample-data-v1` release asset, downloader, frozen smoke).
-- **Slice C** = Phase 4 T4.1 optional ACR-prompt affordance, deferred post-v1.
+- **Slice C** = Phase 4 T4.1 optional ACR-prompt affordance, deferred post-v1. It is **not** scheduled or required for the TO_DO item; it exists only as an optional follow-up in this plan. If we decide to implement it later, write a small focused follow-up or update this plan then.
 
-The TO_DO item stays open until Slice A + B land (or is split accordingly).
+The TO_DO item stays open until Slice A + B land (or is split accordingly); Slice C does not block closeout.
 
 ### Phase 0 — Catalog and decisions (blocking)
 
@@ -120,7 +120,7 @@ The TO_DO item stays open until Slice A + B land (or is split accordingly).
 
 ### Phase 4 — Docs, guardrails, and deferred QA affordance
 
-- [ ] **(T4.1) (Slice C, post-v1 — not required for v1):** optionally add a **Sample data…** helper to the ACR CT/MRI source-prompt `QMessageBox` blocks in `src/gui/qa_app_facade.py` (~lines 547–569 and ~807–829). If later adopted, specify that it opens the dialog and returns to the prompt without auto-starting analysis; cover in the existing QA flow/dialog tests. Prefer this over editing the long prompt blocks in v1.
+- [ ] **(T4.1) (Slice C, optional post-v1 — not scheduled or required for v1/TO_DO closeout):** optionally add a **Sample data…** helper to the ACR CT/MRI source-prompt `QMessageBox` blocks in `src/gui/qa_app_facade.py` (~lines 547–569 and ~807–829). If later adopted, write a small focused follow-up or update this plan, specify that it opens the dialog and returns to the prompt without auto-starting analysis, and cover it in the existing QA flow/dialog tests. Prefer leaving the long prompt blocks unchanged in v1.
 - [ ] **(T4.2)** Update `user-docs/USER_GUIDE_QA_PYLINAC.md` reference-data section with: the committed repo folder and GitHub URL, File menu instructions, release-asset download explanation, pylinac bucket links, IAEA NMQC, `pydicom-data`, provenance/licensing/"not for diagnostic use"/privacy notes, and the "pylinac has no ACR CT/MRI demo" note. Keep the external URL table in sync via the T1.2 drift test.
 - [ ] **(T4.3)** Update `resources/help/quick_start_guide.html` with a short pointer (and substitute any new `{doc_*}` placeholder in `QuickStartGuideDialog` per `tests/test_doc_urls_resolve.py`), plus a `USER_GUIDE.md` topic pointer to the QA reference-data section.
 - [ ] **(T4.4)** Update `dev-docs/orchestration/AGENT_SMOKE.md` with manual smoke steps for source-checkout and installed/no-checkout paths; include Windows + macOS frozen checks from T3.6.
@@ -170,3 +170,4 @@ No product questions remain open for implementation: P0.1–P0.6 are the blockin
 | 2026-12-21 | Initial draft for File menu sample/demo DICOM data dialog, in-repo download, and user-docs links |
 | 2026-12-21 | Incorporated reviewer findings: `SampleDICOMData/` protection, release-asset ZIP vs raw-URL fallback, `open_files_from_paths_requested` path, `local_sample_root()` frozen detection, full menu/mixin wiring, catalog/docs drift test, explicit network/security and destination semantics, expanded tests, delivery slices |
 | 2026-12-21 | Second review pass (Antigravity Sonnet 5.5 + SubQ Savant re-review): made immutable `sample-data-v1` release asset a hard gate with no raw fallback, corrected `SampleDICOMData/` ignore wording (`*.dcm` covered, directory/ZIPs not), dropped repo-local default for a user Documents/app-data subfolder, added license/"not diagnostic"/study-index/redirect-host/log-safety details, kept docs URL ref independent, deferred QA prompt button to Slice C, added ZIP caps/second-run/non-ASCII/frozen Windows+macOS smoke details, and fixed test path references |
+| 2026-12-21 | Clarified v1 discoverability wording: File menu + Quick Start/`USER_GUIDE.md` are the v1 route; the ACR-prompt **Sample data…** helper is an unscheduled, optional Slice C follow-up only |
