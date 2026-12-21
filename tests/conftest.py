@@ -71,6 +71,42 @@ def qapp():
     return app
 
 
+# Set to "1" on hosts with no usable OpenGL 3.2 driver (GitHub's Windows runners).
+NO_NATIVE_GL_ENV = "DICOMVIEWER_TEST_NO_NATIVE_GL"
+
+
+@pytest.fixture(autouse=True)
+def _skip_vtk_render_window_without_gl():
+    """Skip a test when it would start a real VTK interactor on a GL-less host.
+
+    There, ``vtkGenericRenderWindowInteractor.Initialize()`` is a fatal access
+    violation that kills the pytest-xdist worker rather than failing one test.
+    Every 3D surface goes through ``render_surface.create_interactor``, so one
+    patch covers them all. A test that patches it itself still runs, because its
+    own patch is applied after this autouse fixture's.
+
+    Use a context-managed MonkeyPatch instead of requesting pytest's
+    ``monkeypatch`` fixture: depending on that fixture would move its teardown
+    after Qt widget fixtures, so a test restoring an attribute on a destroyed
+    QMenu can crash.
+    """
+    if os.environ.get(NO_NATIVE_GL_ENV) != "1":
+        yield
+        return
+    try:
+        from gui.volume import render_surface
+    except ImportError:
+        yield
+        return
+
+    def _skip(_render_window):
+        pytest.skip(f"needs native OpenGL; {NO_NATIVE_GL_ENV}=1 on this host")
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(render_surface, "create_interactor", _skip)
+        yield
+
+
 @pytest.hookimpl(trylast=True)
 def pytest_sessionfinish(session):
     """Delete remaining test widgets before PySide's interpreter cleanup.

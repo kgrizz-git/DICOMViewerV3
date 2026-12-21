@@ -4,6 +4,7 @@ Targeted tests for DICOM tag viewer dialog readability.
 
 from __future__ import annotations
 
+import sys
 import time
 
 import pydicom
@@ -255,7 +256,12 @@ def test_widget_population_perf_gate_enhanced_multiframe(qapp) -> None:
     # four SMT vCPUs on CI, per-thread throughput drops, so CPU time rises along
     # with wall time. Sibling gates measured ~2.1s CPU vs ~2.1s wall there. Size
     # this budget against the ~19s regression class, not against fast-path timings.
-    assert cpu_ms < 5000
+    #
+    # Windows gets 10s: GitHub's windows-latest runner measured 6.3s and 6.4s CPU
+    # here (Dec 2026) on unchanged code, about 3x the Ubuntu runner. The O(n^2)
+    # rescan scales with the same machine speed, so it stays far above 10s there.
+    budget_ms = 10_000 if sys.platform == "win32" else 5000
+    assert cpu_ms < budget_ms
 
 
 def test_sequences_off_hides_contents_without_orphaning_them_into_other_groups(qapp) -> None:

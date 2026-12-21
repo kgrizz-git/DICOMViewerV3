@@ -139,7 +139,9 @@ def load_private_json(path: Path) -> object:
     file_stat = path.lstat()
     if not stat.S_ISREG(file_stat.st_mode):
         raise ValueError("report_not_regular")
-    if file_stat.st_mode & (stat.S_IRWXG | stat.S_IRWXO):
+    # Windows reports no usable group/other bits; access there follows the ACL of
+    # the per-user temporary workspace (same stance as safe_storage.is_user_private).
+    if os.name != "nt" and file_stat.st_mode & (stat.S_IRWXG | stat.S_IRWXO):
         raise PermissionError("report_not_private")
     if file_stat.st_size > MAX_REPORT_BYTES:
         raise ValueError("report_too_large")

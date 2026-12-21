@@ -406,7 +406,7 @@ def _check_inline_paths(
     for path in pattern.findall(text):
         if not exists_with_exact_case(repo_root, path):
             errors.append(
-                f"{md_path.relative_to(repo_root)}: names a {kind} that does "
+                f"{md_path.relative_to(repo_root).as_posix()}: names a {kind} that does "
                 f"not exist: {path!r}"
             )
     return errors
@@ -443,7 +443,7 @@ def check_github_blob_base_alignment(
         if path_part == blob_base or path_part.startswith(blob_base + "/"):
             continue
         errors.append(
-            f"{md_path.relative_to(repo_root)}: GitHub blob link {raw_url!r} "
+            f"{md_path.relative_to(repo_root).as_posix()}: GitHub blob link {raw_url!r} "
             f"does not use GITHUB_BLOB_BASE ({blob_base!r})"
         )
     return errors
@@ -473,19 +473,19 @@ def check_file(md_path: Path, repo_root: Path, is_user_doc: bool = False) -> lis
         try:
             target.relative_to(repo_root.resolve())
         except ValueError:
-            errors.append(f"{md_path.relative_to(repo_root)}: link escapes repo: {raw_url!r}")
+            errors.append(f"{md_path.relative_to(repo_root).as_posix()}: link escapes repo: {raw_url!r}")
             continue
         if is_user_doc:
             try:
                 target.relative_to(user_docs_root)
             except ValueError:
                 errors.append(
-                    f"{md_path.relative_to(repo_root)}: link escapes user-docs/: {raw_url!r}"
+                    f"{md_path.relative_to(repo_root).as_posix()}: link escapes user-docs/: {raw_url!r}"
                 )
                 continue
         if not target.exists():
             errors.append(
-                f"{md_path.relative_to(repo_root)}: broken link {raw_url!r} -> {target.relative_to(repo_root)}"
+                f"{md_path.relative_to(repo_root).as_posix()}: broken link {raw_url!r} -> {target.relative_to(repo_root).as_posix()}"
             )
     return errors
 

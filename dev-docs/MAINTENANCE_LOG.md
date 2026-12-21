@@ -1,12 +1,18 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-20
+**Last updated:** 2026-12-21
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
 
+## 2026-12-21
+
+- **3D tests skipped on the GitHub Windows runner only.** The first run of the advisory `pytest (py3.12, windows)` job passed everything except the 3D view tests: the runner has no OpenGL 3.2 driver, so starting a VTK interactor crashed each test process (access violation), and after 16 crashes pytest-xdist stopped running the rest. That job now sets `DICOMVIEWER_TEST_NO_NATIVE_GL=1`, which makes `tests/conftest.py` skip any test that would start a real interactor, with the reason shown. Ubuntu CI and local runs still run them. The same crash could hit users without a GPU driver; tracked in `TO_DO.md` under 3D volume rendering. The tag-viewer widget-population time limit is 10 s on Windows (5 s elsewhere): that runner measured 6.3-6.4 s CPU on unchanged code, and the O(n^2) regression it guards against takes ~19 s even on Ubuntu.
+- **Frozen-build hotfix plan archived** to `plans/completed/` after PR #244 merged. The three-platform `build.yml` run and the MSIX rerun stay open in `TO_DO.md`.
+
 ## 2026-12-20
 
-- **Frozen builds checked for missing modules and tested by opening a study.** The MSIX Phase 2 smoke showed that the built app could not open anything: PyInstaller does not follow `importlib.import_module()`, and `core.loading_pipeline_async`, `core.loader_worker`, and the three `core.roi_export_*` writers were not in the spec. `tests/test_pyinstaller_dynamic_imports.py` now fails on any PR that adds a first-party dynamic import without a `hiddenimports` entry. `build.yml` now runs `scripts/check_frozen_app.py` on every platform: it opens the synthetic decoder fixtures in the built app and exports ROI statistics in all three formats, and on Windows repeats this with no standard streams. Plan: [frozen build hotfix](plans/FROZEN_BUILD_MISSING_MODULES_HOTFIX_PLAN.md).
+- **Frozen builds checked for missing modules and tested by opening a study.** The MSIX Phase 2 smoke showed that the built app could not open anything: PyInstaller does not follow `importlib.import_module()`, and `core.loading_pipeline_async`, `core.loader_worker`, and the three `core.roi_export_*` writers were not in the spec. `tests/test_pyinstaller_dynamic_imports.py` now fails on any PR that adds a first-party dynamic import without a `hiddenimports` entry. `build.yml` now runs `scripts/check_frozen_app.py` on every platform: it opens the synthetic decoder fixtures in the built app and exports ROI statistics in all three formats, and on Windows repeats this with no standard streams. Plan: [frozen build hotfix](plans/completed/FROZEN_BUILD_MISSING_MODULES_HOTFIX_PLAN.md).
+- **Test suite made to pass on Windows.** 27 tests failed on a Windows 11 checkout because CI ran the suite on Ubuntu only. Tool fixes: the privacy review wrappers rejected every report on Windows (`load_private_json` read POSIX permission bits that Windows does not provide), drive-less `\Users\...` paths were not redacted in the pylinac spike dump or the shared redactor, and the docs-link checker now prints `/` paths. `.gitattributes` keeps LF in every checkout, so the PHI gate's reviewed hashes match on Windows. The other failures were test assumptions. Symlink tests skip without Developer Mode or admin rights. New advisory CI job: `pytest (py3.12, windows)`.
 - **`v0.5.0-beta.1` and `v0.5.0-beta.2` withdrawn.** Both GitHub Releases were returned to draft, so the downloads are no longer public. Tags and assets were kept.
 
 ## 2026-12-19

@@ -8,6 +8,7 @@ All notable changes to DICOM Viewer V3 are documented here. The format is based 
 
 ### Fixed
 - **Packaged builds could not open files or folders:** choosing, dropping, or reopening a file or folder did nothing in the packaged app, because modules loaded on demand were missing from the build. ROI statistics export to TXT, CSV, and XLSX was missing for the same reason. This is expected to affect the `0.5.0-beta.1` and `0.5.0-beta.2` downloads on every platform; running from source was not affected. **Semantic versioning note: patch** (bug fix; no version bump yet).
+- **Log redaction on Windows:** paths under `\Users\` written without a drive letter are now redacted too. **Semantic versioning note: patch** (bug fix).
 - **Errors were silent in the packaged Windows app:** unexpected errors now show the **Fatal Error** message when the app runs without a console window. **Semantic versioning note: patch** (bug fix; no version bump yet).
 
 ## [0.5.0-beta.2] - 2026-12-19

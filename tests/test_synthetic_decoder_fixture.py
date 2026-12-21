@@ -154,7 +154,7 @@ print(hashlib.sha256(pixels.tobytes()).hexdigest())
     )
 
     assert result.returncode == 0
-    assert result.stdout == (
-        _EXPECTED_BY_FILENAME[fixture.name].pixel_sha256.encode("ascii") + b"\n"
-    )
+    assert result.stdout.splitlines() == [
+        _EXPECTED_BY_FILENAME[fixture.name].pixel_sha256.encode("ascii")
+    ]
     assert result.stderr == GDCM_12_BIT_FALLBACK_DIAGNOSTIC

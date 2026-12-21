@@ -229,6 +229,11 @@ def _fake_xcrun_bin(tmp_path: Path) -> tuple[Path, Path]:
     return bin_dir, log
 
 
+_POSIX_ONLY = pytest.mark.skipif(
+    os.name == "nt", reason="runs the macOS notarize script with POSIX stubs"
+)
+
+
 def _run_notarize(
     tmp_path: Path, status: str, artifact: Path | None
 ) -> tuple[subprocess.CompletedProcess[str], list[str]]:
@@ -254,6 +259,7 @@ def _run_notarize(
 
 
 @pytest.mark.skipif(shutil.which("bash") is None, reason="bash is required")
+@_POSIX_ONLY
 def test_notarize_helper_accepts_accepted_submission(tmp_path: Path) -> None:
     artifact = tmp_path / "App.zip"
     artifact.write_bytes(b"x")
@@ -270,6 +276,7 @@ def test_notarize_helper_accepts_accepted_submission(tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(shutil.which("bash") is None, reason="bash is required")
+@_POSIX_ONLY
 def test_notarize_helper_rejects_non_accepted_and_dumps_log(tmp_path: Path) -> None:
     artifact = tmp_path / "App.zip"
     artifact.write_bytes(b"x")
@@ -281,6 +288,7 @@ def test_notarize_helper_rejects_non_accepted_and_dumps_log(tmp_path: Path) -> N
 
 
 @pytest.mark.skipif(shutil.which("bash") is None, reason="bash is required")
+@_POSIX_ONLY
 def test_notarize_helper_requires_an_existing_artifact(tmp_path: Path) -> None:
     result, calls = _run_notarize(tmp_path, "Accepted", None)
     assert result.returncode == 1

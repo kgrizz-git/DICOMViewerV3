@@ -23,7 +23,7 @@ REDACTED_EXCEPTION = "[REDACTED EXCEPTION DETAIL]"
 # Match drive/UNC paths even when glued to preceding text (e.g. LoadC:\Users\...).
 # Fail-closed: prefer over-redaction over leaking a path mid-token.
 _WINDOWS_PATH = re.compile(
-    r"(?:[a-z]:\\|\\\\)[^\r\n\t\"'<>|)\],;]+",
+    r"(?:[a-z]:\\|\\\\|\\Users\\)[^\r\n\t\"'<>|)\],;]+",
     re.IGNORECASE,
 )
 # Same fail-closed stance for home-root POSIX paths glued to preceding characters.
