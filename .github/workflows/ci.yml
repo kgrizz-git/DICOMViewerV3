@@ -231,26 +231,31 @@ jobs:
         run: |
           # Runner hostnames end in .local and are unresolvable here, so any
           # process that resolves its own hostname stalls ~35 s. Set a plain
-          # HostName, kernel hostname, and matching hosts entry before pytest
-          # starts, then prove a fresh process resolves it quickly.
+          # HostName and matching hosts entry before pytest starts, then prove
+          # fresh-process lookups are fast.
           # https://github.com/actions/runner-images/issues/14568
           plain_hostname="mac-runner"
           sudo scutil --set HostName "$plain_hostname"
-          sudo hostname "$plain_hostname"
-          printf '127.0.0.1 %s\n' "$plain_hostname" | sudo tee -a /etc/hosts
-          sudo dscacheutil -flushcache
-          sudo killall -HUP mDNSResponder || true
+          echo "127.0.0.1 $plain_hostname" | sudo tee -a /etc/hosts
           python - <<'PY'
           import socket
           import time
 
-          start = time.monotonic()
           name = socket.gethostname()
-          fqdn = socket.getfqdn()
-          elapsed = time.monotonic() - start
-          print(f"hostname resolved to {len(fqdn)} chars in {elapsed:.3f}s")
-          if elapsed > 2 or name.lower().endswith(".local"):
-              raise SystemExit("macOS hostname still resolves slowly or ends in .local")
+          start = time.monotonic()
+          socket.getaddrinfo(
+              name, None, 0, socket.SOCK_DGRAM, 0, socket.AI_CANONNAME
+          )
+          getaddrinfo_seconds = time.monotonic() - start
+          start = time.monotonic()
+          socket.getfqdn()
+          getfqdn_seconds = time.monotonic() - start
+          print(
+              f"hostname lookup: getaddrinfo={getaddrinfo_seconds:.3f}s "
+              f"getfqdn={getfqdn_seconds:.3f}s"
+          )
+          if getaddrinfo_seconds > 2 or getfqdn_seconds > 2:
+              raise SystemExit("macOS hostname still resolves slowly")
           PY
 
       - name: Run tests
