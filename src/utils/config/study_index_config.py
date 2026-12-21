@@ -104,6 +104,37 @@ class StudyIndexConfigMixin:
             config["study_index_auto_add_consent"] = previous_consent
         return False
 
+    def get_study_index_auto_add_mode(self) -> str:
+        """Return ``"ask"`` (no choice recorded), ``"always"`` or ``"never"``."""
+
+        if not self.has_study_index_auto_add_consent():
+            return "ask"
+        return "always" if self.get_study_index_auto_add_on_open() else "never"
+
+    def set_study_index_auto_add_mode(self, mode: str) -> bool:
+        """
+        Record ``"always"`` or ``"never"``, or forget the choice with ``"ask"``.
+
+        ``"ask"`` restores the never-answered default (consent ``None``), so
+        the next successful open shows the study-index prompt again.
+        """
+
+        if mode in ("always", "never"):
+            return self.set_study_index_auto_add_on_open(mode == "always")
+        if mode != "ask":
+            raise ValueError(f"unknown study index auto-add mode: {mode!r}")
+        config = self._config()
+        previous = (
+            config.get("study_index_auto_add_on_open", False),
+            config.get("study_index_auto_add_consent"),
+        )
+        config["study_index_auto_add_on_open"] = False
+        config["study_index_auto_add_consent"] = None
+        if self._save_study_index_config():
+            return True
+        config["study_index_auto_add_on_open"], config["study_index_auto_add_consent"] = previous
+        return False
+
     def has_study_index_auto_add_consent(self) -> bool:
         """Return whether an explicit enable/disable choice has been recorded."""
 

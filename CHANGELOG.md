@@ -7,6 +7,7 @@ All notable changes to DICOM Viewer V3 are documented here. The format is based 
 ## [Unreleased]
 
 ### Changed
+- **Study index: you can be asked again.** In **Settings → Local study index (encrypted)**, the **After opening files** choice offers **Ask each time**, **Always add to the index** or **Never add to the index**, replacing a checkbox that could only turn adding on or off. Choosing **Ask each time** after **Always add** or **Never add** brings the question back on the next open. Saving other settings no longer records **Never add** when you had not yet answered the question. **Semantic versioning note: patch** (settings refinement; no version bump yet).
 - **Thinner border on the selected pane:** the coloured border around the selected pane is now 2 px instead of 3 px, and it is centred evenly on all four sides. **Semantic versioning note: patch** (visual adjustment; no version bump yet).
 
 ### Fixed

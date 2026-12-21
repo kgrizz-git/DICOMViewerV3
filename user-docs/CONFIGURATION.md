@@ -1,6 +1,6 @@
 # Configuration and preferences
 
-**Last updated:** 2026-10-11
+**Last updated:** 2026-12-21
 
 This guide describes **where** to change behavior that is saved between sessions. It complements the **[User guide hub](USER_GUIDE.md)** (workflows and features). For pane, slice-sync, and slice-location-line behavior that overlaps with this guide, see [Multi-window layouts & navigation](USER_GUIDE_LAYOUTS.md); for the keyboard shortcuts that drive these menus, see [Keyboard shortcuts](USER_GUIDE_SHORTCUTS.md).
 
@@ -27,7 +27,7 @@ The **Local study index (encrypted)** group stores metadata about studies you op
 
 | Control | Meaning |
 |--------|---------|
-| **Automatically add files to the study index when opened successfully** | When enabled, successfully opened files are recorded in the index. |
+| **After opening files** | **Ask each time** (the default) asks after a successful open whether to add the files to the index. **Always add to the index** or **Never add to the index** records your answer, the same as **Always add** or **Never add** in that question. Choose **Ask each time** to be asked again after you have chosen **Always** or **Never**. |
 | **Database file** | Path to the encrypted SQLite database file. **Browse…** chooses a path; **Use default path** clears the field so the app uses its default (typically next to your app config file). |
 | Hint text in the dialog | The database is encrypted with **SQLCipher**. The encryption key is stored in the **OS credential manager**, not in the JSON config file. |
 
