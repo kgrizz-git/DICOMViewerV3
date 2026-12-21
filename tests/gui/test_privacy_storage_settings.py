@@ -99,10 +99,13 @@ class TestLocationLabel:
     @pytest.mark.qt
     def test_location_field_is_read_only_with_full_path_tooltip(self) -> None:
         """A long path must not widen the dialog; it scrolls in a read-only field."""
+        from PySide6.QtCore import Qt
+
         test_path = "/custom/" + "very_long_folder_name/" * 20 + "file.json"
         field = PrivacyStorageSettingsPanel._location_label(test_path)
         assert field.text() == test_path
         assert field.isReadOnly()
+        assert field.focusPolicy() == Qt.FocusPolicy.NoFocus
         assert field.toolTip() == test_path
         assert field.minimumSizeHint().width() < 200
 

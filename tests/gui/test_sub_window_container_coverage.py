@@ -650,6 +650,15 @@ class TestDoubleClickHelpers:
 
 @pytest.mark.qt
 class TestBorderStyle:
+    def test_focus_border_is_two_px_and_centered(self, qapp):
+        viewer = ImageViewer()
+        c = SubWindowContainer(viewer)
+        assert c.focus_border_width == 2
+        # The paintEvent insets are width // 2 and -width // 2; only an even
+        # width makes those mirror each other (1 and -1 at 2 px).
+        assert c.focus_border_width // 2 == 1
+        assert -c.focus_border_width // 2 == -1
+
     def test_focused_border_differs_from_unfocused(self, qapp):
         viewer = ImageViewer()
         c = SubWindowContainer(viewer)

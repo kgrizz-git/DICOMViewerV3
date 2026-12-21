@@ -11,10 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from core.study_index.index_folder_thread import StudyIndexFolderThread
-
 pytest.importorskip("sqlcipher3")
 
+from core.study_index.index_folder_thread import StudyIndexFolderThread
 from core.study_index.sqlcipher_store import StudyIndexStore
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "dicom_decoder"

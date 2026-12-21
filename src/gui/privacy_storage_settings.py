@@ -6,6 +6,7 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -65,6 +66,7 @@ class PrivacyStorageSettingsPanel(QWidget):
         long one forced the whole Settings dialog to its width."""
         field = QLineEdit(path)
         field.setReadOnly(True)
+        field.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         field.setToolTip(path)
         field.setCursorPosition(0)
         return field

@@ -268,6 +268,7 @@ def scenario_study_index(ctx: ScenarioContext) -> bool:
 
     found = ctx.synthetic_ct()
     if found is None:
+        ctx.record("STUDY_INDEX_NO_SYNTHETIC_CT")
         return False
     study_uid = found[0]
     db_path = str(ctx.workdir / "smoke_index.sqlite")
@@ -294,7 +295,8 @@ def scenario_study_index(ctx: ScenarioContext) -> bool:
     if sys.platform in ("win32", "darwin"):
         import keyring
 
-        if type(keyring.get_keyring()).__module__.startswith("keyring.backends.fail"):
+        backend_module = type(keyring.get_keyring()).__module__
+        if backend_module.startswith(("keyring.backends.fail", "keyring.backends.null")):
             ctx.record("STUDY_INDEX_NO_CREDENTIAL_STORE")
             return False
     return True
