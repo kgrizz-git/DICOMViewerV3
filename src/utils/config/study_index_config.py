@@ -124,15 +124,17 @@ class StudyIndexConfigMixin:
         if mode != "ask":
             raise ValueError(f"unknown study index auto-add mode: {mode!r}")
         config = self._config()
-        previous = (
-            config.get("study_index_auto_add_on_open", False),
-            config.get("study_index_auto_add_consent"),
-        )
+        previous_enabled = config.get("study_index_auto_add_on_open", False)
+        previous_consent = config.get("study_index_auto_add_consent")
         config["study_index_auto_add_on_open"] = False
         config["study_index_auto_add_consent"] = None
         if self._save_study_index_config():
             return True
-        config["study_index_auto_add_on_open"], config["study_index_auto_add_consent"] = previous
+        config["study_index_auto_add_on_open"] = previous_enabled
+        if previous_consent is None:
+            config.pop("study_index_auto_add_consent", None)
+        else:
+            config["study_index_auto_add_consent"] = previous_consent
         return False
 
     def has_study_index_auto_add_consent(self) -> bool:

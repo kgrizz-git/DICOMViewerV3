@@ -54,6 +54,16 @@ def test_failed_save_keeps_the_previous_choice(
     assert config.get_study_index_auto_add_mode() == "always"
 
 
+def test_failed_ask_save_does_not_create_consent_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = _config(tmp_path)
+    monkeypatch.setattr(config, "save_config", lambda: False)
+    assert config.set_study_index_auto_add_mode("ask") is False
+    assert "study_index_auto_add_consent" not in config.config
+    assert config.get_study_index_auto_add_mode() == "ask"
+
+
 def test_settings_panel_resets_to_ask(qapp, tmp_path: Path) -> None:
     _ = qapp
     config = _config(tmp_path)
