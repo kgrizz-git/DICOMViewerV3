@@ -225,7 +225,13 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install "uv==0.13.5"
-          uv pip install --system --require-hashes -r requirements-dev.txt
+          # Use uv's standalone Python: the macOS 15+/26 Local Network
+          # Privacy wait stalls setup-python's interpreter ~35 s in
+          # socket.getfqdn() reverse lookups.
+          # https://github.com/actions/setup-python/issues/1223
+          uv python install 3.12
+          uv venv --python 3.12 --managed-python .venv
+          uv pip install --python .venv/bin/python --require-hashes -r requirements-dev.txt
 
       - name: Work around macOS hostname lookup stalls
         run: |
@@ -237,7 +243,7 @@ jobs:
           plain_hostname="mac-runner"
           sudo scutil --set HostName "$plain_hostname"
           echo "127.0.0.1 $plain_hostname" | sudo tee -a /etc/hosts
-          python - <<'PY'
+          .venv/bin/python - <<'PY'
           import socket
           import time
 
@@ -262,7 +268,7 @@ jobs:
         env:
           PYTHONPATH: src
           QT_QPA_PLATFORM: offscreen
-        run: python -m pytest tests
+        run: .venv/bin/python -m pytest tests
 
   ruff:
     name: ruff (src + tests + scripts, 0 findings)
