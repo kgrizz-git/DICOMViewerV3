@@ -28,8 +28,9 @@ Outputs: full https URLs as strings, or ``file://`` URLs / Paths for the bundle.
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
+
+from utils.resource_paths import resource_path
 
 # Blob root through .../blob/<ref> (no trailing slash). For frozen builds whose
 # behavior lags `main`, point this at a tag (e.g. .../blob/v0.2.10) so Help and
@@ -76,11 +77,7 @@ def user_guide_hub_url() -> str:
 
 def help_dir() -> Path:
     """Return the absolute path to ``resources/help/`` (dev and frozen builds)."""
-    if getattr(sys, "frozen", False):
-        meipass = getattr(sys, "_MEIPASS", None)
-        if meipass is not None:
-            return Path(str(meipass)) / "resources" / "help"
-    return Path(__file__).resolve().parent.parent.parent / "resources" / "help"
+    return resource_path("help")
 
 
 def local_doc_file(filename: str) -> Path | None:

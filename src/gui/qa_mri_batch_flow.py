@@ -42,6 +42,7 @@ from gui.dialogs.acr_mri_series_selection_dialog import (
     stamp_mri_batch_options,
 )
 from gui.dialogs.mri_batch_result_dialog import create_mri_batch_result_dialog
+from gui.progress_dialog_utils import close_progress_dialog
 from gui.qa_mri_batch_export import (
     save_mri_batch_csv,
     save_mri_batch_json,
@@ -245,12 +246,12 @@ def _start_acr_mri_series_batch_worker(
         progress.setLabelText(f"Running ACR MRI batch analysis ({done} of {total_})...")
 
     def on_batch_result(batch: ACRMBatchResult) -> None:
-        progress.close()
+        close_progress_dialog(progress)
         _show_acr_mri_batch_summary(app, worker, batch)
 
     worker.series_completed.connect(on_series_completed)
     worker.batch_result_ready.connect(on_batch_result)
-    worker.finished.connect(progress.close)
+    worker.finished.connect(lambda: close_progress_dialog(progress))
     worker.start()
 
 

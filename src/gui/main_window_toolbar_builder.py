@@ -36,8 +36,6 @@ Requirements:
     - reset_view_action must exist on main_window before calling.
 """
 
-from pathlib import Path
-
 from PySide6.QtCore import QByteArray, QSize, Qt
 from PySide6.QtGui import QAction, QIcon, QKeySequence, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
@@ -50,11 +48,13 @@ from PySide6.QtWidgets import (
     QWidgetAction,
 )
 
+from utils.resource_paths import resource_path
+
 # ---------------------------------------------------------------------------
 # Icon helpers
 # ---------------------------------------------------------------------------
 
-_ICONS_DIR = Path(__file__).parent.parent.parent / "resources" / "icons" / "toolbar"
+_ICONS_DIR = resource_path("icons", "toolbar")
 
 _LABEL_STYLE_MAP = {
     "icon_only":       Qt.ToolButtonStyle.ToolButtonIconOnly,

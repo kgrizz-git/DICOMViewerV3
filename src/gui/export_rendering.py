@@ -8,9 +8,7 @@ Requirements: PIL, numpy, pydicom, ``core.dicom_processor``, ``gui.overlay_text_
 """
 import logging
 import os
-import sys
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any, NamedTuple
 
 import numpy as np
@@ -31,6 +29,7 @@ from utils.bundled_fonts import DEFAULT_FONT_FAMILY, DEFAULT_FONT_VARIANT
 from utils.dicom_utils import get_composite_series_key, get_slice_thickness
 from utils.log_sanitizer import sanitized_format_exc
 from utils.privacy.console import print_redacted
+from utils.resource_paths import resource_path
 
 _logger = logging.getLogger(__name__)
 
@@ -39,13 +38,7 @@ RGB = tuple[int, int, int]
 
 def _get_bundled_font_path(filename: str) -> str:
     """Return the absolute path to a font bundled in resources/fonts/, works in dev and PyInstaller."""
-    if getattr(sys, 'frozen', False):
-        # PyInstaller sets sys._MEIPASS at runtime; keep a safe fallback for typing.
-        meipass = getattr(sys, "_MEIPASS", "")
-        base = Path(meipass) if meipass else Path(__file__).parent.parent.parent
-    else:
-        base = Path(__file__).parent.parent.parent
-    return str(base / "resources" / "fonts" / filename)
+    return str(resource_path("fonts", filename))
 
 
 def _load_font_with_fallback(size: int, variant: str = DEFAULT_FONT_VARIANT,
