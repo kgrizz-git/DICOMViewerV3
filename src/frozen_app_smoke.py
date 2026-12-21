@@ -14,7 +14,10 @@ already running as ``__main__``.
 from __future__ import annotations
 
 import csv
+import itertools
 import json
+import math
+import re
 import sys
 import tempfile
 import threading
@@ -33,6 +36,11 @@ REPORT_FLAG = "--app-smoke-report"
 REPORT_SCHEMA = "frozen-app-smoke/v1"
 LOAD_TIMEOUT_SECONDS = 120.0
 EXPORT_FORMATS = ("TXT", "CSV", "XLSX")
+_TXT_MEAN_STATISTIC = re.compile(
+    r"^\s*Mean\s+[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:\s|$)", re.MULTILINE
+)
+_JPEGLS_WARNING_TITLE = "JPEG-LS Image Warning"
+_JPEGLS_WARNING_PREFIX = "JPEG-LS transfer syntax detected."
 
 
 class _FailureRecorder:
@@ -56,7 +64,17 @@ class _FailureRecorder:
             args.exc_type, args.exc_value
         )
 
-        def message_box(*_args: Any, **_kwargs: Any) -> QMessageBox.StandardButton:
+        def message_box(*args: Any, **kwargs: Any) -> QMessageBox.StandardButton:
+            title = args[1] if len(args) > 1 else kwargs.get("title", "")
+            text = args[2] if len(args) > 2 else kwargs.get("text", "")
+            # The decoder fixture folder includes JPEG-LS; displaying it raises
+            # the app's known JPEG-LS warning, which is not a smoke failure.
+            if (
+                title == _JPEGLS_WARNING_TITLE
+                and isinstance(text, str)
+                and text.startswith(_JPEGLS_WARNING_PREFIX)
+            ):
+                return QMessageBox.StandardButton.Ok
             self.failures.append("UNEXPECTED_MESSAGE_BOX")
             return QMessageBox.StandardButton.Cancel
 
@@ -100,7 +118,7 @@ def _image_shown(app: Any) -> bool:
 
 
 def _open_folder(app: Any, folder: Path, recorder: _FailureRecorder) -> bool:
-    expected = sum(1 for path in folder.glob("*.dcm"))
+    expected = sum(1 for _ in folder.glob("*.dcm"))
     app.main_window.open_files_from_paths_requested.emit([str(folder)])
     _pump_until(
         app,
@@ -126,9 +144,48 @@ def _draw_roi(app: Any) -> tuple[str, str] | None:
     return key if roi_manager.finish_drawing() is not None else None
 
 
+def _row_has_roi_statistic(cells: Sequence[object]) -> bool:
+    for label, value in itertools.pairwise(cells):
+        if not isinstance(label, str):
+            continue
+        normalized = label.strip()
+        if normalized not in {"Mean", "Pixels"}:
+            continue
+        if not isinstance(value, (int, float)) or isinstance(value, bool):
+            continue
+        if not math.isfinite(float(value)):
+            continue
+        if normalized == "Pixels" and value <= 0:
+            continue
+        return True
+    return False
+
+
+def _xlsx_has_roi_statistic(path: Path) -> bool:
+    from openpyxl import load_workbook
+
+    workbook = load_workbook(path, read_only=True)
+    has_roi = False
+    has_numeric_stat = False
+    try:
+        for sheet in workbook.worksheets:
+            for row in sheet.iter_rows(values_only=True):
+                cells = list(row)
+                if any(isinstance(cell, str) and "ROI 1" in cell for cell in cells):
+                    has_roi = True
+                if not has_numeric_stat:
+                    has_numeric_stat = _row_has_roi_statistic(cells)
+                if has_roi and has_numeric_stat:
+                    return True
+        return False
+    finally:
+        workbook.close()
+
+
 def _export_has_roi(path: Path, format_key: str) -> bool:
     if format_key == "TXT":
-        return "ROI 1" in path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8")
+        return "ROI 1" in text and bool(_TXT_MEAN_STATISTIC.search(text))
     if format_key == "CSV":
         with path.open(encoding="utf-8-sig", newline="") as stream:
             # Column 4 is the shape and column 10 the pixel count.
@@ -139,18 +196,7 @@ def _export_has_roi(path: Path, format_key: str) -> bool:
                 and int(row[10]) > 0
                 for row in csv.reader(stream)
             )
-    from openpyxl import load_workbook
-
-    workbook = load_workbook(path, read_only=True)
-    try:
-        return any(
-            "ROI 1" in str(cell)
-            for sheet in workbook.worksheets
-            for row in sheet.iter_rows(values_only=True)
-            for cell in row
-        )
-    finally:
-        workbook.close()
+    return _xlsx_has_roi_statistic(path)
 
 
 def _export_roi_statistics(app: Any, recorder: _FailureRecorder) -> dict[str, bool]:
@@ -190,13 +236,21 @@ def run_smoke(app: Any, folder: Path, *, streams_missing: bool) -> dict[str, obj
             exports = _export_roi_statistics(app, recorder)
     except Exception as error:
         recorder.record_exception(type(error), error)
+    # Snapshot UI state before closing; finalize the report only after cleanup
+    # so a recorded cleanup/slot failure can still fail the run.
+    counts = _counts(app)
+    try:
+        app.main_window.close()
+        app.app.processEvents()
+    except Exception as error:
+        recorder.record_exception(type(error), error)
     return {
         "schema": REPORT_SCHEMA,
         "passed": opened and all(exports.values()) and not recorder.failures,
         "frozen": bool(getattr(sys, "frozen", False)),
         "streams_missing": streams_missing,
         "opened": opened,
-        "counts": _counts(app),
+        "counts": counts,
         "exports": exports,
         "failures": list(dict.fromkeys(recorder.failures)),
     }
@@ -211,6 +265,4 @@ def main(app: Any, argv: Sequence[str], *, streams_missing: bool) -> int:
     Path(arguments[3]).write_text(
         json.dumps(report, sort_keys=True, separators=(",", ":")), encoding="utf-8"
     )
-    app.main_window.close()
-    app.app.processEvents()
     return 0 if report["passed"] else 1
