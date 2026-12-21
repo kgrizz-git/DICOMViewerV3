@@ -72,6 +72,23 @@ def _indexed(script: str, needles: list[str]) -> list[int]:
     return [script.index(needle) for needle in needles]
 
 
+def _smoke_invocation(script: str) -> str:
+    """Return the non-comment check_frozen_app.py command, joining continuations."""
+    lines = script.splitlines()
+    for index, raw in enumerate(lines):
+        line = raw.strip()
+        if line.startswith("#") or "python scripts/check_frozen_app.py" not in line:
+            continue
+        command = [line]
+        while command[-1].endswith("\\"):
+            command[-1] = command[-1][:-1].rstrip()
+            index += 1
+            assert index < len(lines)
+            command.append(lines[index].strip())
+        return " ".join(command)
+    raise AssertionError("check_frozen_app.py is not invoked in the smoke step")
+
+
 def test_signing_and_app_notarization_precede_evidence_and_dmg() -> None:
     """The SBOM/Grype evidence and DMG must cover the signed, stapled app."""
     names = _names()
@@ -97,9 +114,13 @@ def test_frozen_app_smoke_runs_on_signed_macos_app_before_notarization() -> None
     step = _by_name(_APP_SMOKE)
     assert "if" not in step
     script = step["run"]
-    assert "python scripts/check_frozen_app.py" in script
-    assert "macos-*" in script
-    assert "dist/DICOMViewerV3.app/Contents/MacOS/DICOMViewerV3" in script
+    assert re.search(
+        r'^\s*macos-\*\)\s+executable="dist/DICOMViewerV3\.app/Contents/MacOS/DICOMViewerV3"\s*;;',
+        script,
+        re.MULTILINE,
+    )
+    invocation = _smoke_invocation(script)
+    assert "--executable \"${executable}\"" in invocation
 
 
 def test_dmg_notarization_runs_after_dmg_verification_and_before_upload() -> None:
