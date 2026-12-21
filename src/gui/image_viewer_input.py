@@ -31,6 +31,9 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QApplication, QGraphicsView, QWidget
 
+from utils.debug_flags import DEBUG_MAGNIFIER, DEBUG_NAV
+from utils.resource_paths import resource_path
+
 
 def _make_magnifier_cursor() -> QCursor:
     """
@@ -87,9 +90,6 @@ def _make_magnifier_cursor() -> QCursor:
     p.end()
 
     return QCursor(px, 8, 8)
-
-from utils.debug_flags import DEBUG_MAGNIFIER, DEBUG_NAV
-from utils.resource_paths import resource_path
 
 
 def _normalize_scene_pick_item_for_roi(item):

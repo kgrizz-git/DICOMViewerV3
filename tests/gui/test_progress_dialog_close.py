@@ -9,7 +9,8 @@ These tests use a real dialog wired exactly as the app wires it.
 
 from __future__ import annotations
 
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 from mpr_lifecycle_harness import (
     FakeWorker,
@@ -85,8 +86,14 @@ def test_failed_mpr_build_still_reports_its_error_with_a_real_dialog(qapp) -> No
     dialog = _dialog()
     dialog.canceled.connect(lambda: ctrl._cancel_mpr_worker(0))
     with patch("gui.mpr_controller.QMessageBox") as box:
-        ctrl._on_mpr_build_error(0, worker, 0, ("ST", "SE"), 0, "boom", dialog)
+        ctrl._on_mpr_build_error(
+            0, worker, 0, ("ST", "SE"), 0, "/private/path/boom", dialog
+        )
     box.critical.assert_called_once()
+    message = box.critical.call_args.args[2]
+    assert "withheld" in message
+    assert "boom" not in message
+    assert "/private/path" not in message
 
 
 def test_cancel_click_still_retires_the_mpr_build(qapp) -> None:
@@ -102,3 +109,71 @@ def test_cancel_click_still_retires_the_mpr_build(qapp) -> None:
             0, worker, 0, ("ST", "SE"), 0, _make_result(), None, "Axial", dialog,
         )
     activate.assert_not_called()
+
+
+def test_successful_qa_run_does_not_report_cancelled(qapp, monkeypatch) -> None:
+    import gui.qa_app_facade as facade_module
+    from gui.qa_app_facade import QAAppFacade
+    from qa.analysis_types import QARequest, QAResult
+
+    class _Signal:
+        def __init__(self) -> None:
+            self._callbacks = []
+
+        def connect(self, callback) -> None:
+            self._callbacks.append(callback)
+
+        def emit(self, *args) -> None:
+            for callback in self._callbacks:
+                callback(*args)
+
+    class _Worker:
+        def __init__(self) -> None:
+            self.result_ready = _Signal()
+            self.finished = _Signal()
+            self.started = False
+
+        def start(self) -> None:
+            self.started = True
+
+    dialogs: list[QProgressDialog] = []
+    real_dialog = QProgressDialog
+
+    def _make_dialog(*args):
+        args = list(args)
+        args[-1] = None  # fake app has no QWidget parent
+        dialog = real_dialog(*args)
+        dialogs.append(dialog)
+        return dialog
+
+    worker = _Worker()
+    monkeypatch.setattr(facade_module, "QProgressDialog", _make_dialog)
+    monkeypatch.setattr(facade_module, "QAAnalysisWorker", lambda _request: worker)
+    monkeypatch.setattr(QAAppFacade, "show_qa_result_dialog", lambda *args: None)
+    monkeypatch.setattr(QAAppFacade, "offer_open_single_run_pdf", lambda *args: None)
+    monkeypatch.setattr(QAAppFacade, "export_qa_results", lambda *args, **kwargs: None)
+    app = SimpleNamespace(
+        main_window=MagicMock(),
+        _prompt_save_path=MagicMock(return_value=""),
+        _qa_worker=None,
+    )
+
+    QAAppFacade(app).start_qa_worker(
+        QARequest("acr_ct"),
+        progress_title="Synthetic",
+        progress_label="Synthetic run",
+        result_dialog_title="Synthetic result",
+        json_default_stem="synthetic",
+    )
+    dialog = dialogs[0]
+    assert worker.started
+    assert dialog.isVisible()
+    worker.result_ready.emit(
+        QAResult(success=True, analysis_type="acr_ct", num_images=1)
+    )
+    assert not dialog.isVisible()
+    worker.finished.emit()
+    assert not any(
+        "cancelled" in str(call.args[0]).lower()
+        for call in app.main_window.update_status.call_args_list
+    )

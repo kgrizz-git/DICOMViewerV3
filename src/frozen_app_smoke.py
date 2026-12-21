@@ -2,9 +2,10 @@
 
 Run by ``scripts/check_frozen_app.py`` as
 ``<app> --app-smoke <input-dir> --app-smoke-report <file>``. It opens a folder
-through the drag-and-drop signal, then draws an ROI and exports its statistics in
-every format. It runs after normal startup so that missing modules, worker threads
-and stream handling behave as they do for users.
+through the drag-and-drop signal, draws an ROI and exports its statistics in
+every format, then runs the core-feature scenarios from ``app_smoke_scenarios``.
+It runs after normal startup so that missing modules, worker threads and stream
+handling behave as they do for users.
 
 The report holds fixed strings, counts, booleans and module names only: no paths,
 DICOM values or exception text. This module must not import ``main``, which is
@@ -264,24 +265,29 @@ def run_smoke(app: Any, folder: Path, *, streams_missing: bool) -> dict[str, obj
     opened = False
     exports: dict[str, bool] = dict.fromkeys(EXPORT_FORMATS, False)
     scenarios: dict[str, bool] = {}
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch:
+    try:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch:
+            try:
+                app.main_window.show()
+                opened = _open_folder(
+                    app, _input_folder(folder, Path(scratch)), recorder
+                )
+                if opened:
+                    exports = _export_roi_statistics(app, recorder)
+                    context = ScenarioContext(
+                        app, Path(scratch), recorder.failures.append
+                    )
+                    scenarios = run_scenarios(context)
+            except Exception as error:
+                recorder.record_exception(type(error), error)
+        # Snapshot UI state before closing; finalize the report only after cleanup
+        # so a recorded cleanup/slot failure can still fail the run.
+        counts = _counts(app)
         try:
-            app.main_window.show()
-            opened = _open_folder(app, _input_folder(folder, Path(scratch)), recorder)
-            if opened:
-                exports = _export_roi_statistics(app, recorder)
-                context = ScenarioContext(app, Path(scratch), recorder.failures.append)
-                scenarios = run_scenarios(context)
+            app.main_window.close()
+            app.app.processEvents()
         except Exception as error:
             recorder.record_exception(type(error), error)
-    # Snapshot UI state before closing; finalize the report only after cleanup
-    # so a recorded cleanup/slot failure can still fail the run.
-    counts = _counts(app)
-    try:
-        app.main_window.close()
-        app.app.processEvents()
-    except Exception as error:
-        recorder.record_exception(type(error), error)
     finally:
         recorder.uninstall()
     passed = opened and all(exports.values()) and all(scenarios.values())

@@ -1296,7 +1296,7 @@ class MprController(QObject):
         QMessageBox.critical(
             self._app.main_window,
             _TITLE_MPR_ERROR,
-            f"MPR build failed:\n{msg}",
+            "MPR build failed. The volume could not be reconstructed; details were withheld to protect private data.",
         )
 
     # ------------------------------------------------------------------

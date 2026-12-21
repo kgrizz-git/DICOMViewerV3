@@ -132,3 +132,36 @@ def test_recorder_uninstall_restores_qt_and_hooks() -> None:
     recorder.uninstall()
     after = (sys.excepthook, QMessageBox.critical, QDialog.exec, QMessageBox.exec)
     assert after == originals
+
+
+def test_run_smoke_restores_qt_hooks_on_base_exception(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from PySide6.QtWidgets import QDialog, QMessageBox
+
+    class FakeWindow:
+        def show(self) -> None:
+            pass
+
+    class FakeEventLoop:
+        def processEvents(self) -> None:
+            pass
+
+    class FakeApplication:
+        def __init__(self) -> None:
+            self.current_studies: dict[str, object] = {}
+            self.main_window = FakeWindow()
+            self.app = FakeEventLoop()
+
+    def interrupt(*_args: object) -> bool:
+        raise KeyboardInterrupt
+
+    originals = (QMessageBox.critical, QDialog.exec, QMessageBox.exec)
+    monkeypatch.setattr(frozen_app_smoke, "_input_folder", lambda *args: Path("unused"))
+    monkeypatch.setattr(frozen_app_smoke, "_open_folder", interrupt)
+    app = FakeApplication()
+    folder = Path("unused")
+    with pytest.raises(KeyboardInterrupt):
+        run_smoke(app, folder, streams_missing=False)
+    after = (QMessageBox.critical, QDialog.exec, QMessageBox.exec)
+    assert after == originals

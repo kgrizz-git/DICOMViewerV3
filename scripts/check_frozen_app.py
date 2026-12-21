@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Check that a built application can open a folder and export ROI statistics.
+"""Check that a built application opens a folder, exports ROI statistics, and runs core scenarios.
 
 Runs ``<executable> --app-smoke`` (``src/frozen_app_smoke.py``) with a temporary
 profile, so real settings are never read or written. On Windows it runs twice: once
 with ordinary pipes and once detached with no standard streams, which is how users
 start the windowed executable.
 
-Output is fixed messages plus counts, booleans and module names: no paths, DICOM
-values or exception text.
+Output is fixed messages plus counts, booleans, scenario status and module names:
+no paths, DICOM values or exception text.
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ SEED_CONFIG = {
     "study_index_auto_add_on_open": False,
 }
 # Fixed codes, optionally followed by an exception class and a dotted module name.
-_SAFE_FAILURE = re.compile(r"[A-Z_]+(:[A-Za-z_]\w*(:[A-Za-z_][\w.]*)?)?")
+_SAFE_FAILURE = re.compile(r"[A-Z_][A-Z0-9_]*(:[A-Za-z_]\w*(:[A-Za-z_][\w.]*)?)?")
 
 FAILURE_MESSAGES = {
     "EXECUTABLE_MISSING": "The built executable was not found.",

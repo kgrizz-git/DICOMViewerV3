@@ -3,7 +3,7 @@
 **Status:** Phase 1 passed in CI (2026-12-06); Phase 2 local VM checks pending
 **Priority:** P1
 **TO_DO ref:** Release / Product — "Prepare for distributed release" §3 (Microsoft Store)
-**Last updated:** 2026-12-20
+**Last updated:** 2026-12-21
 
 ## Goal
 
@@ -276,9 +276,10 @@ The first hosted run **passed**. All three platform builds and `msix_prototype` 
 - `Add-AppxPackage` installed `DICOMViewerV3_0.5.0.0_x64__ez4g2ty2hdwx2`.
 - Launch through the AppUserModelId worked. The `GetPackageFullName` identity proof matched, and the
   process was still alive at the 60 s cap (`timeout-still-running`, the pass category).
-- **Config writes are redirected.** `config_location: package-private-redirect` and
-  `config_file_present: True`. The packaged app does not share settings with the zip build. Phase 2
-  must confirm this on a VM, and Phase 3 must decide whether that is acceptable.
+- **Config writes are redirected when no config exists.** `config_location: package-private-redirect` and
+  `config_file_present: True`. The packaged app does not share settings with the zip build in this
+  clean-run case. The 2026-12-21 Phase 2 rerun found that a pre-existing zip-build config is instead
+  read and written in place; see below.
 - `upx_scan: 0 of 703 PE files carry UPX sections`, so no separate non-UPX rebuild is needed.
 - `main_window_title: absent (warn)`. This is likely because hosted runners have no interactive
   desktop. Phase 2 checks the title locally.
@@ -295,8 +296,8 @@ The first hosted run **passed**. All three platform builds and `msix_prototype` 
 - **Config was not redirected, unlike in CI.** With a config file already present from
   the zip build, the packaged app read it (`carryover_reads_fall_through: yes`), changed
   it (`carryover_real_config_unchanged: False`), and created no private copy
-  (`carryover_redirect_config_present: False`). CI had no existing file. Recheck this on
-  the rerun before writing the Phase 3 note that settings are separate.
+  (`carryover_redirect_config_present: False`). CI had no existing file. The
+  2026-12-21 rerun confirmed the same carry-over; see below.
 
 ### Phase 2 rerun (2026-12-21, Windows 11 VM): files open; two app bugs found
 
@@ -354,15 +355,15 @@ The VM still confirms these interactively, plus the items CI cannot do.
       - [ ] Config persists across restart; record whether the config file
             lands at the real `%APPDATA%\DICOMViewerV3` path or a
             package-private redirect.
-      - [ ] **Zip-to-Store settings carry-over.** Before installing the
+      - [ ] **Zip-to-Store settings carry-over (recheck).** Before installing the
             package, run the zip build once and switch the theme to **light** (the
             built-in default is dark, so only light shows an import) so a
             real `%APPDATA%\DICOMViewerV3\dicom_viewer_config.json` exists. Then install and
-            launch the package. Record whether the packaged app shows that
-            setting on first launch (reads fall through to the real file) or
-            starts from defaults. Then change a setting in the packaged app and
-            confirm the real `dicom_viewer_config.json` is unchanged (writes are redirected).
-            This result decides the Phase 3 settings item.
+            launch the package. The 2026-12-21 rerun showed the packaged app reads and writes
+            that existing config in place (no private copy). Recheck and record whether the
+            packaged app shows that setting on first launch and leaves the real file changed.
+            This result decides the Phase 3 settings note: a Store install shares settings
+            with an existing zip install.
             `scripts/msix_local_smoke.ps1` offers this test first (answer `y`),
             removes any installed package so the result is clean, and records
             `carryover_*` lines in the results file.
@@ -403,17 +404,17 @@ The VM still confirms these interactively, plus the items CI cannot do.
 - [ ] Update `info/PREPARE_FOR_DISTRIBUTED_RELEASE.md` §3 checklist (packaging
       item + submission-readiness items) and `info/BUILDING_EXECUTABLES.md` with
       the MSIX build steps if the prototype passes.
-- [ ] **Settings separation (decided 2026-12-06: accept the redirect).** CI
-      shows the packaged app writes config to package-private storage, not the
-      real `%APPDATA%`. Keep the platform default. Do not declare the
-      restricted `unvirtualizedResources` capability to opt out: it draws extra
-      Store review for a convenience. The redirect also helps privacy, because
-      uninstalling the Store app removes its config and cached study data.
+- [ ] **Settings sharing (decided 2026-12-21: accept platform behavior).** The
+      2026-12-21 rerun showed the packaged app reads and writes an existing
+      `%APPDATA%\DICOMViewerV3\dicom_viewer_config.json` in place, while a clean
+      install without an existing file gets package-private storage. Keep the
+      platform default and do not declare `unvirtualizedResources`. A Store
+      install therefore shares settings with an existing zip install;
+      uninstalling the Store app does not remove that pre-existing real config.
       - [ ] Add a user-docs note (Store install section) saying the Store
-            version keeps its own settings, separate from the zip build, and
-            that uninstalling it removes them. Wording depends on the Phase 2
-            carry-over result.
-      - [ ] Fallback, only if Phase 2 shows reads do **not** fall through
+            version shares settings with an existing zip install and does not
+            remove those shared settings on uninstall.
+      - [ ] Fallback, only if the recheck shows reads do **not** fall through
             **and** users ask for it: a one-time "import settings from the zip
             install" action. Not planned otherwise.
 - [ ] Present the follow-up decision to the maintainer (not executed here):

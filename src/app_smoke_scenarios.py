@@ -6,9 +6,10 @@ The same code runs from source in pytest (``tests/test_app_functional_smoke.py``
 and inside every built app (``scripts/check_frozen_app.py``), so a feature that
 breaks in either place fails a check instead of reaching a user.
 
-Scenarios return ``True`` on success and never raise; failures are recorded as
-fixed codes. All data is synthetic. Nothing here reads user files or prints
-DICOM values or paths.
+Each scenario returns ``True`` on success; unexpected exceptions are caught per
+scenario and recorded as fixed codes, while a ``False`` result marks that
+scenario failed in the report. All data is synthetic. Nothing here reads user
+files or prints DICOM values or paths.
 """
 
 from __future__ import annotations
@@ -98,9 +99,14 @@ class ScenarioContext:
                     return study_uid, series_key, datasets
         return None
 
-    def pixmap_key(self) -> int:
+    def pixmap_signature(self) -> bytes:
+        from PySide6.QtGui import QImage
+
         item = self.app.image_viewer.image_item
-        return 0 if item is None else int(item.pixmap().cacheKey())
+        if item is None:
+            return b""
+        image = item.pixmap().toImage().convertToFormat(QImage.Format.Format_RGBA8888)
+        return bytes(image.constBits())
 
 
 def _show_synthetic_ct(ctx: ScenarioContext) -> bool:
@@ -119,19 +125,19 @@ def scenario_slice_navigation(ctx: ScenarioContext) -> bool:
     """Step to the next slice of the CT and check the image changes."""
     if not _show_synthetic_ct(ctx):
         return False
-    before = (ctx.app.slice_navigator.get_current_slice(), ctx.pixmap_key())
+    before = (ctx.app.slice_navigator.get_current_slice(), ctx.pixmap_signature())
     ctx.app.slice_navigator.next_slice()
-    ctx.pump_until(lambda: ctx.pixmap_key() != before[1], 5.0)
+    ctx.pump_until(lambda: ctx.pixmap_signature() != before[1], 5.0)
     moved = ctx.app.slice_navigator.get_current_slice() == before[0] + 1
-    return moved and ctx.pixmap_key() != before[1]
+    return moved and ctx.pixmap_signature() != before[1]
 
 
 def scenario_window_level(ctx: ScenarioContext) -> bool:
     """Apply a new window/level and check the displayed image changes."""
     _index, _data, managers = ctx.pane()
-    before = ctx.pixmap_key()
+    before = ctx.pixmap_signature()
     managers["view_state_manager"].handle_window_changed(300.0, 1500.0)
-    return ctx.pump_until(lambda: ctx.pixmap_key() != before, 5.0)
+    return ctx.pump_until(lambda: ctx.pixmap_signature() != before, 5.0)
 
 
 def scenario_png_export(ctx: ScenarioContext) -> bool:
@@ -206,14 +212,18 @@ def scenario_cine_mp4(ctx: ScenarioContext) -> bool:
     finished = ctx.pump_until(
         lambda: bool(outcome) and thread.isFinished(), BUILD_TIMEOUT_SECONDS
     )
-    if not thread.wait(5000):
+    if not finished:
+        finished = ctx.pump_until(
+            lambda: bool(outcome) and thread.isFinished(), 5.0
+        )
+    if not finished:
         cancel_event.set()
         if not thread.wait(5000):
             thread.terminate()
-            thread.wait(5000)
-    if not finished:
+            thread.wait()  # never release the temp frames while the worker runs
         ctx.record("CINE_MP4_TIMEOUT")
         return False
+    thread.wait(5000)
     return outcome == [True] and target.is_file() and target.stat().st_size > 0
 
 
