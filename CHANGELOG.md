@@ -6,6 +6,9 @@ All notable changes to DICOM Viewer V3 are documented here. The format is based 
 
 ## [Unreleased]
 
+### Changed
+- **Thinner border on the selected pane:** the coloured border around the selected pane is now 2 px instead of 3 px, and it is centred evenly on all four sides. **Semantic versioning note: patch** (visual adjustment; no version bump yet).
+
 ### Fixed
 - **Packaged builds could not open files or folders:** choosing, dropping, or reopening a file or folder did nothing in the packaged app, because modules loaded on demand were missing from the build. ROI statistics export to TXT, CSV, and XLSX was missing for the same reason. This is expected to affect the `0.5.0-beta.1` and `0.5.0-beta.2` downloads on every platform; running from source was not affected. **Semantic versioning note: patch** (bug fix; no version bump yet).
 - **Log redaction on Windows:** paths under `\Users\` written without a drive letter are now redacted too. **Semantic versioning note: patch** (bug fix).
