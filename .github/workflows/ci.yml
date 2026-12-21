@@ -231,11 +231,27 @@ jobs:
         run: |
           # Runner hostnames end in .local and are unresolvable here, so any
           # process that resolves its own hostname stalls ~35 s. Set a plain
-          # HostName and a matching hosts entry before pytest starts.
+          # HostName, kernel hostname, and matching hosts entry before pytest
+          # starts, then prove a fresh process resolves it quickly.
           # https://github.com/actions/runner-images/issues/14568
           plain_hostname="mac-runner"
           sudo scutil --set HostName "$plain_hostname"
-          echo "127.0.0.1 $plain_hostname" | sudo tee -a /etc/hosts
+          sudo hostname "$plain_hostname"
+          printf '127.0.0.1 %s\n' "$plain_hostname" | sudo tee -a /etc/hosts
+          sudo dscacheutil -flushcache
+          sudo killall -HUP mDNSResponder || true
+          python - <<'PY'
+          import socket
+          import time
+
+          start = time.monotonic()
+          name = socket.gethostname()
+          fqdn = socket.getfqdn()
+          elapsed = time.monotonic() - start
+          print(f"hostname resolved to {len(fqdn)} chars in {elapsed:.3f}s")
+          if elapsed > 2 or name.lower().endswith(".local"):
+              raise SystemExit("macOS hostname still resolves slowly or ends in .local")
+          PY
 
       - name: Run tests
         env:
