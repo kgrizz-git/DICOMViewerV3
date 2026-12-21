@@ -74,7 +74,7 @@ class SettingsDialog(QDialog):
         self._reject_if_study_index_write_active = reject_if_study_index_write_active
         self.setWindowTitle("Settings")
         self.setModal(True)
-        self.resize(520, 420)
+        self.resize(560, 460)
 
         self._mpr_session_cap_spin = QSpinBox()
         self._mpr_view_cap_spin = QSpinBox()

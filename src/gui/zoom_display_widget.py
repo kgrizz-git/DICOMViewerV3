@@ -59,7 +59,7 @@ class ZoomDisplayWidget(QWidget):
     def _create_ui(self) -> None:
         """Create the UI components."""
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(5, 5, 5, 5)
+        layout.setContentsMargins(3, 5, 5, 5)
 
         # Row 1: Label and Spinbox (horizontal)
         zoom_row1 = QHBoxLayout()

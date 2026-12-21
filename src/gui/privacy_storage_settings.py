@@ -6,7 +6,6 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -61,11 +60,14 @@ class PrivacyStorageSettingsPanel(QWidget):
         self._build_ui()
 
     @staticmethod
-    def _location_label(path: str) -> QLabel:
-        label = QLabel(path)
-        label.setWordWrap(True)
-        label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        return label
+    def _location_label(path: str) -> QLineEdit:
+        """Show a path read-only. A label cannot wrap a path (no spaces), so a
+        long one forced the whole Settings dialog to its width."""
+        field = QLineEdit(path)
+        field.setReadOnly(True)
+        field.setToolTip(path)
+        field.setCursorPosition(0)
+        return field
 
     def _build_ui(self) -> None:
         layout = QVBoxLayout(self)
