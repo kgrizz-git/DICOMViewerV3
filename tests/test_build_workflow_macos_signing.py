@@ -83,8 +83,14 @@ def _smoke_invocation(script: str) -> str:
         while command[-1].endswith("\\"):
             command[-1] = command[-1][:-1].rstrip()
             index += 1
-            assert index < len(lines)
-            command.append(lines[index].strip())
+            assert index < len(lines), "unterminated line continuation"
+            continuation = lines[index].strip()
+            if continuation.startswith("#"):
+                if continuation.endswith("\\"):
+                    command.append("\\")
+                    continue
+                break
+            command.append(continuation)
         return " ".join(command)
     raise AssertionError("check_frozen_app.py is not invoked in the smoke step")
 

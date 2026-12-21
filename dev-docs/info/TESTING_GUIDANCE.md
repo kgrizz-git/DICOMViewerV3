@@ -88,16 +88,18 @@ turns `render_surface.create_interactor` into a skip with that reason. The Ubunt
 job and local runs leave it unset, so they still run these tests. Do not set it
 anywhere else to hide a failure.
 
-**macOS CI Python.** The `pytest (py3.12, macos)` job uses a uv-managed Python
-3.12 venv and sets a plain `HostName` plus `/etc/hosts` entry. The setup-python
-interpreter on macOS 15+/26 stalls ~35 s in `socket.getfqdn()` reverse lookups
-under Local Network Privacy ([setup-python #1223](https://github.com/actions/setup-python/issues/1223),
+References: [pytest-qt introduction](https://pytest-qt.readthedocs.io/en/master/intro.html)
+and [qapp fixture reference](https://pytest-qt.readthedocs.io/en/latest/reference.html).
+
+## macOS CI Python
+
+The `pytest (py3.12, macos)` job uses a uv-managed Python 3.12 venv and sets a
+plain `HostName` plus `/etc/hosts` entry. The setup-python interpreter on macOS
+15+/26 stalls ~35 s in `socket.getfqdn()` reverse lookups under Local Network
+Privacy ([setup-python #1223](https://github.com/actions/setup-python/issues/1223),
 [runner-images #14568](https://github.com/actions/runner-images/issues/14568));
 the job checks that `getaddrinfo()` and `getfqdn()` complete in under 2 s before
 pytest starts.
-
-References: [pytest-qt introduction](https://pytest-qt.readthedocs.io/en/master/intro.html)
-and [qapp fixture reference](https://pytest-qt.readthedocs.io/en/latest/reference.html).
 
 ## Pylinac
 
