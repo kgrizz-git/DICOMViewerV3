@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from typing import Any, TextIO
 
@@ -11,8 +12,13 @@ from utils.privacy.redaction import redact_text
 class PrivacyTextStream:
     """Delegate a text stream while redacting every emitted string."""
 
-    def __init__(self, wrapped: TextIO) -> None:
-        self._wrapped = wrapped
+    def __init__(self, wrapped: TextIO | None) -> None:
+        # Windowed executables start without standard streams. Discard output there
+        # instead of failing every later write, which would also hide crash dialogs.
+        if wrapped is None:
+            # Stays open for the life of the process, like the stream it replaces.
+            wrapped = open(os.devnull, "w", encoding="utf-8")  # noqa: SIM115
+        self._wrapped: TextIO = wrapped
 
     def write(self, text: str) -> int:
         return self._wrapped.write(redact_text(text))

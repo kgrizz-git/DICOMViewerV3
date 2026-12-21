@@ -3,7 +3,7 @@
 **Status:** Phase 1 passed in CI (2026-12-06); Phase 2 local VM checks pending
 **Priority:** P1
 **TO_DO ref:** Release / Product — "Prepare for distributed release" §3 (Microsoft Store)
-**Last updated:** 2026-12-06
+**Last updated:** 2026-12-20
 
 ## Goal
 
@@ -284,6 +284,19 @@ The first hosted run **passed**. All three platform builds and `msix_prototype` 
   desktop. Phase 2 checks the title locally.
 - `input_dist_sha256: 87968EDB…` and `unsigned_package_sha256: 4FE66E95…` are recorded for a later
   determinism comparison.
+
+### Phase 2 first attempt (2026-12-19, Windows 11 VM): incomplete, rerun needed
+
+- Install, launch, window title, unchanged install directory, and uninstall passed.
+- Opening files failed, so every checklist item that needs a study was skipped. The
+  cause was the PyInstaller build, not MSIX; see the
+  [hotfix plan](../FROZEN_BUILD_MISSING_MODULES_HOTFIX_PLAN.md). Rerun with a build
+  that includes that fix.
+- **Config was not redirected, unlike in CI.** With a config file already present from
+  the zip build, the packaged app read it (`carryover_reads_fall_through: yes`), changed
+  it (`carryover_real_config_unchanged: False`), and created no private copy
+  (`carryover_redirect_config_present: False`). CI had no existing file. Recheck this on
+  the rerun before writing the Phase 3 note that settings are separate.
 
 ## Phase 2 — Local verification (maintainer, Windows VM)
 

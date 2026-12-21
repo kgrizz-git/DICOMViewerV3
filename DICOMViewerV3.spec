@@ -128,6 +128,14 @@ a = Analysis(
         'core.multiframe_handler',
         'core.key_object_handler',
         'core.presentation_state_handler',
+        # Loaded with importlib.import_module(), which PyInstaller cannot follow.
+        # Guarded by tests/test_pyinstaller_dynamic_imports.py.
+        'core.loading_pipeline_async',
+        'core.loader_worker',
+        'core.roi_export_service',
+        'core.roi_export_txt',
+        'core.roi_export_csv',
+        'core.roi_export_xlsx',
         'tools',
         'tools.roi_manager',
         'tools.measurement_tool',

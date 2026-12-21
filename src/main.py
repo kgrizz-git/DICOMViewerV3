@@ -284,12 +284,15 @@ class DICOMViewerApp(
 def exception_hook(exctype, value, tb):
     """Global exception handler to catch unhandled exceptions."""
     _ = (value, tb)
-    log_structural_event(
-        _logger,
-        logging.CRITICAL,
-        "application.unhandled",
-        error=exctype,
-    )
+    try:
+        log_structural_event(
+            _logger,
+            logging.CRITICAL,
+            "application.unhandled",
+            error=exctype,
+        )
+    except Exception:
+        pass  # A logging failure must not stop the dialog below.
 
     # Try to show error dialog if QApplication exists
     try:
@@ -312,6 +315,9 @@ def install_application_privacy_boundaries() -> None:
     and process streams before application construction can load user data.
     """
 
+    # Streams first: basicConfig binds its handler to the current sys.stderr, which
+    # is None in a windowed executable until the boundary is installed.
+    install_privacy_streams()
     root_logger = logging.getLogger()
     if not root_logger.handlers:
         logging.basicConfig(
@@ -319,11 +325,12 @@ def install_application_privacy_boundaries() -> None:
             format="%(message)s",
         )
     install_privacy_filter(root_logger)
-    install_privacy_streams()
 
 
 def main():
     """Main entry point."""
+    # Read before the privacy boundary replaces missing streams.
+    streams_missing = sys.stdout is None and sys.stderr is None
     install_application_privacy_boundaries()
 
     # Install global exception hook
@@ -331,6 +338,12 @@ def main():
 
     try:
         app = DICOMViewerApp()
+        if "--app-smoke" in sys.argv:
+            from frozen_app_smoke import main as app_smoke_main
+
+            return app_smoke_main(
+                app, sys.argv[1:], streams_missing=streams_missing
+            )
         return app.run()
     except Exception as e:
         log_structural_event(
