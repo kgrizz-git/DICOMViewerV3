@@ -12,34 +12,44 @@ import os
 from unittest.mock import MagicMock, patch
 
 import pytest
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QEventLoop, QTimer
 
 from core.study_index.index_folder_thread import StudyIndexFolderThread
 
 pytestmark = pytest.mark.qt
 
 
-def _run(thread: StudyIndexFolderThread, qapp) -> str:
-    """Run the thread and return which terminal signal fired ('ok'/'failed'/'')."""
+def _run(thread: StudyIndexFolderThread, _qapp) -> str:
+    """Run the thread and return which terminal signal fired ('ok'/'failed'/'').
+
+    Use a local ``QEventLoop`` rather than the session ``qapp.exec()``. The
+    session application can be in a quit/close state after earlier tests in the
+    same xdist worker (observed on the Windows offscreen runner), which made
+    ``qapp.exec()`` return immediately before the worker's queued terminal
+    signal was delivered. The fixture is still requested by callers so the
+    process-wide QApplication exists.
+    """
     outcome: dict[str, str] = {"signal": ""}
+    loop = QEventLoop()
+    quit_loop = loop.quit
 
     def _on_ok(n: int) -> None:
         outcome["signal"] = "ok"
-        qapp.exit()
+        quit_loop()
 
     def _on_fail(msg: str) -> None:
         outcome["signal"] = "failed"
-        qapp.exit()
+        quit_loop()
 
     thread.finished_ok.connect(_on_ok)
     thread.failed.connect(_on_fail)
     timer = QTimer()
     timer.setSingleShot(True)
-    timer.timeout.connect(qapp.exit)
+    timer.timeout.connect(quit_loop)
     try:
         thread.start()
         timer.start(5000)
-        qapp.exec()
+        loop.exec()
         assert thread.wait(5000), "indexing thread did not finish within five seconds"
     finally:
         # A terminal signal ends the loop long before five seconds elapse, so
@@ -48,12 +58,13 @@ def _run(thread: StudyIndexFolderThread, qapp) -> str:
         # destroyed on return and Qt stops it. It is not harmless when the
         # helper raises: pytest retains the traceback, which retains this
         # frame, which keeps the timer alive and armed. It would then fire
-        # ``qapp.exit()`` into a later test, because ``qapp`` is session-scoped.
+        # ``quit_loop()`` into a later test, because ``loop`` is retained by
+        # the frame.
         timer.stop()
         # Never let cleanup raise: PySide6 raises if a slot is not connected,
         # and an exception here would replace the assertion above.
         for signal, slot in (
-            (timer.timeout, qapp.exit),
+            (timer.timeout, quit_loop),
             (thread.finished_ok, _on_ok),
             (thread.failed, _on_fail),
         ):
