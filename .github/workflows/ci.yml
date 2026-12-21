@@ -192,6 +192,10 @@ jobs:
         env:
           PYTHONPATH: src
           QT_QPA_PLATFORM: offscreen
+          # The runner has no OpenGL 3.2 driver, and starting a VTK interactor
+          # there crashes the test process. Tests that open a real 3D view are
+          # skipped here (see tests/conftest.py); the Ubuntu job still runs them.
+          DICOMVIEWER_TEST_NO_NATIVE_GL: "1"
         run: python -m pytest tests
 
   ruff:

@@ -67,6 +67,15 @@ runner with a supported EGL/OSMesa setup. Keep VTK-free behavior covered by
 ordinary unit tests and mocks; do not skip or weaken real-VTK assertions merely
 because the sandbox cannot provide a graphics context.
 
+**One CI exception.** GitHub's `windows-latest` runners have no OpenGL 3.2
+driver, so starting a VTK interactor there is a fatal access violation that
+kills the pytest-xdist worker; after 16 such crashes xdist stops running the
+remaining tests. The `pytest (py3.12, windows)` job therefore sets
+`DICOMVIEWER_TEST_NO_NATIVE_GL=1`, and an autouse fixture in `tests/conftest.py`
+turns `render_surface.create_interactor` into a skip with that reason. The Ubuntu
+job and local runs leave it unset, so they still run these tests. Do not set it
+anywhere else to hide a failure.
+
 References: [pytest-qt introduction](https://pytest-qt.readthedocs.io/en/master/intro.html)
 and [qapp fixture reference](https://pytest-qt.readthedocs.io/en/latest/reference.html).
 

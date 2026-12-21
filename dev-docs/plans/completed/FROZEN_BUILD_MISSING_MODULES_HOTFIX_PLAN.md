@@ -1,8 +1,8 @@
 # Frozen build missing modules: hotfix and functional smoke plan
 
 **Created:** 2026-12-20
-**Last updated:** 2026-12-20
-**Status:** Reviewed 2026-12-20 (Devin, SWE-2 Flash Medium: approve with changes; changes applied below). Phases 1-4 implemented; code review, CI on macOS/Linux, and the MSIX rerun are pending.
+**Last updated:** 2026-12-21
+**Status:** Complete. Merged 2026-12-21 in PR #244 after review and a local SonarQube scan. Still open, tracked in `dev-docs/TO_DO.md`: a `build.yml` run on all three platforms before the next beta (Release / Product) and the MSIX Phase 2 rerun (Manual Smoke Checks).
 **Priority:** P0. Packaged builds cannot open any file or folder.
 
 ## Problem and evidence
@@ -177,13 +177,13 @@ studies, all three exports). Both held with and without standard streams.
 
 ## Closeout
 
-- [ ] `CHANGELOG.md`: packaged builds can open files again; ROI exports restored;
+- [x] `CHANGELOG.md`: packaged builds can open files again; ROI exports restored;
   errors show a dialog in windowed builds.
-- [ ] `dev-docs/MAINTENANCE_LOG.md`: new guard test and build smoke.
-- [ ] `dev-docs/TO_DO.md`: keep the MSIX Phase 2 item open, pointing to the rerun.
-- [ ] MSIX plan: record the 2026-12-19 run. `config_location` was `real-path`,
+- [x] `dev-docs/MAINTENANCE_LOG.md`: new guard test and build smoke.
+- [x] `dev-docs/TO_DO.md`: keep the MSIX Phase 2 item open, pointing to the rerun.
+- [x] MSIX plan: record the 2026-12-19 run. `config_location` was `real-path`,
   which contradicts the plan's recorded redirect.
-- [ ] Move this plan to `dev-docs/plans/completed/`.
+- [x] Move this plan to `dev-docs/plans/completed/`.
 
 Separate maintainer decisions: a known-issue note on the beta releases, and
 cutting v0.5.0-beta.3.

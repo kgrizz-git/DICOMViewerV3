@@ -290,7 +290,7 @@ The first hosted run **passed**. All three platform builds and `msix_prototype` 
 - Install, launch, window title, unchanged install directory, and uninstall passed.
 - Opening files failed, so every checklist item that needs a study was skipped. The
   cause was the PyInstaller build, not MSIX; see the
-  [hotfix plan](../FROZEN_BUILD_MISSING_MODULES_HOTFIX_PLAN.md). Rerun with a build
+  [hotfix plan](../completed/FROZEN_BUILD_MISSING_MODULES_HOTFIX_PLAN.md). Rerun with a build
   that includes that fix.
 - **Config was not redirected, unlike in CI.** With a config file already present from
   the zip build, the packaged app read it (`carryover_reads_fall_through: yes`), changed
