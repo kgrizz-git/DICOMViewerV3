@@ -114,7 +114,21 @@ def test_run_smoke_records_cleanup_failure_before_finalizing(
         "_export_roi_statistics",
         lambda *args: dict.fromkeys(EXPORT_FORMATS, True),
     )
+    monkeypatch.setattr(frozen_app_smoke, "_input_folder", lambda *args: Path("unused"))
+    monkeypatch.setattr(frozen_app_smoke, "run_scenarios", lambda _ctx: {"mpr": True})
     report = run_smoke(FakeApplication(), Path("unused"), streams_missing=False)
     assert report["opened"] is True
     assert report["failures"] == ["EXCEPTION:RuntimeError"]
     assert report["passed"] is False
+
+
+def test_recorder_uninstall_restores_qt_and_hooks() -> None:
+    from PySide6.QtWidgets import QDialog, QMessageBox
+
+    originals = (sys.excepthook, QMessageBox.critical, QDialog.exec, QMessageBox.exec)
+    recorder = _FailureRecorder()
+    recorder.install()
+    assert QMessageBox.critical is not originals[1]
+    recorder.uninstall()
+    after = (sys.excepthook, QMessageBox.critical, QDialog.exec, QMessageBox.exec)
+    assert after == originals

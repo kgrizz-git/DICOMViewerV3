@@ -298,6 +298,29 @@ The first hosted run **passed**. All three platform builds and `msix_prototype` 
   (`carryover_redirect_config_present: False`). CI had no existing file. Recheck this on
   the rerun before writing the Phase 3 note that settings are separate.
 
+### Phase 2 rerun (2026-12-21, Windows 11 VM): files open; two app bugs found
+
+Artifact from `build.yml` run `50721053668` on `main` `a7dc18c` (the frozen-build
+hotfix). The agent ran the steps that need no clicks; the maintainer ran the
+checklist items by hand.
+
+- Install, launch through the AppUserModelId, window title, unchanged install
+  directory, uninstall, and no leftover redirect: pass.
+- The app smoke ran inside the package (`Invoke-CommandInDesktopPackage`): 9
+  studies opened, ROI statistics exported as CSV, TXT and XLSX.
+- Opening a CT folder, the 3D view, and a cine MP4 export (bundled FFmpeg): pass.
+  The MP4 looked compressed; tracked as a cine quality option in `TO_DO.md`.
+- **MPR: fail, not caused by packaging.** Closing the build's progress dialog
+  emitted `canceled`, so every finished build was dropped, in every build since
+  2026-10-10. Fixed on `fix/mpr-build-and-frozen-resources`.
+- **Toolbar and menu icons missing: frozen-build path bug**, fixed on the same
+  branch, which also adds end-to-end scenarios to `build.yml`.
+- **Settings are not separated.** The package read *and changed* the existing
+  `%APPDATA%\DICOMViewerV3\dicom_viewer_config.json` (`recent_files`) and made no
+  private copy. This matches documented MSIX behaviour, which edits files that
+  existed before install in place and redirects only new ones. The Phase 3 note
+  must say a Store install shares settings with an existing zip install.
+
 ## Phase 2 — Local verification (maintainer, Windows VM)
 
 **Runbook:** [`scripts/msix_local_smoke.ps1`](../../../scripts/msix_local_smoke.ps1) (elevated PowerShell, `-ArtifactDir <downloaded artifact folder>`)

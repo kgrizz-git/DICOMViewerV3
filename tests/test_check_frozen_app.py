@@ -25,6 +25,7 @@ _PASSING: dict[str, Any] = {
     "opened": True,
     "counts": dict(checker.EXPECTED_COUNTS),
     "exports": dict.fromkeys(checker.EXPORT_FORMATS, True),
+    "scenarios": dict.fromkeys(checker.REQUIRED_SCENARIOS, True),
     "failures": [],
 }
 
@@ -137,3 +138,22 @@ def test_missing_executable_fails_with_a_report(tmp_path: Path) -> None:
     assert json.loads(report.read_text(encoding="utf-8"))["failures"] == [
         "EXECUTABLE_MISSING"
     ]
+
+
+def test_failed_or_missing_scenario_fails_the_check() -> None:
+    failed = dict.fromkeys(checker.REQUIRED_SCENARIOS, True) | {"mpr": False}
+    assert "SCENARIO_FAILED" in _evaluate(scenarios=failed)[0]
+    assert "SCENARIO_FAILED" in _evaluate(scenarios={})[0]
+    assert _evaluate()[0] == []
+
+
+def test_checker_expectations_match_the_app_smoke() -> None:
+    from app_smoke_scenarios import SCENARIOS, SYNTHETIC_CT_SLICES
+
+    fixtures = len(list(_FIXTURES.glob("*.dcm")))
+    assert {
+        "studies": fixtures + 1,
+        "series": fixtures + 1,
+        "instances": fixtures + SYNTHETIC_CT_SLICES,
+    } == checker.EXPECTED_COUNTS
+    assert tuple(SCENARIOS) == checker.REQUIRED_SCENARIOS

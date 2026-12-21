@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
 from utils.config_manager import ConfigManager
 from utils.resource_paths import resource_path
 
-_HELP_DIR = resource_path("help")
+HELP_DIR = resource_path("help")
 
 
 def _normalize_doc_text_encoding(html: str) -> str:
@@ -296,7 +296,7 @@ class FusionTechnicalDocDialog(QDialog):
                 "table_border": "#cccccc", "table_header_bg": "#e8e8e8",
             }
 
-        template = (_HELP_DIR / "fusion_technical_doc.html").read_text(encoding="utf-8")
+        template = (HELP_DIR / "fusion_technical_doc.html").read_text(encoding="utf-8")
         template = _normalize_doc_text_encoding(template)
         content = template
         for key, val in colors.items():

@@ -18,6 +18,7 @@ import itertools
 import json
 import math
 import re
+import shutil
 import sys
 import tempfile
 import threading
@@ -29,11 +30,12 @@ from typing import Any
 from PySide6.QtCore import QPointF
 from PySide6.QtWidgets import QDialog, QMessageBox
 
+from app_smoke_scenarios import ScenarioContext, run_scenarios, write_synthetic_ct
 from core.roi_export_service import run_export
 
 SMOKE_FLAG = "--app-smoke"
 REPORT_FLAG = "--app-smoke-report"
-REPORT_SCHEMA = "frozen-app-smoke/v1"
+REPORT_SCHEMA = "frozen-app-smoke/v2"
 LOAD_TIMEOUT_SECONDS = 120.0
 EXPORT_FORMATS = ("TXT", "CSV", "XLSX")
 _TXT_MEAN_STATISTIC = re.compile(
@@ -41,6 +43,7 @@ _TXT_MEAN_STATISTIC = re.compile(
 )
 _JPEGLS_WARNING_TITLE = "JPEG-LS Image Warning"
 _JPEGLS_WARNING_PREFIX = "JPEG-LS transfer syntax detected."
+_MESSAGE_BOX_NAMES = ("critical", "warning", "information", "question")
 
 
 class _FailureRecorder:
@@ -48,6 +51,7 @@ class _FailureRecorder:
 
     def __init__(self) -> None:
         self.failures: list[str] = []
+        self._saved: tuple[Any, ...] | None = None
 
     def exception_hook(self, exctype: type[BaseException], value: Any, _tb: Any) -> None:
         self.record_exception(exctype, value)
@@ -59,6 +63,12 @@ class _FailureRecorder:
         self.failures.append(detail)
 
     def install(self) -> None:
+        self._saved = (
+            sys.excepthook,
+            threading.excepthook,
+            {name: QMessageBox.__dict__[name] for name in _MESSAGE_BOX_NAMES},
+            {kind: kind.__dict__.get("exec") for kind in (QDialog, QMessageBox)},
+        )
         sys.excepthook = self.exception_hook
         threading.excepthook = lambda args: self.record_exception(
             args.exc_type, args.exc_value
@@ -82,10 +92,24 @@ class _FailureRecorder:
             self.failures.append("UNEXPECTED_DIALOG")
             return int(QDialog.DialogCode.Rejected.value)
 
-        for name in ("critical", "warning", "information", "question"):
+        for name in _MESSAGE_BOX_NAMES:
             setattr(QMessageBox, name, staticmethod(message_box))
         for dialog_type in (QDialog, QMessageBox):
             dialog_type.exec = dialog_exec
+
+    def uninstall(self) -> None:
+        """Restore everything :meth:`install` replaced."""
+        if self._saved is None:
+            return
+        excepthook, thread_hook, boxes, execs = self._saved
+        sys.excepthook, threading.excepthook = excepthook, thread_hook
+        for name, original in boxes.items():
+            setattr(QMessageBox, name, original)
+        for kind, original in execs.items():
+            if original is None:
+                delattr(kind, "exec")
+            else:
+                kind.exec = original
 
 
 def _pump_until(app: Any, done: Callable[[], bool], timeout: float) -> bool:
@@ -115,6 +139,16 @@ def _image_shown(app: Any) -> bool:
         and viewer.image_item is not None
         and not viewer.image_item.pixmap().isNull()
     )
+
+
+def _input_folder(fixtures: Path, scratch: Path) -> Path:
+    """Copy the fixtures beside a synthetic CT series so one open loads both."""
+    combined = scratch / "input"
+    combined.mkdir()
+    for source in fixtures.glob("*.dcm"):
+        shutil.copy2(source, combined / source.name)
+    write_synthetic_ct(combined)
+    return combined
 
 
 def _open_folder(app: Any, folder: Path, recorder: _FailureRecorder) -> bool:
@@ -229,13 +263,17 @@ def run_smoke(app: Any, folder: Path, *, streams_missing: bool) -> dict[str, obj
     recorder.install()
     opened = False
     exports: dict[str, bool] = dict.fromkeys(EXPORT_FORMATS, False)
-    try:
-        app.main_window.show()
-        opened = _open_folder(app, folder, recorder)
-        if opened:
-            exports = _export_roi_statistics(app, recorder)
-    except Exception as error:
-        recorder.record_exception(type(error), error)
+    scenarios: dict[str, bool] = {}
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch:
+        try:
+            app.main_window.show()
+            opened = _open_folder(app, _input_folder(folder, Path(scratch)), recorder)
+            if opened:
+                exports = _export_roi_statistics(app, recorder)
+                context = ScenarioContext(app, Path(scratch), recorder.failures.append)
+                scenarios = run_scenarios(context)
+        except Exception as error:
+            recorder.record_exception(type(error), error)
     # Snapshot UI state before closing; finalize the report only after cleanup
     # so a recorded cleanup/slot failure can still fail the run.
     counts = _counts(app)
@@ -244,14 +282,18 @@ def run_smoke(app: Any, folder: Path, *, streams_missing: bool) -> dict[str, obj
         app.app.processEvents()
     except Exception as error:
         recorder.record_exception(type(error), error)
+    finally:
+        recorder.uninstall()
+    passed = opened and all(exports.values()) and all(scenarios.values())
     return {
         "schema": REPORT_SCHEMA,
-        "passed": opened and all(exports.values()) and not recorder.failures,
+        "passed": passed and bool(scenarios) and not recorder.failures,
         "frozen": bool(getattr(sys, "frozen", False)),
         "streams_missing": streams_missing,
         "opened": opened,
         "counts": counts,
         "exports": exports,
+        "scenarios": scenarios,
         "failures": list(dict.fromkeys(recorder.failures)),
     }
 
