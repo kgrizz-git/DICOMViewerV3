@@ -11,6 +11,7 @@ All notable changes to DICOM Viewer V3 are documented here. The format is based 
 - **Thinner border on the selected pane:** the coloured border around the selected pane is now 2 px instead of 3 px, and it is centred evenly on all four sides. **Semantic versioning note: patch** (visual adjustment; no version bump yet).
 
 ### Fixed
+- **Adding a folder to the study index added nothing:** **Index folder…** in the study index always reported 0 files, because every file read failed and the error was skipped silently. It works now, skips files that are not DICOM, and is renamed **Add Folder to Index…**. Broken since the first release. **Semantic versioning note: patch** (bug fix; no version bump yet).
 - **Packaged builds could not open files or folders:** choosing, dropping, or reopening a file or folder did nothing in the packaged app, because modules loaded on demand were missing from the build. ROI statistics export to TXT, CSV, and XLSX was missing for the same reason. This is expected to affect the `0.5.0-beta.1` and `0.5.0-beta.2` downloads on every platform; running from source was not affected. **Semantic versioning note: patch** (bug fix; no version bump yet).
 - **Log redaction on Windows:** paths under `\Users\` written without a drive letter are now redacted too. **Semantic versioning note: patch** (bug fix).
 - **Errors were silent in the packaged Windows app:** unexpected errors now show the **Fatal Error** message when the app runs without a console window. **Semantic versioning note: patch** (bug fix; no version bump yet).

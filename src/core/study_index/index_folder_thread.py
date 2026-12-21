@@ -58,10 +58,16 @@ class StudyIndexFolderThread(QThread):
                 if i % 20 == 0:
                     self.progress.emit(i + 1, total, os.path.basename(path) or path)
                 try:
-                    ds = pydicom.dcmread(
-                        path, stop_before_pixels=True, force=True, defer_size="all"
-                    )
+                    # Header only. (``defer_size="all"`` is not a valid size and
+                    # made every read fail, so nothing was ever indexed.)
+                    ds = pydicom.dcmread(path, stop_before_pixels=True, force=True)
                 except Exception:
+                    continue
+                # ``force=True`` "reads" any file; skip ones that are not DICOM
+                # instances (text files, .DS_Store, DICOMDIR and similar).
+                if not getattr(ds, "StudyInstanceUID", None) or not getattr(
+                    ds, "SOPInstanceUID", None
+                ):
                     continue
                 fp = getattr(ds, "filename", None) or path
                 rows.append(
