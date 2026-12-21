@@ -123,6 +123,7 @@ from gui.mpr_worker_fencing import (
     retire_pane_worker,
     volume_source_key,
 )
+from gui.progress_dialog_utils import close_progress_dialog
 from utils.debug_flags import DEBUG_MPR
 from utils.dicom_utils import get_composite_series_key
 from utils.privacy.console import print_redacted
@@ -1238,7 +1239,7 @@ class MprController(QObject):
         Late callbacks from replaced, cancelled, or closed builds are
         dropped before popping any worker or touching pane state.
         """
-        progress_dlg.close()
+        close_progress_dialog(progress_dlg)
         if not is_current_pane_build(
             self, target_idx, worker, pane_generation, source_key, source_generation
         ):
@@ -1281,7 +1282,7 @@ class MprController(QObject):
         progress_dlg: Any,
     ) -> None:
         """Report a build error only when it still owns its pane."""
-        progress_dlg.close()
+        close_progress_dialog(progress_dlg)
         if not is_current_pane_build(
             self, target_idx, worker, pane_generation, source_key, source_generation
         ):
@@ -1301,7 +1302,6 @@ class MprController(QObject):
     # ------------------------------------------------------------------
     # Internal: activate MPR in a subwindow
     # ------------------------------------------------------------------
-
 
     def _activate_mpr(
         self,

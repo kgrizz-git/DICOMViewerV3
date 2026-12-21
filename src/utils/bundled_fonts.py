@@ -15,10 +15,11 @@ Usage:
     )
 """
 
-import sys
 from pathlib import Path
 
 from PySide6.QtGui import QFont, QFontDatabase
+
+from utils.resource_paths import resource_path
 
 # Nested dict: family → {variant_display_name: relative_ttf_path}
 # Variants are listed in logical order (lightest to heaviest, then italic),
@@ -203,11 +204,7 @@ _VARIANT_ATTRS: dict[str, tuple[int, bool]] = {
 
 def _fonts_dir() -> Path:
     """Return the absolute path to resources/fonts/, works in dev and PyInstaller."""
-    if getattr(sys, "frozen", False):
-        meipass = getattr(sys, "_MEIPASS", None)
-        if meipass is not None:
-            return Path(str(meipass)) / "resources" / "fonts"
-    return Path(__file__).parent.parent.parent / "resources" / "fonts"
+    return resource_path("fonts")
 
 
 def get_font_families() -> list[str]:

@@ -38,10 +38,7 @@ def _make_magnifier_cursor() -> QCursor:
     Loads resources/cursors/magnifier.png when available; falls back to
     a QPainter-drawn version so the cursor always works without the asset.
     """
-    _asset = os.path.join(
-        os.path.dirname(__file__), "..", "..", "resources", "cursors", "magnifier.png"
-    )
-    _asset = os.path.normpath(_asset)
+    _asset = str(resource_path("cursors", "magnifier.png"))
     if os.path.isfile(_asset):
         px = QPixmap(_asset)
         if not px.isNull():
@@ -92,6 +89,7 @@ def _make_magnifier_cursor() -> QCursor:
     return QCursor(px, 8, 8)
 
 from utils.debug_flags import DEBUG_MAGNIFIER, DEBUG_NAV
+from utils.resource_paths import resource_path
 
 
 def _normalize_scene_pick_item_for_roi(item):

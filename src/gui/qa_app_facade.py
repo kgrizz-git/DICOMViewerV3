@@ -39,6 +39,7 @@ from gui.dialogs.ct_batch_result_dialog import create_ct_batch_result_dialog
 from gui.dialogs.ct_batch_select_dialog import prompt_batch_series_selection
 from gui.dialogs.mri_compare_result_dialog import create_mri_compare_result_dialog
 from gui.dialogs.nuclear_qa_dialog import prompt_nuclear_options
+from gui.progress_dialog_utils import close_progress_dialog
 from gui.qa_ct_batch_export import (
     save_ct_batch_csv,
     save_ct_batch_json,
@@ -123,7 +124,6 @@ from version import __version__ as APP_VERSION
 
 _BTN_USE_FOCUSED_SERIES = "Use Focused Series"
 _BTN_CHOOSE_FOLDER = "Choose Folder"
-
 
 _UTC_TIMESTAMP_FMT = "%Y%m%dT%H%M%SZ"
 
@@ -481,7 +481,7 @@ class QAAppFacade:
                     module_images_cleanup()
                 return
             try:
-                progress.close()
+                close_progress_dialog(progress)
                 profile = result.pylinac_analysis_profile or {}
                 if profile.get("module") == "pylinac.nuclear" or str(
                     result.analysis_type
@@ -532,7 +532,7 @@ class QAAppFacade:
                     module_images_cleanup()
 
         app._qa_worker.result_ready.connect(on_result)
-        app._qa_worker.finished.connect(progress.close)
+        app._qa_worker.finished.connect(lambda: close_progress_dialog(progress))
         app._qa_worker.start()
 
     def open_acr_ct_phantom_analysis(self) -> None:
@@ -738,12 +738,12 @@ class QAAppFacade:
             progress.setLabelText(f"Running ACR CT batch analysis ({done} of {total_})...")
 
         def on_batch_result(batch: CTBatchResult) -> None:
-            progress.close()
+            close_progress_dialog(progress)
             self.show_ct_batch_result_dialog(worker, batch)
 
         worker.series_completed.connect(on_series_completed)
         worker.batch_result_ready.connect(on_batch_result)
-        worker.finished.connect(progress.close)
+        worker.finished.connect(lambda: close_progress_dialog(progress))
         worker.start()
 
     def show_ct_batch_result_dialog(
@@ -1092,11 +1092,11 @@ class QAAppFacade:
                     "Ignored late QA batch result after cancellation."
                 )
                 return
-            progress.close()
+            close_progress_dialog(progress)
             self.show_mri_compare_result_dialog(batch, json_inputs=json_inputs)
 
         app._qa_batch_worker.batch_result_ready.connect(on_batch_result)
-        app._qa_batch_worker.finished.connect(progress.close)
+        app._qa_batch_worker.finished.connect(lambda: close_progress_dialog(progress))
         app._qa_batch_worker.start()
 
     def note_mri_compare_dialog_closed(self, *_args: Any) -> None:

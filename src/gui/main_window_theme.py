@@ -20,11 +20,12 @@ Requirements:
     - PySide6.QtGui.QColor
 """
 
-import sys
 from colorsys import hsv_to_rgb, rgb_to_hsv
 from pathlib import Path
 
 from PySide6.QtGui import QColor
+
+from utils.resource_paths import resource_path
 
 
 def _blend_hex_colors(base: str, tint: str, tint_fraction: float) -> str:
@@ -86,11 +87,7 @@ def _themes_dir() -> Path:
 
     In a frozen bundle, resources are unpacked under ``sys._MEIPASS``.
     """
-    if getattr(sys, "frozen", False):
-        meipass = getattr(sys, "_MEIPASS", None)
-        if meipass is not None:
-            return Path(str(meipass)) / "resources" / "themes"
-    return Path(__file__).parent.parent.parent / "resources" / "themes"
+    return resource_path("themes")
 
 
 def get_theme_stylesheet(
