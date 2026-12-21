@@ -58,10 +58,48 @@ def test_failed_ask_save_does_not_create_consent_key(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     config = _config(tmp_path)
+    config.config.pop("study_index_auto_add_consent", None)
     monkeypatch.setattr(config, "save_config", lambda: False)
     assert config.set_study_index_auto_add_mode("ask") is False
     assert "study_index_auto_add_consent" not in config.config
     assert config.get_study_index_auto_add_mode() == "ask"
+
+
+def test_failed_ask_save_restores_explicit_none_consent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = _config(tmp_path)
+    config.config["study_index_auto_add_consent"] = None
+    monkeypatch.setattr(config, "save_config", lambda: False)
+    assert config.set_study_index_auto_add_mode("ask") is False
+    assert "study_index_auto_add_consent" in config.config
+    assert config.config["study_index_auto_add_consent"] is None
+
+
+@pytest.mark.parametrize("mode", ["ask", "always", "never"])
+def test_saved_mode_clears_legacy_migration_state(tmp_path: Path, mode: str) -> None:
+    config_path = tmp_path / "dicom_viewer_config.json"
+    config_path.write_text(
+        json.dumps({"study_index_auto_add_on_open": True}), encoding="utf-8"
+    )
+    config = _config(tmp_path)
+    assert config.is_study_index_auto_add_consent_migration() is True
+    assert config.set_study_index_auto_add_mode(mode) is True
+    assert config.is_study_index_auto_add_consent_migration() is False
+
+
+def test_failed_ask_save_preserves_legacy_migration_state(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config_path = tmp_path / "dicom_viewer_config.json"
+    config_path.write_text(
+        json.dumps({"study_index_auto_add_on_open": True}), encoding="utf-8"
+    )
+    config = _config(tmp_path)
+    assert config.is_study_index_auto_add_consent_migration() is True
+    monkeypatch.setattr(config, "save_config", lambda: False)
+    assert config.set_study_index_auto_add_mode("ask") is False
+    assert config.is_study_index_auto_add_consent_migration() is True
 
 
 def test_settings_panel_resets_to_ask(qapp, tmp_path: Path) -> None:

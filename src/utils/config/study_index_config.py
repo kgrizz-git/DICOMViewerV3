@@ -87,21 +87,31 @@ class StudyIndexConfigMixin:
             return False
         return consent is True and self._config().get("study_index_auto_add_on_open") is True
 
+    def _mark_study_index_auto_add_keys_loaded(self) -> None:
+        """Record that the saved auto-add keys now exist in the loaded config."""
+        loaded_keys = getattr(self, "_loaded_config_keys", None)
+        if isinstance(loaded_keys, set):
+            loaded_keys.update(
+                {"study_index_auto_add_on_open", "study_index_auto_add_consent"}
+            )
+
     def set_study_index_auto_add_on_open(self, enabled: bool) -> bool:
         """Record an explicit user choice and apply it to automatic indexing."""
 
         config = self._config()
         previous_enabled = config.get("study_index_auto_add_on_open", False)
+        consent_present = "study_index_auto_add_consent" in config
         previous_consent = config.get("study_index_auto_add_consent")
         config["study_index_auto_add_on_open"] = enabled is True
         config["study_index_auto_add_consent"] = enabled is True
         if self._save_study_index_config():
+            self._mark_study_index_auto_add_keys_loaded()
             return True
         config["study_index_auto_add_on_open"] = previous_enabled
-        if previous_consent is None:
-            config.pop("study_index_auto_add_consent", None)
-        else:
+        if consent_present:
             config["study_index_auto_add_consent"] = previous_consent
+        else:
+            config.pop("study_index_auto_add_consent", None)
         return False
 
     def get_study_index_auto_add_mode(self) -> str:
@@ -125,16 +135,18 @@ class StudyIndexConfigMixin:
             raise ValueError(f"unknown study index auto-add mode: {mode!r}")
         config = self._config()
         previous_enabled = config.get("study_index_auto_add_on_open", False)
+        consent_present = "study_index_auto_add_consent" in config
         previous_consent = config.get("study_index_auto_add_consent")
         config["study_index_auto_add_on_open"] = False
         config["study_index_auto_add_consent"] = None
         if self._save_study_index_config():
+            self._mark_study_index_auto_add_keys_loaded()
             return True
         config["study_index_auto_add_on_open"] = previous_enabled
-        if previous_consent is None:
-            config.pop("study_index_auto_add_consent", None)
-        else:
+        if consent_present:
             config["study_index_auto_add_consent"] = previous_consent
+        else:
+            config.pop("study_index_auto_add_consent", None)
         return False
 
     def has_study_index_auto_add_consent(self) -> bool:
