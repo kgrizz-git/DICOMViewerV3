@@ -1,6 +1,6 @@
 # Building Executables for DICOM Viewer V3
 
-**Last updated:** 2026-12-18
+**Last updated:** 2026-12-20
 
 This guide explains how to compile the DICOM Viewer V3 application into standalone executables for macOS, Windows, and Linux.
 
@@ -257,7 +257,7 @@ For maximum portability on Linux, you can create an AppImage:
 For distribution outside the Mac App Store, you should code sign your application:
 
 ```bash
-codesign --deep --force --verify --verbose --sign "Developer ID Application: Your Name" dist/DICOMViewerV3.app
+codesign --deep --force --verify --verbose --timestamp --sign "Developer ID Application: Your Name" dist/DICOMViewerV3.app
 ```
 
 **Requirements:**
@@ -313,6 +313,49 @@ Code signing is tracked as a commercial-release item — see [`COMMERCIAL_RELEAS
 2. Authenticode-sign every binary in `dist/DICOMViewerV3/` and any installer (e.g. MSI), always with an RFC 3161 timestamp server (`/tr http://timestamp.digicert.com /td sha256`) so the signature outlives the cert. An ordinary ZIP is not Authenticode-signable — publish a detached signature or a SHA-256 checksum file alongside the zip instead.
 3. Extend `.github/workflows/build.yml` — for Artifact Signing, add the `azure/artifact-signing-action@v2` step on `windows-latest` with OIDC (`id-token: write`) and Azure credentials stored as repo secrets; never commit a PFX or password.
 4. Bump/release per [RELEASING.md](../RELEASING.md) and update this doc.
+
+#### Certificate expiry, timestamps, and what happens when signing stops
+
+**Ongoing fees buy new signatures, not permission for already-signed builds to
+run.** Signature validity and SmartScreen reputation behave differently:
+
+- **Always timestamp Authenticode signatures** with RFC 3161 (`signtool ... /tr
+  <timestamp-url> /td sha256`). Per Microsoft's [Authenticode time stamping
+  docs](https://learn.microsoft.com/en-us/windows/win32/seccrypto/time-stamping-authenticode-signatures),
+  a timestamped signature remains verifiable after the signing certificate
+  expires; without a timestamp, the signature becomes invalid when the
+  certificate expires and Windows treats the file as unsigned. Revocation is
+  separate and can invalidate a signature.
+- **OV/EV certificates:** certificates expire on their CA-issued term. Renewal
+  issues a new certificate/thumbprint, so update CI or HSM configuration;
+  existing timestamped builds do not need re-signing just because the certificate
+  expired.
+- **Azure Artifact Signing subscriptions:** certificates last about 72 hours and
+  renew daily automatically. Signing is zero-touch and keyed to the certificate
+  profile's durable EKU, so no CI or HSM update is needed per renewal (only if a
+  profile is deleted and recreated). Per the [Azure Artifact Signing
+  FAQ](https://learn.microsoft.com/en-us/azure/artifact-signing/faq), cancelling
+  the subscription or deleting the account stops certificate renewal and new
+  signing, but previously signed, time-stamped files remain valid and can still
+  be validated and installed with no subscription or online service check
+  (deleting a certificate profile does not revoke its issued certificates).
+  Lapsing identity validation also stops renewal/signing. See [Artifact Signing
+  certificate management](https://learn.microsoft.com/en-us/azure/artifact-signing/concept-certificate-management).
+- **SmartScreen reputation is not a paid entitlement or a subscription:** it is
+  Microsoft's cloud reputation for the publisher certificate and file hash,
+  accumulated from clean downloads and runs. A valid signature — including EV or
+  Artifact Signing — does not guarantee a warning-free first download; EV no
+  longer bypasses SmartScreen (2024). Keep a consistent publisher identity;
+  changing or renewing a certificate can affect reputation. (Microsoft publishes
+  no exact reputation-accumulation threshold and no certificate-renewal transfer
+  rule.) Microsoft Store distribution is the warning-free path because Microsoft
+  re-signs Store packages and Store installs are not subject to SmartScreen
+  download warnings; the Store listing/account is its own ongoing requirement.
+- **Windows has no Apple-notary-style ticket or subscription check:** these
+  signatures plus SmartScreen reputation are the equivalent. Stopping payment
+  does not break already shipped signed builds (absent revocation); it stops
+  signing new releases. Already-shipped builds keep their SmartScreen reputation;
+  a new signing identity starts with no reputation.
 
 #### Antivirus False Positives
 
