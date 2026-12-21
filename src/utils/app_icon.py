@@ -2,21 +2,18 @@
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 from PySide6.QtGui import QGuiApplication, QIcon
+
+from utils.resource_paths import app_root
 
 APP_ICON_RELATIVE = Path("resources") / "icons" / "app-icon.png"
 
 
 def app_icon_path() -> Path:
     """Return the absolute path to the app icon PNG; it may not exist."""
-    if getattr(sys, "frozen", False):
-        meipass = getattr(sys, "_MEIPASS", None)
-        if meipass is not None:
-            return Path(str(meipass)) / APP_ICON_RELATIVE
-    return Path(__file__).resolve().parent.parent.parent / APP_ICON_RELATIVE
+    return app_root() / APP_ICON_RELATIVE
 
 
 def apply_app_icon(app: QGuiApplication) -> bool:

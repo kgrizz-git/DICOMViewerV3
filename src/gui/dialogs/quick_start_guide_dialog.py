@@ -19,7 +19,6 @@ Requirements:
 """
 
 import re
-from pathlib import Path
 from typing import ClassVar
 
 from PySide6.QtCore import QUrl
@@ -38,8 +37,9 @@ from PySide6.QtWidgets import (
 
 from utils.config_manager import ConfigManager
 from utils.doc_urls import local_doc_url, user_doc_url
+from utils.resource_paths import resource_path
 
-_HELP_DIR = Path(__file__).parent.parent.parent.parent / "resources" / "help"
+HELP_DIR = resource_path("help")
 
 
 def _normalize_guide_text_encoding(html: str) -> str:
@@ -243,7 +243,7 @@ class QuickStartGuideDialog(QDialog):
                 "code_bg": "#ecf0f1", "code_text": "#000000",
             }
 
-        template = (_HELP_DIR / "quick_start_guide.html").read_text(encoding="utf-8")
+        template = (HELP_DIR / "quick_start_guide.html").read_text(encoding="utf-8")
         template = _normalize_guide_text_encoding(template)
         content = template
         for key, val in colors.items():

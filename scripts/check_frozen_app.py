@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Check that a built application can open a folder and export ROI statistics.
+"""Check that a built application opens a folder, exports ROI statistics, and runs core scenarios.
 
 Runs ``<executable> --app-smoke`` (``src/frozen_app_smoke.py``) with a temporary
 profile, so real settings are never read or written. On Windows it runs twice: once
 with ordinary pipes and once detached with no standard streams, which is how users
 start the windowed executable.
 
-Output is fixed messages plus counts, booleans and module names: no paths, DICOM
-values or exception text.
+Output is fixed messages plus counts, booleans, scenario status and module names:
+no paths, DICOM values or exception text.
 """
 
 from __future__ import annotations
@@ -31,17 +31,29 @@ from scripts.check_frozen_decoder import (
     _kill_process_tree,  # pyright: ignore[reportPrivateUsage]
 )
 
-REPORT_SCHEMA = "frozen-app-check/v1"
-APP_SCHEMA = "frozen-app-smoke/v1"
+REPORT_SCHEMA = "frozen-app-check/v2"
+APP_SCHEMA = "frozen-app-smoke/v2"
 DEFAULT_TIMEOUT_SECONDS = 300
-EXPECTED_COUNTS = {"studies": 9, "series": 9, "instances": 9}
+# The 9 decoder fixtures plus the app's synthetic CT (1 study, 1 series,
+# 12 slices; src/app_smoke_scenarios.py). tests/test_check_frozen_app.py
+# keeps these in step with that module.
+EXPECTED_COUNTS = {"studies": 10, "series": 10, "instances": 21}
+REQUIRED_SCENARIOS = (
+    "toolbar_icons",
+    "help_pages",
+    "slice_navigation",
+    "window_level",
+    "png_export",
+    "mpr",
+    "cine_mp4",
+)
 EXPORT_FORMATS = ("TXT", "CSV", "XLSX")
 SEED_CONFIG = {
     "study_index_auto_add_consent": False,
     "study_index_auto_add_on_open": False,
 }
 # Fixed codes, optionally followed by an exception class and a dotted module name.
-_SAFE_FAILURE = re.compile(r"[A-Z_]+(:[A-Za-z_]\w*(:[A-Za-z_][\w.]*)?)?")
+_SAFE_FAILURE = re.compile(r"[A-Z_][A-Z0-9_]*(:[A-Za-z_]\w*(:[A-Za-z_][\w.]*)?)?")
 
 FAILURE_MESSAGES = {
     "EXECUTABLE_MISSING": "The built executable was not found.",
@@ -55,6 +67,7 @@ FAILURE_MESSAGES = {
     "OPEN_FAILED": "The application did not open the folder and show an image.",
     "COUNTS_MISMATCH": "The loaded study, series or instance counts were wrong.",
     "EXPORT_FAILED": "At least one ROI statistics export failed.",
+    "SCENARIO_FAILED": "At least one core-feature scenario failed.",
     "APP_REPORTED_FAILURE": "The application reported an error or unexpected dialog.",
 }
 
@@ -144,6 +157,8 @@ def _evaluate(
         if isinstance(value := raw_counts.get(name), int)
     }
     exports = {name: raw_exports.get(name) is True for name in EXPORT_FORMATS}
+    raw_scenarios = _mapping(payload.get("scenarios"))
+    scenarios = {name: raw_scenarios.get(name) is True for name in REQUIRED_SCENARIOS}
     details = _safe_details(payload.get("failures"))
     checks = {
         "NOT_FROZEN": allow_source or payload.get("frozen") is True,
@@ -151,10 +166,12 @@ def _evaluate(
         "OPEN_FAILED": payload.get("opened") is True,
         "COUNTS_MISMATCH": counts == EXPECTED_COUNTS,
         "EXPORT_FAILED": all(exports.values()),
+        "SCENARIO_FAILED": all(scenarios.values()),
         "APP_REPORTED_FAILURE": not details and payload.get("passed") is True,
     }
     failures = [code for code, passed in checks.items() if not passed]
-    return failures, {"counts": counts, "exports": exports, "details": details}
+    summary = {"counts": counts, "exports": exports, "scenarios": scenarios}
+    return failures, {**summary, "details": details}
 
 
 def run_once(

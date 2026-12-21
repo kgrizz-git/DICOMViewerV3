@@ -18,6 +18,7 @@ from typing import Any
 from PySide6.QtCore import QTimer
 
 from gui.mpr_controller_sessions import release_pane_reservation
+from gui.progress_dialog_utils import close_progress_dialog
 from utils.debug_flags import DEBUG_MPR
 from utils.dicom_utils import get_composite_series_key
 
@@ -208,7 +209,7 @@ def _close_build_dialog(controller: Any, idx: int) -> None:
     if dialog is None:
         return
     try:
-        dialog.close()
+        close_progress_dialog(dialog)
     except Exception:
         pass
 
