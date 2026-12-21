@@ -202,12 +202,11 @@ jobs:
 
   # The app ships as a macOS .app/DMG, and path, font, case-insensitive
   # filesystem, and POSIX-vs-BSD assumptions differ there. Coverage stays with
-  # the Ubuntu job. Pin the GA macOS 15 Arm64 image (same architecture as the
-  # release build): macos-latest's macOS 26 Arm64 runner was stalling.
+  # the Ubuntu job.
   tests-macos:
     name: pytest (py3.12, macos)
     needs: [privacy-gates]
-    runs-on: macos-15
+    runs-on: macos-latest
     continue-on-error: true
     timeout-minutes: 45
     permissions:
@@ -228,14 +227,21 @@ jobs:
           python -m pip install "uv==0.13.5"
           uv pip install --system --require-hashes -r requirements-dev.txt
 
+      - name: Work around macOS hostname lookup stalls
+        run: |
+          # Runner hostnames end in .local and are unresolvable here, so any
+          # process that resolves its own hostname stalls ~35 s. Set a plain
+          # HostName and a matching hosts entry before pytest starts.
+          # https://github.com/actions/runner-images/issues/14568
+          plain_hostname="mac-runner"
+          sudo scutil --set HostName "$plain_hostname"
+          echo "127.0.0.1 $plain_hostname" | sudo tee -a /etc/hosts
+
       - name: Run tests
         env:
           PYTHONPATH: src
           QT_QPA_PLATFORM: offscreen
-        # Keep output compact: the verbose pytest.ini stream (two lines per
-        # test) backs up on the macOS runner's log pipe and stretches the job
-        # far past the Ubuntu/Windows runtime. -q still prints failures.
-        run: python -m pytest tests -o addopts="-n auto --dist worksteal --tb=short" -q
+        run: python -m pytest tests
 
   ruff:
     name: ruff (src + tests + scripts, 0 findings)
