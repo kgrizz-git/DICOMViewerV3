@@ -231,7 +231,10 @@ jobs:
         env:
           PYTHONPATH: src
           QT_QPA_PLATFORM: offscreen
-        run: python -m pytest tests
+        # Keep output compact: the verbose pytest.ini stream (two lines per
+        # test) backs up on the macOS runner's log pipe and stretches the job
+        # far past the Ubuntu/Windows runtime. -q still prints failures.
+        run: python -m pytest tests -o addopts="-n auto --dist worksteal --tb=short" -q
 
   ruff:
     name: ruff (src + tests + scripts, 0 findings)
