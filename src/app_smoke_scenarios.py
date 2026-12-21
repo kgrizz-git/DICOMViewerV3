@@ -196,12 +196,24 @@ def scenario_cine_mp4(ctx: ScenarioContext) -> bool:
         frames.append(path)
     target = ctx.workdir / "cine.mp4"
     outcome: list[bool] = []
-    thread = CineVideoEncodeThread(frames, str(target), "MP4", 5.0, threading.Event())
+    cancel_event = threading.Event()
+    thread = CineVideoEncodeThread(
+        frames, str(target), "MP4", 5.0, cancel_event
+    )
     thread.succeeded.connect(lambda: outcome.append(True))
     thread.failed.connect(lambda _msg: outcome.append(False))
     thread.start()
-    ctx.pump_until(lambda: bool(outcome) and thread.isFinished(), BUILD_TIMEOUT_SECONDS)
-    thread.wait(5000)
+    finished = ctx.pump_until(
+        lambda: bool(outcome) and thread.isFinished(), BUILD_TIMEOUT_SECONDS
+    )
+    if not thread.wait(5000):
+        cancel_event.set()
+        if not thread.wait(5000):
+            thread.terminate()
+            thread.wait(5000)
+    if not finished:
+        ctx.record("CINE_MP4_TIMEOUT")
+        return False
     return outcome == [True] and target.is_file() and target.stat().st_size > 0
 
 

@@ -151,9 +151,10 @@ def test_checker_expectations_match_the_app_smoke() -> None:
     from app_smoke_scenarios import SCENARIOS, SYNTHETIC_CT_SLICES
 
     fixtures = len(list(_FIXTURES.glob("*.dcm")))
-    assert {
+    actual_counts = {
         "studies": fixtures + 1,
         "series": fixtures + 1,
         "instances": fixtures + SYNTHETIC_CT_SLICES,
-    } == checker.EXPECTED_COUNTS
+    }
+    assert actual_counts == checker.EXPECTED_COUNTS
     assert tuple(SCENARIOS) == checker.REQUIRED_SCENARIOS
