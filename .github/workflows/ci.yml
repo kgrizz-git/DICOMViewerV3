@@ -202,11 +202,12 @@ jobs:
 
   # The app ships as a macOS .app/DMG, and path, font, case-insensitive
   # filesystem, and POSIX-vs-BSD assumptions differ there. Coverage stays with
-  # the Ubuntu job.
+  # the Ubuntu job. Pin the GA macOS 15 Arm64 image (same architecture as the
+  # release build): macos-latest's macOS 26 Arm64 runner was stalling.
   tests-macos:
     name: pytest (py3.12, macos)
     needs: [privacy-gates]
-    runs-on: macos-latest
+    runs-on: macos-15
     continue-on-error: true
     timeout-minutes: 45
     permissions:
