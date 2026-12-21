@@ -20,7 +20,7 @@ Requirements:
 # always populated during ``MainWindow.__init__`` before interactive use.
 # pyright: reportOptionalMemberAccess=false
 
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
+from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from PySide6.QtCore import (
     QDir,
@@ -55,9 +55,7 @@ from PySide6.QtWidgets import (
 if TYPE_CHECKING:
     from gui.image_viewer import ImageViewer
 import os
-import sys
 from datetime import datetime
-from pathlib import Path
 
 from gui.main_window_fullscreen_manager import MainWindowFullscreenManager
 from gui.main_window_menu_builder import build_menu_bar
@@ -69,6 +67,7 @@ from gui.main_window_toolbar_builder import build_main_toolbar
 from gui.window_slot_map_widget import WindowSlotMapWidget
 from utils.config_manager import ConfigManager
 from utils.debug_flags import DEBUG_LAYOUT
+from utils.resource_paths import app_root, resource_path
 
 
 def _get_resource_path(relative_path: str) -> str:
@@ -82,16 +81,7 @@ def _get_resource_path(relative_path: str) -> str:
         Absolute file path with forward slashes for Qt stylesheet url() function.
         Qt stylesheets work best with absolute paths using forward slashes on all platforms.
     """
-    if getattr(sys, 'frozen', False):
-        # Running in a PyInstaller bundle
-        base_path = Path(cast(str, getattr(sys, "_MEIPASS")))  # noqa: B009 - PyInstaller sets this only in frozen builds
-    else:
-        # Running in development mode
-        # main_window.py is in src/gui/, so go up to project root
-        base_path = Path(__file__).parent.parent.parent
-
-    resource_path = base_path / relative_path
-    absolute_path = resource_path.resolve()
+    absolute_path = (app_root() / relative_path).resolve()
 
     # Convert to string with forward slashes (Qt stylesheets work with forward slashes on all platforms)
     # Use absolute path directly - Qt's url() function handles absolute paths correctly
@@ -501,12 +491,7 @@ class MainWindow(MainWindowOverlayOptionsMixin, QMainWindow):
         theme = self.config_manager.get_theme()
 
         # Set up resource search path for images using QDir.addSearchPath
-        if getattr(sys, 'frozen', False):
-            base_path = Path(cast(str, getattr(sys, "_MEIPASS")))  # noqa: B009 - PyInstaller sets this only in frozen builds
-        else:
-            base_path = Path(__file__).parent.parent.parent
-
-        resources_dir = str((base_path / "resources" / "images").resolve())
+        resources_dir = str(resource_path("images").resolve())
         QDir.addSearchPath('images', resources_dir)
 
         white_checkmark_path = "images:checkbox_checkmark_white.png"
