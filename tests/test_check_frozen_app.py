@@ -25,6 +25,7 @@ _PASSING: dict[str, Any] = {
     "opened": True,
     "counts": dict(checker.EXPECTED_COUNTS),
     "exports": dict.fromkeys(checker.EXPORT_FORMATS, True),
+    "scenarios": dict.fromkeys(checker.REQUIRED_SCENARIOS, True),
     "failures": [],
 }
 
@@ -66,8 +67,10 @@ def test_bad_reports_fail_with_fixed_codes(changes: dict[str, Any], code: str) -
 
 def test_details_keep_module_names_and_redact_everything_else() -> None:
     module = "EXCEPTION:ModuleNotFoundError:core.loading_pipeline_async"
-    details = _evaluate(failures=[module, "/Users/private/file.dcm", 3])[1]["details"]
-    assert details == [module, "REDACTED", "REDACTED"]
+    details = _evaluate(
+        failures=[module, "CINE_MP4_TIMEOUT", "/Users/private/file.dcm", 3]
+    )[1]["details"]
+    assert details == [module, "CINE_MP4_TIMEOUT", "REDACTED", "REDACTED"]
 
 
 class _Process:
@@ -137,3 +140,37 @@ def test_missing_executable_fails_with_a_report(tmp_path: Path) -> None:
     assert json.loads(report.read_text(encoding="utf-8"))["failures"] == [
         "EXECUTABLE_MISSING"
     ]
+
+
+def test_failed_or_missing_scenario_fails_the_check() -> None:
+    failed = dict.fromkeys(checker.REQUIRED_SCENARIOS, True) | {"mpr": False}
+    assert "SCENARIO_FAILED" in _evaluate(scenarios=failed)[0]
+    assert "SCENARIO_FAILED" in _evaluate(scenarios={})[0]
+    assert _evaluate()[0] == []
+
+
+def test_checker_expectations_match_the_app_smoke() -> None:
+    from pydicom import dcmread
+
+    from app_smoke_scenarios import SCENARIOS, SYNTHETIC_CT_SLICES
+
+    fixtures = list(_FIXTURES.glob("*.dcm"))
+    studies = set()
+    series = set()
+    for path in fixtures:
+        dataset = dcmread(path, stop_before_pixels=True)
+        studies.add(str(dataset.StudyInstanceUID))
+        series.add((str(dataset.StudyInstanceUID), str(dataset.SeriesInstanceUID)))
+    actual_counts = {
+        "studies": len(studies) + 1,
+        "series": len(series) + 1,
+        "instances": len(fixtures) + SYNTHETIC_CT_SLICES,
+    }
+    assert actual_counts == checker.EXPECTED_COUNTS
+    assert tuple(SCENARIOS) == checker.REQUIRED_SCENARIOS
+
+
+def test_checker_app_schema_matches_frozen_smoke() -> None:
+    from frozen_app_smoke import REPORT_SCHEMA
+
+    assert checker.APP_SCHEMA == REPORT_SCHEMA

@@ -53,6 +53,18 @@ test needs its `qtbot` interaction helpers or its signal-waiting diagnostics
 often enough to justify a maintained dependency; then use its documented
 `qapp`/`qtbot` lifecycle rather than creating applications manually.
 
+**Use real Qt widgets where their signals matter.** A `MagicMock` dialog emits
+nothing, so it hides behaviour such as `QProgressDialog` emitting `canceled`
+when closed, which silently dropped every finished MPR build. When a flow
+connects a widget's signals, test it with the real widget (see
+`tests/gui/test_progress_dialog_close.py`), and close finished-work progress
+dialogs with `gui.progress_dialog_utils.close_progress_dialog`.
+
+**End-to-end smoke.** `tests/test_app_functional_smoke.py` drives the real app
+through `src/app_smoke_scenarios.py`; the same scenarios run inside every built
+app in `build.yml`. Add a scenario when a core feature has no end-to-end check,
+and confirm it fails with the feature broken.
+
 ## VTK rendering on macOS
 
 `QT_QPA_PLATFORM=offscreen` is sufficient for ordinary Qt widget tests, but it
