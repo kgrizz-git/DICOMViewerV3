@@ -74,7 +74,14 @@ class SettingsDialog(QDialog):
         self._reject_if_study_index_write_active = reject_if_study_index_write_active
         self.setWindowTitle("Settings")
         self.setModal(True)
-        self.resize(560, 460)
+        self.resize(680, 520)
+        # Section headings (group box titles) bold and a little larger. A
+        # widget style sheet's font does not propagate to child widgets, so the
+        # controls inside each section keep the normal font.
+        heading_pt = max(self.font().pointSizeF(), 1.0) + 1.5
+        self.setStyleSheet(
+            f"QGroupBox {{ font-weight: bold; font-size: {heading_pt:.1f}pt; }}"
+        )
 
         self._mpr_session_cap_spin = QSpinBox()
         self._mpr_view_cap_spin = QSpinBox()

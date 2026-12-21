@@ -31,3 +31,24 @@ def test_path_length_does_not_change_the_dialog_width(qapp, tmp_path: Path) -> N
     # Path labels used to force their full unwrapped width (a path has no
     # spaces to wrap at), cutting off the right side of the dialog.
     assert _content_min_width(deep) == _content_min_width(short)
+
+
+def test_section_headings_are_bold_and_larger_than_their_contents(
+    qapp, tmp_path: Path
+) -> None:
+    from PySide6.QtWidgets import QGroupBox, QWidget
+
+    _ = qapp
+    dialog = SettingsDialog(ConfigManager(config_dir=tmp_path))
+    try:
+        group = next(g for g in dialog.findChildren(QGroupBox) if g.title() == "Toolbar")
+        group.ensurePolished()
+        assert group.font().bold()
+        assert group.font().pointSizeF() > dialog.font().pointSizeF()
+        children = group.findChildren(QWidget)
+        assert children
+        for widget in children:
+            widget.ensurePolished()
+            assert not widget.font().bold()
+    finally:
+        dialog.deleteLater()
