@@ -5,7 +5,7 @@ name: CI
 #   → {tests, ruff, pyright, lizard, pip-audit,
 #      pip-audit-phi-tools, osv-scanner, vulnerable-actions, action-pins,
 #      requirements-lock, repo-harness, launcher-windows, tests-windows,
-#      user-docs-links, semgrep, codeql, grype, sonarqube (push only)}
+#      tests-macos, user-docs-links, semgrep, codeql, grype, sonarqube (push only)}
 #
 # Required status checks (KGRuleset1) — update these in the ruleset if you
 # rename or restructure jobs:
@@ -23,6 +23,8 @@ name: CI
 # runs launch.bat under cmd.exe on windows-latest and starts as
 # continue-on-error; promote it after it passes on main (tracked in TO_DO.md).
 # Not yet required: "pytest (py3.12, windows)" -> ci.yml: tests-windows. Same
+# advisory start and promotion path.
+# Not yet required: "pytest (py3.12, macos)" -> ci.yml: tests-macos. Same
 # advisory start and promotion path.
 # Do NOT add "pip-audit (PHI tooling, advisory)"; it is continue-on-error by
 # design and audits an isolated developer environment that is never shipped.
@@ -196,6 +198,39 @@ jobs:
           # there crashes the test process. Tests that open a real 3D view are
           # skipped here (see tests/conftest.py); the Ubuntu job still runs them.
           DICOMVIEWER_TEST_NO_NATIVE_GL: "1"
+        run: python -m pytest tests
+
+  # The app ships as a macOS .app/DMG, and path, font, case-insensitive
+  # filesystem, and POSIX-vs-BSD assumptions differ there. Coverage stays with
+  # the Ubuntu job.
+  tests-macos:
+    name: pytest (py3.12, macos)
+    needs: [privacy-gates]
+    runs-on: macos-latest
+    continue-on-error: true
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install "uv==0.13.5"
+          uv pip install --system --require-hashes -r requirements-dev.txt
+
+      - name: Run tests
+        env:
+          PYTHONPATH: src
+          QT_QPA_PLATFORM: offscreen
         run: python -m pytest tests
 
   ruff:

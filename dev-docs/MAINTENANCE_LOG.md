@@ -8,6 +8,7 @@ This file records development and repository-maintenance history that is useful 
 
 - **3D tests skipped on the GitHub Windows runner only.** The first run of the advisory `pytest (py3.12, windows)` job passed everything except the 3D view tests: the runner has no OpenGL 3.2 driver, so starting a VTK interactor crashed each test process (access violation), and after 16 crashes pytest-xdist stopped running the rest. That job now sets `DICOMVIEWER_TEST_NO_NATIVE_GL=1`, which makes `tests/conftest.py` skip any test that would start a real interactor, with the reason shown. Ubuntu CI and local runs still run them. The same crash could hit users without a GPU driver; tracked in `TO_DO.md` under 3D volume rendering. The tag-viewer widget-population time limit is 10 s on Windows (5 s elsewhere): that runner measured 6.3-6.4 s CPU on unchanged code, and the O(n^2) regression it guards against takes ~19 s even on Ubuntu.
 - **Frozen-build hotfix plan archived** to `plans/completed/` after PR #244 merged. The three-platform `build.yml` run and the MSIX rerun stay open in `TO_DO.md`.
+- **Advisory macOS test job added.** CI now runs the test suite on `macos-latest` alongside Ubuntu and Windows (`pytest (py3.12, macos)`); it starts advisory, with promotion to required tracked in `TO_DO.md`. The built macOS app smoke already runs in `build.yml` via `scripts/check_frozen_app.py` after signing and before notarization; a structural test in `tests/test_build_workflow_macos_signing.py` now pins that coverage.
 
 ## 2026-12-20
 

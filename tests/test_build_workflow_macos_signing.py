@@ -23,6 +23,7 @@ _IMPORT = "Import Developer ID certificate (macOS)"
 _SIGN = "Sign macOS app (Developer ID, hardened runtime)"
 _NOTARIZE_APP = "Notarize and staple app (macOS)"
 _NOTARIZE_DMG = "Notarize and staple DMG (macOS)"
+_APP_SMOKE = "Verify the frozen app opens a folder and exports"
 _CLEANUP = "Remove signing certificate (macOS)"
 _SECRETS = (
     "APPLE_CERTIFICATE_P12",
@@ -86,6 +87,19 @@ def test_signing_and_app_notarization_precede_evidence_and_dmg() -> None:
     ]
     indices = [names.index(name) for name in ordered]
     assert indices == sorted(indices)
+
+
+def test_frozen_app_smoke_runs_on_signed_macos_app_before_notarization() -> None:
+    """The built macOS app opens a folder and exports before it is notarized."""
+    names = _names()
+    smoke = names.index(_APP_SMOKE)
+    assert names.index(_SIGN) < smoke < names.index(_NOTARIZE_APP)
+    step = _by_name(_APP_SMOKE)
+    assert "if" not in step
+    script = step["run"]
+    assert "python scripts/check_frozen_app.py" in script
+    assert "macos-*" in script
+    assert "dist/DICOMViewerV3.app/Contents/MacOS/DICOMViewerV3" in script
 
 
 def test_dmg_notarization_runs_after_dmg_verification_and_before_upload() -> None:
