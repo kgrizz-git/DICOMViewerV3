@@ -251,6 +251,55 @@ def scenario_help_pages(_ctx: ScenarioContext) -> bool:
     )
 
 
+def scenario_study_index(ctx: ScenarioContext) -> bool:
+    """Add the CT folder to a throwaway encrypted index, find it, and check encryption.
+
+    Uses a fixed test passphrase, never the real key, so it does not touch the
+    OS credential store. On Windows and macOS it also checks that a real
+    credential-store backend was bundled (resolving it reads no secrets).
+    """
+    import sys
+
+    from core.study_index.index_folder_thread import StudyIndexFolderThread
+    from core.study_index.sqlcipher_store import (
+        StudyIndexStore,
+        is_plain_sqlite_readable,
+    )
+
+    found = ctx.synthetic_ct()
+    if found is None:
+        return False
+    study_uid = found[0]
+    db_path = str(ctx.workdir / "smoke_index.sqlite")
+    passphrase = "synthetic-smoke-passphrase"
+    added: list[int] = []
+    thread = StudyIndexFolderThread(
+        root_dir=str(ctx.workdir / "input"),
+        db_path=db_path,
+        passphrase=passphrase,
+        should_cancel=lambda: False,
+    )
+    thread.finished_ok.connect(added.append)
+    thread.run()  # synchronous; the worker is what is under test
+    if not added or added[0] < SYNTHETIC_CT_SLICES:
+        ctx.record("STUDY_INDEX_NOTHING_ADDED")
+        return False
+    rows = StudyIndexStore(db_path, passphrase).search(modality="CT")
+    if not any(row.get("study_uid") == study_uid for row in rows):
+        ctx.record("STUDY_INDEX_NOT_FOUND")
+        return False
+    if is_plain_sqlite_readable(db_path):
+        ctx.record("STUDY_INDEX_NOT_ENCRYPTED")
+        return False
+    if sys.platform in ("win32", "darwin"):
+        import keyring
+
+        if type(keyring.get_keyring()).__module__.startswith("keyring.backends.fail"):
+            ctx.record("STUDY_INDEX_NO_CREDENTIAL_STORE")
+            return False
+    return True
+
+
 # Order matters: navigation and window/level run on the CT before MPR replaces it.
 SCENARIOS: dict[str, Callable[[ScenarioContext], bool]] = {
     "toolbar_icons": scenario_toolbar_icons,
@@ -260,6 +309,7 @@ SCENARIOS: dict[str, Callable[[ScenarioContext], bool]] = {
     "png_export": scenario_png_export,
     "mpr": scenario_mpr,
     "cine_mp4": scenario_cine_mp4,
+    "study_index": scenario_study_index,
 }
 
 
