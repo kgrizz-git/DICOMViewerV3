@@ -122,9 +122,15 @@ def test_frozen_app_smoke_runs_after_signing_and_before_notarization() -> None:
     assert names.index(_SIGN) < smoke < names.index(_NOTARIZE_APP)
     step = _by_name(_APP_SMOKE)
     # GitHub Actions treats an absent `if` as success(), not always(); pin the
-    # workflow's actual success-only failure policy.
-    condition = step.get("if")
-    assert condition is None or condition.strip() in {"success()", "${{ success() }}"}
+    # workflow's actual success-only failure policy and keep smoke failures fatal.
+    assert not step.get("continue-on-error")
+    if "if" in step:
+        condition = step["if"]
+        assert isinstance(condition, str), "smoke step if condition must be a string"
+        normalized = condition.strip()
+        if normalized.startswith("${{") and normalized.endswith("}}"):
+            normalized = normalized[3:-2].strip()
+        assert normalized == "success()" or normalized.startswith("success() && ")
     script = step["run"]
     assert re.search(
         r'^\s*macos-\*\)\s+executable="dist/DICOMViewerV3\.app/Contents/MacOS/DICOMViewerV3"\s*;;',
@@ -150,6 +156,12 @@ def test_smoke_invocation_requires_python_command_and_ignores_decoys() -> None:
     assert invocation.startswith("python scripts/check_frozen_app.py ")
     assert "--fixtures tests/fixtures/dicom_decoder" in invocation
     assert '--report "${RUNNER_TEMP}/report.json"' in invocation
+
+
+def test_smoke_invocation_rejects_unterminated_continuation() -> None:
+    """A trailing backslash with no following line is a broken command."""
+    with pytest.raises(AssertionError, match="unterminated line continuation"):
+        _smoke_invocation("python scripts/check_frozen_app.py \\")
 
 
 def test_dmg_notarization_runs_after_dmg_verification_and_before_upload() -> None:

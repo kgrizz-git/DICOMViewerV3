@@ -1,0 +1,54 @@
+"""Structural checks for the advisory macOS pytest job in ci.yml."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import yaml
+
+_ROOT = Path(__file__).resolve().parents[1]
+_WORKFLOW = yaml.safe_load(
+    (_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+)
+
+
+def _macos_job() -> dict:
+    return _WORKFLOW["jobs"]["tests-macos"]
+
+
+def _steps_by_name() -> dict[str, dict]:
+    return {step.get("name"): step for step in _macos_job()["steps"]}
+
+
+def test_tests_macos_job_is_advisory_and_well_formed() -> None:
+    job = _macos_job()
+    assert job["name"] == "pytest (py3.12, macos)"
+    assert job["needs"] == ["privacy-gates"]
+    assert job["runs-on"] == "macos-latest"
+    assert job["continue-on-error"] is True
+    assert job["timeout-minutes"] == 45
+    assert job["permissions"] == {"contents": "read"}
+
+
+def test_tests_macos_job_uses_uv_managed_python_and_hostname_guard() -> None:
+    steps = _steps_by_name()
+    install = steps["Install Python dependencies"]["run"]
+    assert "uv python install 3.12" in install
+    assert "uv venv --python 3.12 --managed-python .venv" in install
+    assert (
+        "uv pip install --python .venv/bin/python --require-hashes "
+        "-r requirements-dev.txt"
+    ) in install
+    workaround = steps["Work around macOS hostname lookup stalls"]["run"]
+    assert 'if name.lower().endswith(".local"):' in workaround
+    assert "getaddrinfo_seconds > 2 or getfqdn_seconds > 2" in workaround
+
+
+def test_tests_macos_job_runs_the_suite_offscreen() -> None:
+    steps = _steps_by_name()
+    run_tests = steps["Run tests"]
+    assert run_tests["env"] == {
+        "PYTHONPATH": "src",
+        "QT_QPA_PLATFORM": "offscreen",
+    }
+    assert run_tests["run"] == ".venv/bin/python -m pytest tests"
