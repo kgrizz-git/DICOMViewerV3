@@ -72,6 +72,20 @@ def _indexed(script: str, needles: list[str]) -> list[int]:
     return [script.index(needle) for needle in needles]
 
 
+def _assert_smoke_step_runs_only_after_success(step: dict) -> None:
+    """Pin GitHub Actions' default success() failure policy for the smoke step."""
+    assert not step.get("continue-on-error")
+    if "if" not in step:
+        return
+    condition = step["if"]
+    assert isinstance(condition, str), "smoke step if condition must be a string"
+    normalized = re.sub(r"\s+", " ", condition.strip())
+    if normalized.startswith("${{") and normalized.endswith("}}"):
+        normalized = normalized[3:-2].strip()
+    assert re.fullmatch(r"success\(\)(?: && [^|]+)?", normalized)
+    assert not re.search(r"\b(always|failure|cancelled)\s*\(", normalized)
+
+
 def _smoke_invocation(script: str) -> str:
     """Return the non-comment check_frozen_app.py command, joining continuations."""
     lines = script.splitlines()
@@ -96,6 +110,45 @@ def _smoke_invocation(script: str) -> str:
             command.append(continuation)
         return " ".join(command)
     raise AssertionError("check_frozen_app.py is not invoked in the smoke step")
+
+
+@pytest.mark.parametrize(
+    "condition",
+    [
+        None,
+        "success()",
+        " ${{ success() }} ",
+        "${{success()}}",
+        "success() && matrix.os == 'macos-latest'",
+        "${{  success()  &&  matrix.os == 'macos-latest' }}",
+    ],
+)
+def test_smoke_step_policy_accepts_success_only_conditions(condition: str | None) -> None:
+    step = {} if condition is None else {"if": condition}
+    _assert_smoke_step_runs_only_after_success(step)
+
+
+@pytest.mark.parametrize(
+    "condition",
+    [
+        "always()",
+        "${{ always() }}",
+        "success() && always()",
+        "success() && false || always()",
+        "failure()",
+        "cancelled()",
+        "true",
+        True,
+    ],
+)
+def test_smoke_step_policy_rejects_other_conditions(condition: object) -> None:
+    with pytest.raises(AssertionError):
+        _assert_smoke_step_runs_only_after_success({"if": condition})
+
+
+def test_smoke_step_policy_rejects_continue_on_error() -> None:
+    with pytest.raises(AssertionError):
+        _assert_smoke_step_runs_only_after_success({"continue-on-error": True})
 
 
 def test_signing_and_app_notarization_precede_evidence_and_dmg() -> None:
@@ -123,14 +176,7 @@ def test_frozen_app_smoke_runs_after_signing_and_before_notarization() -> None:
     step = _by_name(_APP_SMOKE)
     # GitHub Actions treats an absent `if` as success(), not always(); pin the
     # workflow's actual success-only failure policy and keep smoke failures fatal.
-    assert not step.get("continue-on-error")
-    if "if" in step:
-        condition = step["if"]
-        assert isinstance(condition, str), "smoke step if condition must be a string"
-        normalized = condition.strip()
-        if normalized.startswith("${{") and normalized.endswith("}}"):
-            normalized = normalized[3:-2].strip()
-        assert normalized == "success()" or normalized.startswith("success() && ")
+    _assert_smoke_step_runs_only_after_success(step)
     script = step["run"]
     assert re.search(
         r'^\s*macos-\*\)\s+executable="dist/DICOMViewerV3\.app/Contents/MacOS/DICOMViewerV3"\s*;;',

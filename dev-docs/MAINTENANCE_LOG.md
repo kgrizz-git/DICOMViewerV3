@@ -4,6 +4,10 @@
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
 
+## 2026-12-22
+
+- **macOS test-job review hardening.** Added `tests/test_ci_workflow_macos_job.py` to pin the advisory `tests-macos` job (advisory wiring, uv-managed Python venv, hostname workaround and `.local`/2 s guard, offscreen pytest command). `tests/test_build_workflow_macos_signing.py` now pins the frozen-app smoke step to GitHub Actions' default success-only failure policy (absent/`success()` `if` forms, no `continue-on-error`) and rejects command-continuation regressions.
+
 ## 2026-12-21
 
 - **Dated Pillow `ImageMath` advisory exception (review by 2026-12-31).** `CVE-2026-137940` / `GHSA-rr9w-vmjp-9cg9` (Pillow `ImageMath` integer divide/modulo crash) was published with no fixed release yet (Pillow 13.0.0 is current; 13.1.0 expected). Dated reachability review found no `ImageMath` divide/modulo callers in `src/`, `scripts/`, `tests/`, the app venv, or the isolated `.phi-tools` venv (Pillow 12.3.0's own `GifImagePlugin` uses only multiply/max/convert; Presidio and `dicom-phi-scan` do not use `ImageMath`), so the advisory is effectively unreachable. Added the explicit app-lane row and reachability reasoning in `security/pip-audit-exceptions.md`, the `pip-audit` ignore in `.github/workflows/ci.yml`, the `osv-scanner.toml` entry (both `ignoreUntil = 2026-12-31`), and the reviewed-ID allowlist plus tests in `scripts/audit_phi_tools.py` / `tests/test_audit_phi_tools.py`. Remove the exception when Pillow >= 13.1.0 (or the advisory's fixed release) is locked for the app and Presidio allows `pillow>=13` for the PHI lane, or re-check reachability if any `ImageMath` caller or dependency changes. No Dependabot/GitHub vulnerability alert was open for it at review time.

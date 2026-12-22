@@ -40,6 +40,9 @@ def test_tests_macos_job_uses_uv_managed_python_and_hostname_guard() -> None:
         "-r requirements-dev.txt"
     ) in install
     workaround = steps["Work around macOS hostname lookup stalls"]["run"]
+    assert 'sudo scutil --set HostName "$plain_hostname"' in workaround
+    assert 'echo "127.0.0.1 $plain_hostname" | sudo tee -a /etc/hosts' in workaround
+    assert "socket.gethostname()" in workaround
     assert 'if name.lower().endswith(".local"):' in workaround
     assert "getaddrinfo_seconds > 2 or getfqdn_seconds > 2" in workaround
 
