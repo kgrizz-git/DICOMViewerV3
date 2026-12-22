@@ -2,9 +2,13 @@
 
 All notable changes to DICOM Viewer V3 are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). See [dev-docs/info/SEMANTIC_VERSIONING_GUIDE.md](dev-docs/info/SEMANTIC_VERSIONING_GUIDE.md) for version increment rules.
 
-**Current version:** `0.5.0-beta.2` — kept in sync with [`src/version.py`](src/version.py) (`__version__`). This is the canonical app version even when changes are only listed under **[Unreleased]** between formal tagged releases; bump both together when you cut a release or intentionally advance the project version.
+**Current version:** `0.5.0-beta.3` — kept in sync with [`src/version.py`](src/version.py) (`__version__`). This is the canonical app version even when changes are only listed under **[Unreleased]** between formal tagged releases; bump both together when you cut a release or intentionally advance the project version.
 
 ## [Unreleased]
+
+## [0.5.0-beta.3] - 2026-12-22
+
+Fix release for 0.5.0. The packaged apps in beta.1 and beta.2 could not open files or folders and showed no toolbar or menu icons; this build fixes both, along with MPR views that never appeared and **Add Folder to Index** adding nothing. Every packaged build is now checked in CI by opening files and running MPR, export, cine and study-index scenarios inside the built app. The macOS DMG is signed and notarized; Windows and Linux builds remain unsigned.
 
 ### Changed
 - **Less padding on the right pane's left edge:** the Window/Zoom/ROI tab sits about 5 px and the Slab / Fuse tab about 7 px closer to the divider, for a tighter, more modern look. **Settings** section headings are bold and slightly larger. **Semantic versioning note: patch** (visual adjustment; no version bump yet).
@@ -1046,7 +1050,8 @@ First pre-release build of 0.5.0 for early testers. The builds are unsigned, so 
 ### Notes
 - No official release has been made yet. Version 0.1.0 marks initial development; move to 1.0.0 when the public API is stable (see dev-docs/info/SEMANTIC_VERSIONING_GUIDE.md).
 
-[Unreleased]: https://github.com/kgrizz-git/DICOMViewerV3/compare/v0.5.0-beta.2...HEAD
+[Unreleased]: https://github.com/kgrizz-git/DICOMViewerV3/compare/v0.5.0-beta.3...HEAD
+[0.5.0-beta.3]: https://github.com/kgrizz-git/DICOMViewerV3/compare/v0.5.0-beta.2...v0.5.0-beta.3
 [0.5.0-beta.2]: https://github.com/kgrizz-git/DICOMViewerV3/compare/v0.5.0-beta.1...v0.5.0-beta.2
 [0.5.0-beta.1]: https://github.com/kgrizz-git/DICOMViewerV3/releases/tag/v0.5.0-beta.1
 [0.4.0]: https://github.com/kgrizz-git/DICOMViewerV3/compare/v0.1.2...v0.4.0
