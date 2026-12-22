@@ -121,7 +121,10 @@ def test_frozen_app_smoke_runs_after_signing_and_before_notarization() -> None:
     smoke = names.index(_APP_SMOKE)
     assert names.index(_SIGN) < smoke < names.index(_NOTARIZE_APP)
     step = _by_name(_APP_SMOKE)
-    assert step.get("if", "always()").strip() in {"always()", "${{ always() }}"}
+    # GitHub Actions treats an absent `if` as success(), not always(); pin the
+    # workflow's actual success-only failure policy.
+    condition = step.get("if")
+    assert condition is None or condition.strip() in {"success()", "${{ success() }}"}
     script = step["run"]
     assert re.search(
         r'^\s*macos-\*\)\s+executable="dist/DICOMViewerV3\.app/Contents/MacOS/DICOMViewerV3"\s*;;',
