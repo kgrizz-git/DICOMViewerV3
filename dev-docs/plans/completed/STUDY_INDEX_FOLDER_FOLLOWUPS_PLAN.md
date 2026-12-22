@@ -22,7 +22,7 @@ Close the two remaining worthwhile non-inline CodeRabbit comments from PR #249 w
 - Keep per-file recovery behavior unchanged: read errors, missing Study/SOP Instance UIDs, and conversion errors skip only that file and valid files continue.
 - Split the per-file handling so counts are distinguishable:
   - nested `try` around `pydicom.dcmread` → `read_errors`,
-  - plain UID check → `missing_uids`,
+  - UID presence check with a guarded `try` for lazy raw-element access → `missing_uids` when absent, `conversion_errors` when attribute access raises,
   - nested `try` around `dataset_to_index_row` → `conversion_errors`.
 - After the loop, if any file was skipped, emit one aggregate `INFO` log line with lazy `%` formatting and counts only — for example:
   `_logger.info("Folder indexing skipped %d of %d file(s) (read_errors=%d, missing_uids=%d, conversion_errors=%d)", skipped, len(paths), ...)`.
@@ -33,7 +33,7 @@ Close the two remaining worthwhile non-inline CodeRabbit comments from PR #249 w
   - call `caplog.set_level(logging.INFO, logger="core.study_index.index_folder_thread")`;
   - trigger `read_errors` by monkeypatching `pydicom.dcmread` for one specific path (never via `chmod`, which fails on Windows/root);
   - trigger `missing_uids` with a synthetic dataset lacking the UIDs (or a plain text file passed through mocked `dcmread`);
-  - trigger `conversion_errors` by monkeypatching `dataset_to_index_row` (reuse/extend the existing conversion-error test);
+  - trigger `conversion_errors` both with a mocked `dataset_to_index_row` failure and with a dataset whose lazy UID attribute access raises;
   - assert **exactly one** aggregate record (filter `caplog.records` by message prefix), each expected count, `indexed + skipped == total`, and that neither `str(tmp_path)` nor distinctive filenames appear in `caplog.text`.
 
 ### 2. Shorter Windows-safe path in width regression test

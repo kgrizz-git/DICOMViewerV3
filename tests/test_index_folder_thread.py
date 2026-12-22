@@ -189,7 +189,13 @@ class TestStudyIndexFolderThread:
             (
                 "/data/studies",
                 [],
-                ["good.dcm", "bad_read.dcm", "not_dicom.txt", "bad_convert.dcm"],
+                [
+                    "good.dcm",
+                    "bad_read.dcm",
+                    "not_dicom.txt",
+                    "bad_convert.dcm",
+                    "bad_uid.dcm",
+                ],
             )
         ]
         thread = _make_thread()
@@ -202,6 +208,13 @@ class TestStudyIndexFolderThread:
         convert = MagicMock()
         convert.filename = "/data/studies/bad_convert.dcm"
 
+        class _BadUidDataset:
+            filename = "/data/studies/bad_uid.dcm"
+
+            @property
+            def StudyInstanceUID(self):
+                raise ValueError("malformed raw UID element")
+
         def _dcmread(path, **_kwargs):
             if path.endswith("bad_read.dcm"):
                 raise OSError("unreadable")
@@ -209,6 +222,8 @@ class TestStudyIndexFolderThread:
                 return missing
             if path.endswith("bad_convert.dcm"):
                 return convert
+            if path.endswith("bad_uid.dcm"):
+                return _BadUidDataset()
             return good
 
         def _to_row(ds, **kwargs):
@@ -235,14 +250,15 @@ class TestStudyIndexFolderThread:
         ]
         assert len(records) == 1
         message = records[0].getMessage()
-        assert "skipped 3 of 4 file(s)" in message
+        assert "skipped 4 of 5 file(s)" in message
         assert "read_errors=1" in message
         assert "missing_uids=1" in message
-        assert "conversion_errors=1" in message
+        assert "conversion_errors=2" in message
         assert "/data/studies" not in message
         assert "good.dcm" not in message
         assert "not_dicom.txt" not in message
         assert "bad_convert.dcm" not in message
+        assert "bad_uid.dcm" not in message
 
     def test_store_constructor_receives_db_and_passphrase(self, qapp):
         walk_paths = [("/data/studies", [], ["a.dcm"])]

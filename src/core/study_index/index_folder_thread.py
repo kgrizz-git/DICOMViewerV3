@@ -40,6 +40,38 @@ class StudyIndexFolderThread(QThread):
         self._passphrase = passphrase
         self._should_cancel = should_cancel
 
+    def _extract_index_row(
+        self, path: str
+    ) -> tuple[dict[str, Any] | None, str | None]:
+        """Read one file's header and convert it, returning a skip reason on failure."""
+        try:
+            # Header only. (``defer_size="all"`` is not a valid size and made
+            # every read fail, so nothing was ever indexed.)
+            ds = pydicom.dcmread(path, stop_before_pixels=True, force=True)
+        except Exception:
+            return None, "read"
+        # ``force=True`` "reads" any file; skip ones that are not DICOM
+        # instances (text files, .DS_Store, DICOMDIR and similar). Lazy
+        # raw-element conversion can raise on attribute access; treat that
+        # like other metadata conversion failures.
+        try:
+            has_instance_uids = bool(
+                getattr(ds, "StudyInstanceUID", None)
+                and getattr(ds, "SOPInstanceUID", None)
+            )
+        except Exception:
+            return None, "conversion"
+        if not has_instance_uids:
+            return None, "missing_uid"
+        fp = getattr(ds, "filename", None) or path
+        try:
+            row = dataset_to_index_row(
+                ds, file_path=fp, study_root_path=self._root_dir
+            )
+        except Exception:
+            return None, "conversion"
+        return row, None
+
     def run(self) -> None:
         try:
             paths: list[str] = []
@@ -60,32 +92,15 @@ class StudyIndexFolderThread(QThread):
                     return
                 if i % 20 == 0:
                     self.progress.emit(i + 1, total, os.path.basename(path) or path)
-                try:
-                    # Header only. (``defer_size="all"`` is not a valid size and
-                    # made every read fail, so nothing was ever indexed.)
-                    ds = pydicom.dcmread(path, stop_before_pixels=True, force=True)
-                except Exception:
+                row, skip_reason = self._extract_index_row(path)
+                if row is not None:
+                    rows.append(row)
+                elif skip_reason == "read":
                     read_errors += 1
-                    continue
-                # ``force=True`` "reads" any file; skip ones that are not DICOM
-                # instances (text files, .DS_Store, DICOMDIR and similar).
-                if not getattr(ds, "StudyInstanceUID", None) or not getattr(
-                    ds, "SOPInstanceUID", None
-                ):
+                elif skip_reason == "missing_uid":
                     missing_uids += 1
-                    continue
-                fp = getattr(ds, "filename", None) or path
-                try:
-                    rows.append(
-                        dataset_to_index_row(
-                            ds, file_path=fp, study_root_path=self._root_dir
-                        )
-                    )
-                except Exception:
-                    # Malformed metadata or lazy conversion errors skip only this
-                    # file; valid files in the folder continue to be indexed.
+                elif skip_reason == "conversion":
                     conversion_errors += 1
-                    continue
             skipped = read_errors + missing_uids + conversion_errors
             if skipped:
                 _logger.info(
