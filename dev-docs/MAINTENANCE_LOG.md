@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-22
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-22
+
+- **pypdf floor 7.2.0 (lock 7.4.2).** `requirements.in` now requires `pypdf>=7.2.0` for CVE-2026-150312 / GHSA-vxwm-8m4v-3m2w (fixed in 7.2.0), which failed `pip-audit` and `osv-scanner` after a new advisory published 2026-12-22. The locks were recompiled to pypdf 7.4.2 and the source/code docstrings and integration overview updated to the new floor.
 
 ## 2026-12-21
 
