@@ -199,8 +199,9 @@ class TestStudyIndexFolderThread:
             )
         ]
         thread = _make_thread()
+        good_path = os.path.join("/data/studies", "good.dcm")
         good = MagicMock()
-        good.filename = "/data/studies/good.dcm"
+        good.filename = good_path
         missing = MagicMock()
         missing.filename = "/data/studies/not_dicom.txt"
         missing.StudyInstanceUID = ""
@@ -241,7 +242,7 @@ class TestStudyIndexFolderThread:
             signal = _run(thread, qapp)
         assert signal == "ok"
         rows = store_cls.return_value.upsert_rows.call_args.args[0]
-        assert rows == [{"file_path": os.path.join("/data/studies", "good.dcm")}]
+        assert rows == [{"file_path": good_path}]
         records = [
             record
             for record in caplog.records
