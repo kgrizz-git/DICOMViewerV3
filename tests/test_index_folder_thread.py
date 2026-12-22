@@ -8,6 +8,7 @@ success, cancel, and failure signal paths without touching disk or SQLCipher.
 from __future__ import annotations
 
 import contextlib
+import logging
 import os
 from unittest.mock import MagicMock, patch
 
@@ -166,6 +167,110 @@ class TestStudyIndexFolderThread:
         assert signal == "ok"
         rows = store_cls.return_value.upsert_rows.call_args.args[0]
         assert len(rows) == 1
+
+    def test_row_conversion_errors_skipped(self, qapp):
+        walk_paths = [("/data/studies", [], ["good.dcm", "bad.dcm"])]
+        thread = _make_thread()
+
+        def _make_ds(path, **_kwargs):
+            ds = MagicMock()
+            ds.filename = path
+            return ds
+
+        def _to_row(ds, **kwargs):
+            if "bad" in kwargs["file_path"]:
+                raise ValueError("malformed metadata")
+            return {"file_path": kwargs["file_path"]}
+
+        with patch("core.study_index.index_folder_thread.os.walk", return_value=walk_paths), patch(
+            "core.study_index.index_folder_thread.pydicom.dcmread",
+            side_effect=_make_ds,
+        ), patch(
+            "core.study_index.index_folder_thread.dataset_to_index_row",
+            side_effect=_to_row,
+        ), patch("core.study_index.index_folder_thread.StudyIndexStore") as store_cls:
+            signal = _run(thread, qapp)
+        assert signal == "ok"
+        rows = store_cls.return_value.upsert_rows.call_args.args[0]
+        assert rows == [{"file_path": os.path.join("/data/studies", "good.dcm")}]
+
+    def test_skipped_files_log_aggregate_counts_without_paths(self, qapp, caplog):
+        caplog.set_level(logging.INFO, logger="core.study_index.index_folder_thread")
+        walk_paths = [
+            (
+                "/data/studies",
+                [],
+                [
+                    "good.dcm",
+                    "bad_read.dcm",
+                    "not_dicom.txt",
+                    "bad_convert.dcm",
+                    "bad_uid.dcm",
+                ],
+            )
+        ]
+        thread = _make_thread()
+        good_path = os.path.join("/data/studies", "good.dcm")
+        good = MagicMock()
+        good.filename = good_path
+        missing = MagicMock()
+        missing.filename = "/data/studies/not_dicom.txt"
+        missing.StudyInstanceUID = ""
+        missing.SOPInstanceUID = ""
+        convert = MagicMock()
+        convert.filename = "/data/studies/bad_convert.dcm"
+
+        class _BadUidDataset:
+            filename = "/data/studies/bad_uid.dcm"
+
+            @property
+            def StudyInstanceUID(self):
+                raise ValueError("malformed raw UID element")
+
+        def _dcmread(path, **_kwargs):
+            if path.endswith("bad_read.dcm"):
+                raise OSError("unreadable")
+            if path.endswith("not_dicom.txt"):
+                return missing
+            if path.endswith("bad_convert.dcm"):
+                return convert
+            if path.endswith("bad_uid.dcm"):
+                return _BadUidDataset()
+            return good
+
+        def _to_row(ds, **kwargs):
+            if kwargs["file_path"].endswith("bad_convert.dcm"):
+                raise ValueError("bad metadata")
+            return {"file_path": kwargs["file_path"]}
+
+        with patch("core.study_index.index_folder_thread.os.walk", return_value=walk_paths), patch(
+            "core.study_index.index_folder_thread.pydicom.dcmread",
+            side_effect=_dcmread,
+        ), patch(
+            "core.study_index.index_folder_thread.dataset_to_index_row",
+            side_effect=_to_row,
+        ), patch("core.study_index.index_folder_thread.StudyIndexStore") as store_cls:
+            signal = _run(thread, qapp)
+        assert signal == "ok"
+        rows = store_cls.return_value.upsert_rows.call_args.args[0]
+        assert rows == [{"file_path": good_path}]
+        records = [
+            record
+            for record in caplog.records
+            if record.name == "core.study_index.index_folder_thread"
+            and record.getMessage().startswith("Folder indexing skipped")
+        ]
+        assert len(records) == 1
+        message = records[0].getMessage()
+        assert "skipped 4 of 5 file(s)" in message
+        assert "read_errors=1" in message
+        assert "missing_uids=1" in message
+        assert "conversion_errors=2" in message
+        assert "/data/studies" not in message
+        assert "good.dcm" not in message
+        assert "not_dicom.txt" not in message
+        assert "bad_convert.dcm" not in message
+        assert "bad_uid.dcm" not in message
 
     def test_store_constructor_receives_db_and_passphrase(self, qapp):
         walk_paths = [("/data/studies", [], ["a.dcm"])]

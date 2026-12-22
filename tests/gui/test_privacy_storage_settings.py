@@ -49,7 +49,7 @@ class TestInitialization:
         self, panel: PrivacyStorageSettingsPanel
     ) -> None:
         """Verify all expected widgets are created during initialization."""
-        assert panel.study_index_auto_add is not None
+        assert panel.study_index_auto_add_mode is not None
         assert panel.study_index_path is not None
         assert panel.mpr_cache_enabled is not None
         assert panel.mpr_cache_max_mb is not None
@@ -97,38 +97,29 @@ class TestLocationLabel:
     """Test the static _location_label method."""
 
     @pytest.mark.qt
-    def test_location_label_creates_wrapping_label(self) -> None:
-        """Verify label has word wrap enabled."""
-        label = PrivacyStorageSettingsPanel._location_label("/test/path")
-        assert label.wordWrap()
-
-    @pytest.mark.qt
-    def test_location_label_sets_text(self) -> None:
-        """Verify label text is set correctly."""
-        test_path = "/custom/test/path"
-        label = PrivacyStorageSettingsPanel._location_label(test_path)
-        assert label.text() == test_path
-
-    @pytest.mark.qt
-    def test_location_label_selectable_by_mouse(self) -> None:
-        """Verify label text is selectable by mouse."""
+    def test_location_field_is_read_only_with_full_path_tooltip(self) -> None:
+        """A long path must not widen the dialog; it scrolls in a read-only field."""
         from PySide6.QtCore import Qt
 
-        label = PrivacyStorageSettingsPanel._location_label("/test")
-        expected_flags = Qt.TextInteractionFlag.TextSelectableByMouse
-        assert label.textInteractionFlags() == expected_flags
+        test_path = "/custom/" + "very_long_folder_name/" * 20 + "file.json"
+        field = PrivacyStorageSettingsPanel._location_label(test_path)
+        assert field.text() == test_path
+        assert field.isReadOnly()
+        assert field.focusPolicy() == Qt.FocusPolicy.NoFocus
+        assert field.toolTip() == test_path
+        assert field.minimumSizeHint().width() < 200
 
 
 class TestStudyIndexGroup:
     """Test study index settings group initialization and behavior."""
 
     @pytest.mark.qt
-    def test_study_index_auto_add_checked_from_config(
+    def test_study_index_auto_add_mode_reflects_config(
         self, panel: PrivacyStorageSettingsPanel
     ) -> None:
-        """Verify auto-add checkbox reflects config value."""
-        config_value = panel._config.get_study_index_auto_add_on_open()
-        assert panel.study_index_auto_add.isChecked() == config_value
+        """Verify the auto-add choice shows the recorded mode."""
+        expected = panel._config.get_study_index_auto_add_mode()
+        assert panel.study_index_auto_add_mode.currentData() == expected
 
     @pytest.mark.qt
     def test_study_index_path_placeholder_shows_default(
@@ -149,8 +140,8 @@ class TestStudyIndexGroup:
     def test_study_index_auto_add_object_name(
         self, panel: PrivacyStorageSettingsPanel
     ) -> None:
-        """Verify auto-add checkbox has correct object name."""
-        assert panel.study_index_auto_add.objectName() == "studyIndexAutoAdd"
+        """Verify the auto-add choice has the expected object name."""
+        assert panel.study_index_auto_add_mode.objectName() == "studyIndexAutoAddMode"
 
 
 class TestMprCacheGroup:
@@ -230,7 +221,9 @@ class TestApply:
         self, panel: PrivacyStorageSettingsPanel
     ) -> None:
         """Verify apply() persists study index auto-add setting."""
-        panel.study_index_auto_add.setChecked(True)
+        panel.study_index_auto_add_mode.setCurrentIndex(
+            panel.study_index_auto_add_mode.findData("always")
+        )
         assert panel.apply() is True
         assert panel._config.get_study_index_auto_add_on_open() is True
 
@@ -291,9 +284,12 @@ class TestApply:
         self, panel: PrivacyStorageSettingsPanel
     ) -> None:
         """Verify apply() shows warning on config save failure."""
+        panel.study_index_auto_add_mode.setCurrentIndex(
+            panel.study_index_auto_add_mode.findData("always")
+        )
         with (
             patch.object(
-                panel._config, "set_study_index_auto_add_on_open", return_value=False
+                panel._config, "set_study_index_auto_add_mode", return_value=False
             ),
             patch("gui.privacy_storage_settings.QMessageBox.warning"),
         ):
@@ -619,7 +615,9 @@ class TestEdgeCases:
         self, panel: PrivacyStorageSettingsPanel
     ) -> None:
         """Verify apply() handles all settings changed at once."""
-        panel.study_index_auto_add.setChecked(True)
+        panel.study_index_auto_add_mode.setCurrentIndex(
+            panel.study_index_auto_add_mode.findData("always")
+        )
         panel.study_index_path.setText("/custom/path.db")
         panel.mpr_cache_enabled.setChecked(True)
         panel.mpr_cache_max_mb.setValue(2048)

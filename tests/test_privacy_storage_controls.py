@@ -263,7 +263,9 @@ def test_settings_panel_applies_opt_ins_and_clears_on_disable(
 
     panel = PrivacyStorageSettingsPanel(config)
     monkeypatch.setattr(QMessageBox, "information", lambda *_args, **_kwargs: None)
-    panel.study_index_auto_add.setChecked(True)
+    panel.study_index_auto_add_mode.setCurrentIndex(
+        panel.study_index_auto_add_mode.findData("always")
+    )
     panel.mpr_cache_enabled.setChecked(False)
     panel.diagnostics_enabled.setChecked(True)
     panel._clear_recent_paths()

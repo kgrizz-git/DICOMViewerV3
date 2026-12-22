@@ -6,9 +6,15 @@
 # ignoreUntil on every entry. Never add a broad ignore.
 #
 # OSV also filters the aliases of an ignored ID (CVE-2026-32711 and
-# GHSA-v856-2rf8-9f28 for the entry below), so aliases are not listed.
+# GHSA-v856-2rf8-9f28 for PYSEC-2026-2266; CVE-2026-137940 for
+# GHSA-rr9w-vmjp-9cg9), so aliases are not listed.
 
 [[IgnoredVulns]]
 id = "PYSEC-2026-2266"
 ignoreUntil = 2026-12-31
 reason = "pydicom 2.4.5, fixed in 3.0.2. pylinac caps pydicom<3 (still true in 3.47.0). Unblocks when a pylinac release allows pydicom 3 and ACR-QA verification is done. See security/pip-audit-exceptions.md."
+
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"
+ignoreUntil = 2026-12-31
+reason = "Pillow 13.0.0 ImageMath divide/modulo crash (CVE-2026-137940); no fixed Pillow release yet (13.1.0 expected). Dated reachability review 2026-12-21: no ImageMath divide/modulo callers in app, tests, or dependencies; new ImageMath usage or dependency update invalidates this. Unblocks when Pillow >= 13.1.0 (or fixed release) is locked. See security/pip-audit-exceptions.md."

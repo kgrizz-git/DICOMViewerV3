@@ -70,7 +70,7 @@ class IntensityProjectionControlsWidget(QWidget):
     def _create_ui(self) -> None:
         """Create the UI components."""
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(5, 5, 5, 5)
+        layout.setContentsMargins(1, 5, 5, 5)
         layout.setSpacing(5)
 
         # Group box for visual grouping

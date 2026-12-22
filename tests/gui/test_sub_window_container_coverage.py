@@ -650,6 +650,49 @@ class TestDoubleClickHelpers:
 
 @pytest.mark.qt
 class TestBorderStyle:
+    def test_focus_border_paint_draws_two_px_centered_rect(self, qapp, monkeypatch):
+        from PySide6.QtCore import QRect
+        from PySide6.QtGui import QPainter, QPaintEvent, QPen
+        from PySide6.QtWidgets import QFrame
+
+        import gui.sub_window_container as swc
+
+        captured: dict[str, object] = {}
+
+        class _PainterRecorder:
+            RenderHint = QPainter.RenderHint
+
+            def __init__(self, _device):
+                pass
+
+            def setRenderHint(self, *_args):
+                pass
+
+            def setPen(self, pen):
+                captured["pen"] = pen
+
+            def drawRect(self, rect):
+                captured["rect"] = rect
+
+        monkeypatch.setattr(QFrame, "paintEvent", lambda self, event: None)
+        monkeypatch.setattr(swc, "QPainter", _PainterRecorder)
+        viewer = ImageViewer()
+        c = SubWindowContainer(viewer)
+        c.set_focused(True)
+        c.resize(100, 100)
+        c.paintEvent(QPaintEvent(c.rect()))
+
+        pen = captured["pen"]
+        rect = captured["rect"]
+        assert isinstance(pen, QPen)
+        assert isinstance(rect, QRect)
+        assert c.focus_border_width == 2
+        assert pen.width() == 2
+        assert rect.left() == 1
+        assert rect.top() == 1
+        assert rect.right() == c.rect().right() - 1
+        assert rect.bottom() == c.rect().bottom() - 1
+
     def test_focused_border_differs_from_unfocused(self, qapp):
         viewer = ImageViewer()
         c = SubWindowContainer(viewer)

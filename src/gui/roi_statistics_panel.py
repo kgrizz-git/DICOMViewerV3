@@ -68,7 +68,7 @@ class ROIStatisticsPanel(QWidget):
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(3, 4, 4, 4)
+        layout.setContentsMargins(1, 4, 4, 4)
 
         # Title (will be updated with ROI identifier)
         self.title_label = QLabel(_TITLE_ROI_STATISTICS)
