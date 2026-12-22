@@ -20,19 +20,27 @@ Close the two remaining worthwhile non-inline CodeRabbit comments from PR #249 w
 ### 1. Aggregate skipped-file logging (`StudyIndexFolderThread`)
 
 - Keep per-file recovery behavior unchanged: read errors, missing Study/SOP Instance UIDs, and conversion errors skip only that file and valid files continue.
-- Track separate counts for:
-  - `read_errors` (`dcmread` raised),
-  - `missing_uids` (non-DICOM / missing `StudyInstanceUID` or `SOPInstanceUID`),
-  - `conversion_errors` (`dataset_to_index_row` raised).
-- After the loop, if any file was skipped, emit one aggregate log line with counts only — for example:
-  `Folder indexing skipped {skipped} of {total_files} file(s) (read_errors={r}, missing_uids={m}, conversion_errors={c})`.
+- Split the per-file handling so counts are distinguishable:
+  - nested `try` around `pydicom.dcmread` → `read_errors`,
+  - plain UID check → `missing_uids`,
+  - nested `try` around `dataset_to_index_row` → `conversion_errors`.
+- After the loop, if any file was skipped, emit one aggregate `INFO` log line with lazy `%` formatting and counts only — for example:
+  `_logger.info("Folder indexing skipped %d of %d file(s) (read_errors=%d, missing_uids=%d, conversion_errors=%d)", skipped, len(paths), ...)`.
+  Use `len(paths)` for the denominator (the loop `total` is `max(len(paths), 1)`), not the clamped loop value. Do not log when nothing was skipped; cancellation returns early before the summary, so no aggregate line is emitted on cancel.
+- `INFO` (not warning): `.DS_Store`, text files, and non-DICOM files are normal and should not produce warning noise. Match `index_service.py`'s INFO-level summary style.
 - Never include file paths, names, DICOM values, or exception text in the summary log.
-- Add/extend `tests/test_index_folder_thread.py` with a `caplog` test covering all three skip reasons and asserting the aggregate counts appear while no path/filename values do.
+- Add/extend `tests/test_index_folder_thread.py` with a `caplog` test:
+  - call `caplog.set_level(logging.INFO, logger="core.study_index.index_folder_thread")`;
+  - trigger `read_errors` by monkeypatching `pydicom.dcmread` for one specific path (never via `chmod`, which fails on Windows/root);
+  - trigger `missing_uids` with a synthetic dataset lacking the UIDs (or a plain text file passed through mocked `dcmread`);
+  - trigger `conversion_errors` by monkeypatching `dataset_to_index_row` (reuse/extend the existing conversion-error test);
+  - assert **exactly one** aggregate record (filter `caplog.records` by message prefix), each expected count, `indexed + skipped == total`, and that neither `str(tmp_path)` nor distinctive filenames appear in `caplog.text`.
 
 ### 2. Shorter Windows-safe path in width regression test
 
-- In `tests/gui/test_settings_dialog_width.py`, shorten `deep` (for example five `long_folder_name` components instead of eight `a_rather_long_folder_name` components) so the path stays well below 260 characters even with a long runner temp root.
-- Keep the test meaningful: the shortened path must still be long enough that the old unwrapped-`QLabel` implementation would have expanded the Settings content width beyond the window. Verify by temporarily reverting to the label implementation if needed during implementation.
+- In `tests/gui/test_settings_dialog_width.py`, shorten `deep` to four `long_folder_name` components instead of eight `a_rather_long_folder_name` components. At a realistic Windows runner temp root this keeps the deepest computed path (`private-storage/diagnostics/debug.jsonl`) safely under the legacy 260-character limit while retaining enough path width to exercise the layout.
+- Sensitivity is **Windows-specific**: Qt wraps `/` on macOS/Linux, so the old label did not widen there; on Windows-style `\` paths Qt did not wrap, and the shortened path still produces a much larger minimum width than the short path (reviewer measurement: ~1042 px vs ~493 px). Verify by temporarily reverting to the label implementation on Windows if available; otherwise record that the cross-platform width-equality test acts as a Windows regression guard.
+- Update the test comment to say the old wrapped label forced its full unbroken width for Windows-style paths rather than "a path has no spaces to wrap at."
 - No production code change in `privacy_storage_settings.py` or `settings_dialog.py`.
 
 ### Out of scope
@@ -44,9 +52,9 @@ Close the two remaining worthwhile non-inline CodeRabbit comments from PR #249 w
 
 ## Tasks
 
-- [ ] **(T1.1)** Add skip counters and one aggregate, path-free log line to `StudyIndexFolderThread.run`.
-- [ ] **(T1.2)** Add a caplog regression test for aggregate counts and absence of paths/names; keep existing recovery tests green.
-- [ ] **(T2.1)** Shorten the `deep` path in `tests/gui/test_settings_dialog_width.py` while preserving the width regression's sensitivity.
+- [ ] **(T1.1)** Add split per-file recovery blocks with `read_errors` / `missing_uids` / `conversion_errors` counters and one aggregate, path-free INFO log line (`len(paths)` denominator) to `StudyIndexFolderThread.run`.
+- [ ] **(T1.2)** Add a caplog regression test for exactly one aggregate record, all three counts, `indexed + skipped == total`, and absence of paths/names; keep existing recovery tests green.
+- [ ] **(T2.1)** Shorten the `deep` path in `tests/gui/test_settings_dialog_width.py` to four `long_folder_name` components, update the Windows-specific comment, and verify sensitivity on Windows if available (otherwise document it as a Windows regression guard).
 - [ ] **(T3.1)** Run focused tests, ruff, repo harness, and local SonarQube scan; record maintenance-log entry and move this plan to `dev-docs/plans/completed/` in the PR that lands the changes.
 
 ---
