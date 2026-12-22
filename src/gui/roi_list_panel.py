@@ -79,7 +79,7 @@ class ROIListPanel(QWidget):
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(3, 4, 4, 4)
+        layout.setContentsMargins(1, 4, 4, 4)
 
         # Title
         title_label = QLabel("ROIs")

@@ -115,7 +115,7 @@ class StudyIndexSearchPanelsMixin:
         clear_btn.clicked.connect(self._on_clear_filters_clicked)
         self._load_more_btn = QPushButton("Load more")
         self._load_more_btn.clicked.connect(self._on_load_more)
-        index_btn = QPushButton("Index folder…")
+        index_btn = QPushButton("Add Folder to Index…")
         index_btn.clicked.connect(self._index_folder)
         check_btn = QPushButton("Check indexed studies…")
         check_btn.setToolTip(
@@ -258,17 +258,20 @@ class StudyIndexSearchPanelsMixin:
         if not self._backend_ok_or_warn():
             return
         start = self._config.get_last_path() or os.path.expanduser("~")
-        folder = QFileDialog.getExistingDirectory(self, "Index DICOM folder", start)
+        folder = QFileDialog.getExistingDirectory(self, "Add Folder to Index", start)
         if not folder:
             return
 
         def on_fail(msg: str) -> None:
             if msg != "Cancelled":
-                QMessageBox.warning(self, _TITLE_STUDY_INDEX, f"Indexing failed:\n{msg}")
+                safe = sanitize_message(msg, redact_paths=True)
+                QMessageBox.warning(
+                    self, _TITLE_STUDY_INDEX, f"Adding the folder failed:\n{safe}"
+                )
 
         def on_ok(n: int) -> None:
             QMessageBox.information(
-                self, _TITLE_STUDY_INDEX, f"Indexed {n} DICOM file(s) into the local database."
+                self, _TITLE_STUDY_INDEX, f"Added {n} DICOM file(s) to the index."
             )
             self._run_browse(reset=True)
 

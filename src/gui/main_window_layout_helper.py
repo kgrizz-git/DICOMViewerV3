@@ -107,7 +107,7 @@ def setup_main_window_content(
 
     tab1_widget = QWidget()
     tab1_layout = QVBoxLayout(tab1_widget)
-    tab1_layout.setContentsMargins(3, 4, 4, 0)
+    tab1_layout.setContentsMargins(0, 4, 4, 0)
     tab1_layout.setSpacing(0)
 
     # Rescale toggle + Presets… on one row (Presets button attached from main.py)
@@ -137,7 +137,7 @@ def setup_main_window_content(
     # Tab 2: Combine/Fuse
     tab2_widget = QWidget()
     tab2_layout = QVBoxLayout(tab2_widget)
-    tab2_layout.setContentsMargins(3, 4, 4, 0)
+    tab2_layout.setContentsMargins(0, 4, 4, 0)
     tab2_layout.setSpacing(0)
     tab2_layout.addWidget(panels.intensity_projection_controls_widget)
     tab2_layout.addWidget(panels.fusion_controls_widget)

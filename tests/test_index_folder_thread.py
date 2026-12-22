@@ -156,6 +156,32 @@ class TestStudyIndexFolderThread:
         rows = store_cls.return_value.upsert_rows.call_args.args[0]
         assert len(rows) == 1
 
+    def test_row_conversion_errors_skipped(self, qapp):
+        walk_paths = [("/data/studies", [], ["good.dcm", "bad.dcm"])]
+        thread = _make_thread()
+
+        def _make_ds(path, **_kwargs):
+            ds = MagicMock()
+            ds.filename = path
+            return ds
+
+        def _to_row(ds, **kwargs):
+            if "bad" in kwargs["file_path"]:
+                raise ValueError("malformed metadata")
+            return {"file_path": kwargs["file_path"]}
+
+        with patch("core.study_index.index_folder_thread.os.walk", return_value=walk_paths), patch(
+            "core.study_index.index_folder_thread.pydicom.dcmread",
+            side_effect=_make_ds,
+        ), patch(
+            "core.study_index.index_folder_thread.dataset_to_index_row",
+            side_effect=_to_row,
+        ), patch("core.study_index.index_folder_thread.StudyIndexStore") as store_cls:
+            signal = _run(thread, qapp)
+        assert signal == "ok"
+        rows = store_cls.return_value.upsert_rows.call_args.args[0]
+        assert rows == [{"file_path": os.path.join("/data/studies", "good.dcm")}]
+
     def test_store_constructor_receives_db_and_passphrase(self, qapp):
         walk_paths = [("/data/studies", [], ["a.dcm"])]
         thread = _make_thread()
