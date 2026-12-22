@@ -227,8 +227,9 @@ jobs:
           python -m pip install "uv==0.13.5"
           # Use uv's standalone Python: the macOS 15+/26 Local Network
           # Privacy wait stalls setup-python's interpreter ~35 s in
-          # socket.getfqdn() reverse lookups.
+          # socket.getfqdn() reverse lookups (runner-images #14409).
           # https://github.com/actions/setup-python/issues/1223
+          # https://github.com/actions/runner-images/issues/14409
           uv python install 3.12
           uv venv --python 3.12 --managed-python .venv
           uv pip install --python .venv/bin/python --require-hashes -r requirements-dev.txt
@@ -257,9 +258,11 @@ jobs:
           socket.getfqdn()
           getfqdn_seconds = time.monotonic() - start
           print(
-              f"hostname lookup: getaddrinfo={getaddrinfo_seconds:.3f}s "
+              f"hostname={name} getaddrinfo={getaddrinfo_seconds:.3f}s "
               f"getfqdn={getfqdn_seconds:.3f}s"
           )
+          if name.lower().endswith(".local"):
+              raise SystemExit("macOS hostname still ends in .local")
           if getaddrinfo_seconds > 2 or getfqdn_seconds > 2:
               raise SystemExit("macOS hostname still resolves slowly")
           PY

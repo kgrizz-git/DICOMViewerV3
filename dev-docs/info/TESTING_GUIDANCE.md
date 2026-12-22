@@ -95,11 +95,14 @@ and [qapp fixture reference](https://pytest-qt.readthedocs.io/en/latest/referenc
 
 The `pytest (py3.12, macos)` job uses a uv-managed Python 3.12 venv and sets a
 plain `HostName` plus `/etc/hosts` entry. The setup-python interpreter on macOS
-15+/26 stalls ~35 s in `socket.getfqdn()` reverse lookups under Local Network
-Privacy ([setup-python #1223](https://github.com/actions/setup-python/issues/1223),
-[runner-images #14568](https://github.com/actions/runner-images/issues/14568));
-the job checks that `getaddrinfo()` and `getfqdn()` complete in under 2 s before
-pytest starts.
+15+/26 stalls ~35 s in `socket.getfqdn()` reverse lookups
+([setup-python #1223](https://github.com/actions/setup-python/issues/1223),
+which runner-images attributes to macOS 15+ local-network-privacy behavior in
+[runner-images #14409](https://github.com/actions/runner-images/issues/14409));
+the plain hostname avoids the unresolvable `.local` lookup delay
+([runner-images #14568](https://github.com/actions/runner-images/issues/14568)),
+and the job checks that the hostname is no longer `.local` and that
+`getaddrinfo()` and `getfqdn()` complete in under 2 s before pytest starts.
 
 ## Pylinac
 

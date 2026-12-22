@@ -75,9 +75,12 @@ def _indexed(script: str, needles: list[str]) -> list[int]:
 def _smoke_invocation(script: str) -> str:
     """Return the non-comment check_frozen_app.py command, joining continuations."""
     lines = script.splitlines()
+    command_pattern = re.compile(
+        r"^(?:\S*/)?python(?:\d+(?:\.\d+)?)?\s+scripts/check_frozen_app\.py(?:\s|$)"
+    )
     for index, raw in enumerate(lines):
         line = raw.strip()
-        if line.startswith("#") or "python scripts/check_frozen_app.py" not in line:
+        if line.startswith("#") or not command_pattern.match(line):
             continue
         command = [line]
         while command[-1].endswith("\\"):
@@ -112,13 +115,13 @@ def test_signing_and_app_notarization_precede_evidence_and_dmg() -> None:
     assert indices == sorted(indices)
 
 
-def test_frozen_app_smoke_runs_on_signed_macos_app_before_notarization() -> None:
-    """The built macOS app opens a folder and exports before it is notarized."""
+def test_frozen_app_smoke_runs_after_signing_and_before_notarization() -> None:
+    """The built macOS app opens a folder and exports after signing, before notarization."""
     names = _names()
     smoke = names.index(_APP_SMOKE)
     assert names.index(_SIGN) < smoke < names.index(_NOTARIZE_APP)
     step = _by_name(_APP_SMOKE)
-    assert "if" not in step
+    assert step.get("if", "always()").strip() in {"always()", "${{ always() }}"}
     script = step["run"]
     assert re.search(
         r'^\s*macos-\*\)\s+executable="dist/DICOMViewerV3\.app/Contents/MacOS/DICOMViewerV3"\s*;;',
@@ -127,6 +130,23 @@ def test_frozen_app_smoke_runs_on_signed_macos_app_before_notarization() -> None
     )
     invocation = _smoke_invocation(script)
     assert "--executable \"${executable}\"" in invocation
+    assert "--fixtures tests/fixtures/dicom_decoder" in invocation
+    assert "--report \"${RUNNER_TEMP}/frozen-app-report-${{ matrix.os }}.json\"" in invocation
+
+
+def test_smoke_invocation_requires_python_command_and_ignores_decoys() -> None:
+    """A decoy line cannot satisfy the guard; a full python invocation is returned."""
+    script = (
+        'echo "python scripts/check_frozen_app.py is next"\n'
+        "python scripts/check_frozen_app.py \\\n"
+        '  --executable "${executable}" \\\n'
+        "  --fixtures tests/fixtures/dicom_decoder \\\n"
+        '  --report "${RUNNER_TEMP}/report.json"\n'
+    )
+    invocation = _smoke_invocation(script)
+    assert invocation.startswith("python scripts/check_frozen_app.py ")
+    assert "--fixtures tests/fixtures/dicom_decoder" in invocation
+    assert '--report "${RUNNER_TEMP}/report.json"' in invocation
 
 
 def test_dmg_notarization_runs_after_dmg_verification_and_before_upload() -> None:
