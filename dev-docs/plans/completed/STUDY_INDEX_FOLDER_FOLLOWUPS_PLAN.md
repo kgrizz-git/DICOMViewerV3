@@ -1,6 +1,6 @@
 # Study Index Folder Follow-ups Plan
 
-**Status:** Draft — follow-ups from CodeRabbit review of PR #249  
+**Status:** Completed — follow-ups from CodeRabbit review of PR #249  
 **Last updated:** 2026-12-21  
 **Related:** PR #249 (`fix/thinner-focus-border`, merged as `b6b708a`), `src/core/study_index/index_folder_thread.py`, `tests/gui/test_settings_dialog_width.py`, `tests/test_index_folder_thread.py`
 
@@ -52,10 +52,10 @@ Close the two remaining worthwhile non-inline CodeRabbit comments from PR #249 w
 
 ## Tasks
 
-- [ ] **(T1.1)** Add split per-file recovery blocks with `read_errors` / `missing_uids` / `conversion_errors` counters and one aggregate, path-free INFO log line (`len(paths)` denominator) to `StudyIndexFolderThread.run`.
-- [ ] **(T1.2)** Add a caplog regression test for exactly one aggregate record, all three counts, `indexed + skipped == total`, and absence of paths/names; keep existing recovery tests green.
-- [ ] **(T2.1)** Shorten the `deep` path in `tests/gui/test_settings_dialog_width.py` to four `long_folder_name` components, update the Windows-specific comment, and verify sensitivity on Windows if available (otherwise document it as a Windows regression guard).
-- [ ] **(T3.1)** Run focused tests, ruff, repo harness, and local SonarQube scan; record maintenance-log entry and move this plan to `dev-docs/plans/completed/` in the PR that lands the changes.
+- [x] **(T1.1)** Add split per-file recovery blocks with `read_errors` / `missing_uids` / `conversion_errors` counters and one aggregate, path-free INFO log line (`len(paths)` denominator) to `StudyIndexFolderThread.run`.
+- [x] **(T1.2)** Add a caplog regression test for exactly one aggregate record, all three counts, `indexed + skipped == total`, and absence of paths/names; keep existing recovery tests green.
+- [x] **(T2.1)** Shorten the `deep` path in `tests/gui/test_settings_dialog_width.py` to four `long_folder_name` components, update the Windows-specific comment, and document it as a Windows regression guard (verified on macOS locally; Windows sensitivity measured in review).
+- [x] **(T3.1)** Run focused tests, ruff, repo harness, and local SonarQube scan; record maintenance-log entry and move this plan to `dev-docs/plans/completed/` in the PR that lands the changes.
 
 ---
 
