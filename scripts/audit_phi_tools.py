@@ -3,16 +3,23 @@
 
 ``presidio-image-redactor`` caps ``pillow<13.0.0``, so ``requirements-phi-tools.txt``
 resolves to Pillow 12.x while the app lock is on 13.0.0. Instead of ignoring
-Pillow advisories one ID at a time, this script tolerates exactly one class of
+Pillow advisories one ID at a time, this script tolerates one general class of
 finding: a Pillow advisory, with Pillow 12.x installed, whose lowest fix
 version is 13.0.0 (so the presidio cap is the only reason it is unfixed).
 
-Everything else fails: advisories in other packages, Pillow advisories with no
-fix or a fix above 13.0.0, an advisory that is fixable inside 12.x, Pillow below
-12.0.0, and Pillow >= 13 being installed (the exception is stale and should be
-removed). Non-Pillow dependencies that pip-audit skips (the direct-URL
-``en-core-web-lg`` and ``dicom-phi-scan``) are printed as ``skipped:`` and are
-non-fatal by design.
+It also tolerates explicitly reviewed reachability exceptions, currently
+``CVE-2026-137940`` / ``GHSA-rr9w-vmjp-9cg9`` (Pillow ImageMath divide/modulo;
+no fixed release yet, and no divide/modulo caller in our code or dependencies).
+Adding an ID here requires a dated row in ``security/pip-audit-exceptions.md``
+and removal when a fixed Pillow release can be installed or reachability
+changes.
+
+Everything else fails: advisories in other packages, unreviewed Pillow
+advisories with no fix or a fix above 13.0.0, an advisory that is fixable
+inside 12.x, Pillow below 12.0.0, and Pillow >= 13 being installed (the
+exception is stale and should be removed). Non-Pillow dependencies that
+pip-audit skips (the direct-URL ``en-core-web-lg`` and ``dicom-phi-scan``) are
+printed as ``skipped:`` and are non-fatal by design.
 
 Usage: ``audit_phi_tools.py [pip-audit-json-file]``. With no argument it runs
 ``pip-audit --requirement requirements-phi-tools.txt --format json``.
@@ -34,6 +41,9 @@ ROOT = Path(__file__).resolve().parents[1]
 REQUIREMENTS = "requirements-phi-tools.txt"
 CAP = Version("13.0.0")
 FLOOR = Version("12.0.0")
+# Reviewed reachability exceptions with no fix yet; keep in sync with
+# security/pip-audit-exceptions.md and remove when a fixed Pillow is installable.
+REACHABILITY_EXCEPTION_IDS = frozenset({"CVE-2026-137940", "GHSA-rr9w-vmjp-9cg9"})
 
 
 class AuditError(Exception):
@@ -74,6 +84,20 @@ def _is_tolerated(vuln: dict[str, Any]) -> bool:
     except InvalidVersion:
         return False
     return bool(fixes) and CAP <= min(fixes) <= CAP
+
+
+def _is_reachability_exception(vuln: dict[str, Any]) -> bool:
+    ids = {str(vuln.get("id", ""))}
+    ids.update(str(alias) for alias in (vuln.get("aliases") or []))
+    if not ids & REACHABILITY_EXCEPTION_IDS:
+        return False
+    try:
+        fixes = [Version(v) for v in vuln.get("fix_versions") or []]
+    except InvalidVersion:
+        return False
+    # If a fix exists inside Pillow 12.x (or below the presidio cap), require
+    # the upgrade rather than tolerating the advisory.
+    return not fixes or min(fixes) >= CAP
 
 
 def evaluate(data: dict[str, Any]) -> tuple[list[str], list[str], list[str]]:
@@ -144,7 +168,7 @@ def _evaluate_pillow(
             failures.append(_describe(name, dep.get("version"), v, "real finding"))
         return
     for v in vulns:
-        if _is_tolerated(v):
+        if _is_tolerated(v) or _is_reachability_exception(v):
             tolerated.append(str(v.get("id")))
         else:
             failures.append(
@@ -181,14 +205,15 @@ def main(argv: list[str]) -> int:
         print(f"skipped: {item}")
     if tolerated:
         print(
-            f"Tolerated {len(tolerated)} Pillow 12.x advisories fixed in 13.0.0 "
-            f"(blocked by the presidio-image-redactor pillow<13 cap): {', '.join(sorted(tolerated))}"
+            f"Tolerated {len(tolerated)} Pillow 12.x advisories "
+            f"(presidio pillow<13 cap / reviewed reachability exception): "
+            f"{', '.join(sorted(tolerated))}"
         )
     for failure in failures:
         print(f"FAIL: {failure}")
     if failures:
         return 1
-    print("PHI tooling audit clean apart from the tolerated Pillow cap findings.")
+    print("PHI tooling audit clean apart from the tolerated Pillow cap/reachability findings.")
     return 0
 
 

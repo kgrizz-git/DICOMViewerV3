@@ -9,6 +9,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QFileDialog,
     QFormLayout,
     QGroupBox,
@@ -26,6 +27,12 @@ from utils.config_manager import ConfigManager
 from utils.debug_log import clear_debug_log, configure_debug_logging
 from utils.log_sanitizer import sanitize_message
 from utils.privacy.safe_storage import DeletionResult
+
+_AUTO_ADD_MODES = (
+    ("Ask each time", "ask"),
+    ("Always add to the index", "always"),
+    ("Never add to the index", "never"),
+)
 
 
 class PrivacyStorageSettingsPanel(QWidget):
@@ -45,7 +52,7 @@ class PrivacyStorageSettingsPanel(QWidget):
         self._clear_study_index_callback = clear_study_index_callback
         self._clear_mpr_cache_callback = clear_mpr_cache_callback
         self._reject_if_study_index_write_active = reject_if_study_index_write_active
-        self.study_index_auto_add = QCheckBox()
+        self.study_index_auto_add_mode = QComboBox()
         self.study_index_path = QLineEdit()
         self.mpr_cache_enabled = QCheckBox()
         self.mpr_cache_max_mb = QSpinBox()
@@ -54,11 +61,15 @@ class PrivacyStorageSettingsPanel(QWidget):
         self._build_ui()
 
     @staticmethod
-    def _location_label(path: str) -> QLabel:
-        label = QLabel(path)
-        label.setWordWrap(True)
-        label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        return label
+    def _location_label(path: str) -> QLineEdit:
+        """Show a path read-only. A label cannot wrap a path (no spaces), so a
+        long one forced the whole Settings dialog to its width."""
+        field = QLineEdit(path)
+        field.setReadOnly(True)
+        field.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        field.setToolTip(path)
+        field.setCursorPosition(0)
+        return field
 
     def _build_ui(self) -> None:
         layout = QVBoxLayout(self)
@@ -71,22 +82,18 @@ class PrivacyStorageSettingsPanel(QWidget):
     def _build_study_index_group(self) -> QGroupBox:
         group = QGroupBox("Local study index (encrypted)")
         form = QFormLayout(group)
-        self.study_index_auto_add.setText(
-            "Automatically add files after a successful open"
+        mode = self.study_index_auto_add_mode
+        mode.setObjectName("studyIndexAutoAddMode")
+        for label, value in _AUTO_ADD_MODES:
+            mode.addItem(label, value)
+        mode.setCurrentIndex(
+            max(0, mode.findData(self._config.get_study_index_auto_add_mode()))
         )
-        self.study_index_auto_add.setObjectName("studyIndexAutoAdd")
-        self.study_index_auto_add.setChecked(
-            self._config.get_study_index_auto_add_on_open()
+        mode.setToolTip(
+            "Whether files are added to the index after a successful open. "
+            "Ask each time shows the choice again on the next open."
         )
-        form.addRow(self.study_index_auto_add)
-        form.addRow(
-            "Status:",
-            QLabel(
-                "Enabled"
-                if self._config.get_study_index_auto_add_on_open()
-                else "Disabled"
-            ),
-        )
+        form.addRow("After opening files:", mode)
         self.study_index_path.setText(
             str(self._config.config.get("study_index_db_path", "") or "")
         )
@@ -200,10 +207,12 @@ class PrivacyStorageSettingsPanel(QWidget):
                     safe = sanitize_message(str(e), redact_paths=True)
                     QMessageBox.warning(self, "Settings Not Saved", safe)
                     return False
-        if not self._config.set_study_index_auto_add_on_open(
-            self.study_index_auto_add.isChecked()
-        ):
-            return self._settings_not_saved()
+        # Only record a change: saving unrelated settings must not turn an
+        # unanswered "ask" into a recorded "never".
+        chosen_mode = str(self.study_index_auto_add_mode.currentData())
+        if chosen_mode != self._config.get_study_index_auto_add_mode():
+            if not self._config.set_study_index_auto_add_mode(chosen_mode):
+                return self._settings_not_saved()
         if not self._config.set_study_index_db_path(self.study_index_path.text()):
             return self._settings_not_saved()
         was_mpr_enabled = self._config.get_mpr_cache_enabled()

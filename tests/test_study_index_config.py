@@ -126,6 +126,14 @@ class TestAutoAddOnOpen:
         assert host.set_study_index_auto_add_on_open(True) is False
         assert "study_index_auto_add_consent" not in host.config
 
+    def test_restores_explicit_none_consent_on_failure(self, tmp_path):
+        host = _make_host(tmp_path)
+        host.config["study_index_auto_add_consent"] = None
+        host.save_ok = False
+        assert host.set_study_index_auto_add_on_open(True) is False
+        assert "study_index_auto_add_consent" in host.config
+        assert host.config["study_index_auto_add_consent"] is None
+
 
 class TestConsentMetadata:
     def test_has_consent_false_initially(self, tmp_path):

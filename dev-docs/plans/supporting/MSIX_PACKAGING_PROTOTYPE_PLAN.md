@@ -322,6 +322,30 @@ checklist items by hand.
   existed before install in place and redirects only new ones. The Phase 3 note
   must say a Store install shares settings with an existing zip install.
 
+### Phase 2 second rerun (2026-12-21, Windows 11 VM): pass
+
+Artifact from `build.yml` run `50834031992` on PR #248 (`57f8860`), which fixed
+MPR and the frozen resource paths. Its built-app smoke passed every scenario on
+all three platforms. In the installed package, the maintainer confirmed:
+
+- Toolbar and menu icons appear: pass.
+- MPR (Create MPR View on a CT): pass.
+- Custom colour LUT: pass.
+- Study index: the package opened, searched and cleared the existing encrypted
+  index, so the credential-store key and SQLCipher work under package identity.
+  **Add Folder to Index** (then called *Index folder*) always added 0 files. That
+  was an app bug present since the first release, not packaging; it is fixed in
+  PR #249, which also adds a `study_index` scenario to the build smoke.
+- The package again wrote to the existing `%APPDATA%` settings and
+  `custom_luts.json` in place.
+- Cosmetic: the taskbar icon sits on the accent-colour plate, because the
+  package has no unplated 44 px assets (tracked in `TO_DO.md`).
+
+Phase 2 is complete for the tested artifact. The **Add Folder to Index** fix
+landed after that artifact and is covered by the built-app `study_index` smoke
+rather than a second MSIX package run. Remaining MSIX work is Phase 3 (signing
+and Store decisions) and the taskbar icon.
+
 ## Phase 2 — Local verification (maintainer, Windows VM)
 
 **Runbook:** [`scripts/msix_local_smoke.ps1`](../../../scripts/msix_local_smoke.ps1) (elevated PowerShell, `-ArtifactDir <downloaded artifact folder>`)

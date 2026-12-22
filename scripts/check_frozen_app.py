@@ -46,6 +46,7 @@ REQUIRED_SCENARIOS = (
     "png_export",
     "mpr",
     "cine_mp4",
+    "study_index",
 )
 EXPORT_FORMATS = ("TXT", "CSV", "XLSX")
 SEED_CONFIG = {

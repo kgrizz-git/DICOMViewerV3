@@ -42,8 +42,7 @@ Add one scenario at a time, each checked to fail when its feature is broken:
 - DICOM secondary-capture export and anonymized export (fixed-code result only).
 - Distance measurement and an angle on the focused pane.
 - Tag viewer opens and its search filters rows.
-- Study index: add the synthetic study and find it (encrypted database; built app
-  proves SQLCipher is bundled). Needs a throwaway index path.
+- ~~Study index~~ — done in PR #249 (`study_index` scenario: adds the CT folder to a throwaway encrypted index, finds it, checks it is encrypted, and on Windows/macOS that a credential-store backend is bundled).
 - Settings survive a restart (second app instance on the same throwaway profile).
 - Window/level preset and a colour LUT.
 - A fast pylinac or nuclear-medicine QA run on a synthetic image, if one exists.

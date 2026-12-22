@@ -3,9 +3,9 @@
 Runs the same ``frozen_app_smoke.run_smoke`` that ``build.yml`` runs inside every
 built app: open a folder (decoder fixtures plus a synthetic CT), export ROI
 statistics, then the scenarios in ``app_smoke_scenarios``: toolbar icons, help
-pages, slice navigation, window/level, PNG export, MPR build and cine MP4.
-A feature broken in code fails here on every PR; one broken only by packaging
-fails the build smoke.
+pages, slice navigation, window/level, PNG export, MPR build, cine MP4, and the
+encrypted study index. A feature broken in code fails here on every PR; one
+broken only by packaging fails the build smoke.
 """
 
 from __future__ import annotations

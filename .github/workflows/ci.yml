@@ -410,11 +410,20 @@ jobs:
       # requirements.in records that moving to pydicom 3 needs a coordinated
       # pylinac bump plus ACR QA re-verification. Unblocks when pylinac ships a
       # release allowing pydicom>=3. Review by 2026-12-31.
+      #
+      # CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9 — Pillow 13.0.0 ImageMath
+      # divide/modulo crash; no fixed Pillow release yet (13.1.0 expected).
+      # Dated reachability review 2026-12-21: no ImageMath divide/modulo callers
+      # in app, tests, or dependencies (Pillow 13 GifImagePlugin does not use
+      # ImageMath). Remove when Pillow >= 13.1.0 (or fixed release) is locked,
+      # or if any ImageMath caller is added. Review by 2026-12-31; see
+      # security/pip-audit-exceptions.md.
       - name: Run pip-audit
         run: >-
           pip-audit --requirement requirements.txt --requirement requirements-dev.txt
           --requirement requirements-build.txt --requirement requirements-docs.txt
           --ignore-vuln PYSEC-2026-2266
+          --ignore-vuln CVE-2026-137940
 
   # Advisory: reports, never blocks. See the note above the pip-audit job.
   pip-audit-phi-tools:
@@ -440,13 +449,15 @@ jobs:
       # presidio-image-redactor 0.0.61 caps pillow<13.0.0, so this isolated
       # environment resolves to Pillow 12.x (12.3.0), while the app lock is on
       # 13.0.0. New Pillow advisories keep landing, so a per-ID ignore list
-      # does not hold. scripts/audit_phi_tools.py tolerates one rule instead:
-      # a Pillow advisory, Pillow 12.x installed, lowest fix version 13.0.0. It
-      # fails on advisories in any other package, on Pillow findings with no fix or a
-      # different fix, on Pillow below 12.0.0, and when Pillow >= 13 is
-      # installed (stale exception). Non-Pillow dependencies that pip-audit
-      # skips (the direct-URL en-core-web-lg and dicom-phi-scan) print as
-      # "skipped:" and do not fail. The
+      # does not hold. scripts/audit_phi_tools.py tolerates one general rule:
+      # a Pillow advisory, Pillow 12.x installed, lowest fix version 13.0.0,
+      # plus explicit reviewed reachability exceptions (currently
+      # CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9; see the exceptions file). It
+      # fails on advisories in any other package, on Pillow findings with no fix
+      # or a different fix unless explicitly reviewed, on Pillow below 12.0.0,
+      # and when Pillow >= 13 is installed (stale exception). Non-Pillow
+      # dependencies that pip-audit skips (the direct-URL en-core-web-lg and
+      # dicom-phi-scan) print as "skipped:" and do not fail. The
       # environment is never shipped. Unblocks when a presidio-image-redactor
       # release allows pillow>=13. Review by 2026-12-31; see
       # security/pip-audit-exceptions.md.

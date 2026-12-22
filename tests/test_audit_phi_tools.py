@@ -18,8 +18,15 @@ audit = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(audit)
 
 
-def _vuln(ident: str, fixes: list[str]) -> dict[str, object]:
-    return {"id": ident, "fix_versions": fixes, "aliases": [], "description": "x"}
+def _vuln(
+    ident: str, fixes: list[str], aliases: list[str] | None = None
+) -> dict[str, object]:
+    return {
+        "id": ident,
+        "fix_versions": fixes,
+        "aliases": list(aliases or []),
+        "description": "x",
+    }
 
 
 def _run(
@@ -67,6 +74,58 @@ def test_pillow_fix_above_cap_fails(tmp_path, capsys) -> None:
     ]
     code, _ = _run(tmp_path, deps, capsys)
     assert code == 1
+
+
+def test_reachability_exception_without_fix_is_tolerated(tmp_path, capsys) -> None:
+    deps = [
+        {
+            "name": "pillow",
+            "version": "12.3.0",
+            "vulns": [_vuln("CVE-2026-137940", [])],
+        }
+    ]
+    code, out = _run(tmp_path, deps, capsys)
+    assert code == 0
+    assert "CVE-2026-137940" in out
+    assert "reviewed reachability exception" in out
+
+
+def test_reachability_exception_alias_with_future_fix_is_tolerated(
+    tmp_path, capsys
+) -> None:
+    deps = [
+        {
+            "name": "pillow",
+            "version": "12.3.0",
+            "vulns": [
+                _vuln("CVE-2026-137940", ["13.1.0"], aliases=["GHSA-rr9w-vmjp-9cg9"])
+            ],
+        }
+    ]
+    code, out = _run(tmp_path, deps, capsys)
+    assert code == 0
+    assert "CVE-2026-137940" in out
+
+
+def test_reachability_exception_fixable_inside_cap_fails(tmp_path, capsys) -> None:
+    deps = [
+        {
+            "name": "pillow",
+            "version": "12.3.0",
+            "vulns": [_vuln("CVE-2026-137940", ["12.3.1"])],
+        }
+    ]
+    code, out = _run(tmp_path, deps, capsys)
+    assert code == 1
+    assert "CVE-2026-137940" in out
+
+
+def test_reachability_ids_are_documented_in_exceptions_record() -> None:
+    text = (
+        Path(__file__).resolve().parents[1] / "security" / "pip-audit-exceptions.md"
+    ).read_text(encoding="utf-8")
+    for ident in audit.REACHABILITY_EXCEPTION_IDS:
+        assert f"`{ident}`" in text
 
 
 def test_pillow_fixable_inside_cap_fails(tmp_path, capsys) -> None:

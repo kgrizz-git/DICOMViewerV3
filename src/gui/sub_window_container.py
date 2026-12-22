@@ -201,7 +201,7 @@ class SubWindowContainer(QFrame):
         self.assigned_slice_index: int = 0
 
         # Border highlighting
-        self.focus_border_width = 3
+        self.focus_border_width = 2
         self.normal_border_width = 1
         # Callable that returns the current accent preset ID (e.g. "blue").
         # Set by MultiWindowLayout after construction; falls back to default.
