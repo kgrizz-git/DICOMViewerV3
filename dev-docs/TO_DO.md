@@ -1,6 +1,6 @@
 # To-Do Checklist
 
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-22
 
 ---
 
@@ -269,7 +269,7 @@ Release blockers (license compliance, versioned executables) live in
 ### Automated QA & pylinac
 
 - [ ] **[P2]** **In-app access to demo/sample DICOM data (File menu).** **Plan:** [Sample and demo DICOM data menu](plans/supporting/SAMPLE_AND_DEMO_DICOM_DATA_PLAN.md). Add a **File → Sample & Demo DICOM Data…** item (plus a Help cross-link and/or a popup when an ACR/QA analysis needs input) that opens a dialog listing where to get demo/test data:
-    - **Committed in-repo ACR phantoms:** the 70 de-identified CT/MR instances under [`sample-phantom-data-committed/deid-phantoms/`](../sample-phantom-data-committed/deid-phantoms/) ([GitHub folder](https://github.com/kgrizz-git/DICOMViewerV3/tree/main/sample-phantom-data-committed/deid-phantoms)). Offer **Open local copy** when present, **Download** (from GitHub into a user-writable folder), and **Copy GitHub link** — this must work for users of downloaded/frozen executables who have no repo source or local phantom files.
+    - **Committed in-repo ACR phantoms:** the 70 de-identified CT/MR instances under [`sample-phantom-data-committed/deid-phantoms/`](../sample-phantom-data-committed/deid-phantoms/) ([GitHub folder](https://github.com/kgrizz-git/DICOMViewerV3/tree/main/sample-phantom-data-committed/deid-phantoms)). Offer **Open local folder** when present, **Download** (from GitHub into a user-writable folder), and **Copy GitHub link** — this must work for users of downloaded/frozen executables who have no repo source or local phantom files.
     - **Other public sample DICOM:** pylinac demo bucket (CatPhan 503/504/600/604, Quart DVT; see [QA guide reference data](../user-docs/USER_GUIDE_QA_PYLINAC.md)), IAEA NMQC `Simulated_images.zip`, and [`pydicom-data`](https://github.com/pydicom/pydicom-data) test files — with open/copy-link actions. (TCIA deferred.) Note: pylinac provides **no** ACR CT/MRI demo, so ACR still needs user-supplied or third-party phantom data.
   Pair with **user-docs** listing the same URLs and what each dataset is (ACR CT/MRI Large, CatPhan, Quart, NM, transfer-syntax samples), with a catalog/docs URL drift test to keep them in sync. The committed ACR set already unblocks this item; remaining provenance URLs in "Collect & curate demo/test DICOM image set" are separate work.
 
