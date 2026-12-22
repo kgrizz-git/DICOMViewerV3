@@ -89,7 +89,15 @@ def _is_tolerated(vuln: dict[str, Any]) -> bool:
 def _is_reachability_exception(vuln: dict[str, Any]) -> bool:
     ids = {str(vuln.get("id", ""))}
     ids.update(str(alias) for alias in (vuln.get("aliases") or []))
-    return bool(ids & REACHABILITY_EXCEPTION_IDS)
+    if not ids & REACHABILITY_EXCEPTION_IDS:
+        return False
+    try:
+        fixes = [Version(v) for v in vuln.get("fix_versions") or []]
+    except InvalidVersion:
+        return False
+    # If a fix exists inside Pillow 12.x (or below the presidio cap), require
+    # the upgrade rather than tolerating the advisory.
+    return not fixes or min(fixes) >= CAP
 
 
 def evaluate(data: dict[str, Any]) -> tuple[list[str], list[str], list[str]]:

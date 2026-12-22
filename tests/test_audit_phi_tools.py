@@ -107,6 +107,27 @@ def test_reachability_exception_alias_with_future_fix_is_tolerated(
     assert "CVE-2026-137940" in out
 
 
+def test_reachability_exception_fixable_inside_cap_fails(tmp_path, capsys) -> None:
+    deps = [
+        {
+            "name": "pillow",
+            "version": "12.3.0",
+            "vulns": [_vuln("CVE-2026-137940", ["12.3.1"])],
+        }
+    ]
+    code, out = _run(tmp_path, deps, capsys)
+    assert code == 1
+    assert "CVE-2026-137940" in out
+
+
+def test_reachability_ids_are_documented_in_exceptions_record() -> None:
+    text = (
+        Path(__file__).resolve().parents[1] / "security" / "pip-audit-exceptions.md"
+    ).read_text(encoding="utf-8")
+    for ident in audit.REACHABILITY_EXCEPTION_IDS:
+        assert f"`{ident}`" in text
+
+
 def test_pillow_fixable_inside_cap_fails(tmp_path, capsys) -> None:
     deps = [
         {
