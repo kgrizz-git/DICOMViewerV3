@@ -180,7 +180,7 @@ class TestStudyIndexFolderThread:
             signal = _run(thread, qapp)
         assert signal == "ok"
         rows = store_cls.return_value.upsert_rows.call_args.args[0]
-        assert rows == [{"file_path": "/data/studies/good.dcm"}]
+        assert rows == [{"file_path": os.path.join("/data/studies", "good.dcm")}]
 
     def test_store_constructor_receives_db_and_passphrase(self, qapp):
         walk_paths = [("/data/studies", [], ["a.dcm"])]
