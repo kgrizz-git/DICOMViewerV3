@@ -25,11 +25,13 @@ def _content_min_width(config_dir: Path) -> int:
 def test_path_length_does_not_change_the_dialog_width(qapp, tmp_path: Path) -> None:
     _ = qapp
     short = tmp_path / "c"
-    deep = tmp_path.joinpath(*(["a_rather_long_folder_name"] * 8))
+    deep = tmp_path.joinpath(*(["long_folder_name"] * 4))
     short.mkdir()
     deep.mkdir(parents=True)
-    # Path labels used to force their full unwrapped width (a path has no
-    # spaces to wrap at), cutting off the right side of the dialog.
+    # The old wrapped QLabel could not break at Windows-style "\" separators,
+    # so a long path forced its full width and widened the Settings dialog.
+    # Qt wraps "/" on POSIX, so this equality check is a Windows regression
+    # guard there; the shortened path still stays under the legacy MAX_PATH limit.
     assert _content_min_width(deep) == _content_min_width(short)
 
 
