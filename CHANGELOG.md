@@ -6,6 +6,9 @@ All notable changes to DICOM Viewer V3 are documented here. The format is based 
 
 ## [Unreleased]
 
+### Fixed
+- **pypdf security floor:** `requirements.in` now requires `pypdf>=7.2.0`, which fixes CVE-2026-150312 / GHSA-vxwm-8m4v-3m2w (and retains the earlier PDF security fixes). The locks were recompiled (pypdf 7.4.2). **Semantic versioning note: patch** (security fix; no version bump while `0.5.0` is still unreleased).
+
 ## [0.5.0-beta.3] - 2026-12-22
 
 Fix release for 0.5.0. The packaged apps in beta.1 and beta.2 could not open files or folders and showed no toolbar or menu icons; this build fixes both, along with MPR views that never appeared and **Add Folder to Index** adding nothing. Every packaged build is now checked in CI by opening files and running MPR, export, cine and study-index scenarios inside the built app. The macOS DMG is signed and notarized; Windows and Linux builds remain unsigned.
