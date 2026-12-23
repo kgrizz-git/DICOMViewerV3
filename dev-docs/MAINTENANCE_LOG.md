@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-22
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-22
+
+- **pypdf floor 7.2.0 (lock 7.4.2).** `requirements.in` now requires `pypdf>=7.2.0` for CVE-2026-150312 / GHSA-vxwm-8m4v-3m2w (GHSA dated 2026-11-26; fixed in 7.2.0), which failed `pip-audit` and `osv-scanner` after the advisory record was published to the scanners on 2026-12-22. The locks were recompiled to pypdf 7.4.2, the source/code docstrings and integration overview were updated to the new floor, and the isolated PHI artifact-scan parser pin in `privacy-gates.yml` was raised to `pypdf>=7.2.0,<8`.
 
 ## 2026-12-21
 
