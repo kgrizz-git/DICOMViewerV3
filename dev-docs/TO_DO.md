@@ -1,6 +1,6 @@
 # To-Do Checklist
 
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-22
 
 ---
 
@@ -146,6 +146,7 @@ Release blockers (license compliance, versioned executables) live in
 - [ ] **[P1]** **Promote the `osv-scanner (locked dependencies)` CI job to required by 2026-11-30.** It starts advisory (`continue-on-error: true`). After it passes on `main`, remove `continue-on-error` in `ci.yml` and add it to KGRuleset1, following the new-check convention in the `ci.yml` header comment. A softened scanner can hide a stopped scan. Added 2026-10-21.
 - [ ] **[P1]** **Close gaps in shared path redaction.** Found in review 2026-12-20: `redact_text` stops at characters that are legal in filenames (`,` `;` `)` `]` `'`), so the rest of such a filename stays in the text, and it misses drive paths written with `/`. Decide how much trailing prose to over-redact, then add tests.
 - [ ] **[P1]** **Promote the `pytest (py3.12, windows)` CI job to required.** It starts advisory (`continue-on-error: true`). After it passes on `main`, remove `continue-on-error` in `ci.yml` and add it to KGRuleset1, following the new-check process in `CONTRIBUTING.md`.
+- [ ] **[P1]** **Promote the `pytest (py3.12, macos)` CI job to required.** It starts advisory (`continue-on-error: true`). After it passes on `main`, remove `continue-on-error` in `ci.yml` and add it to KGRuleset1, following the new-check process in `CONTRIBUTING.md`.
 - [ ] **[P2]** **Promote the `Launcher (Windows cmd)` CI job to required.** It runs `launch.bat` under `cmd.exe` on `windows-latest` and starts advisory (`continue-on-error: true`). It passed on PR #204 and is still advisory until it passes on `main`. Then, remove `continue-on-error` in `ci.yml` and add it to KGRuleset1. Added 2026-10-23.
 - [ ] **[P1]** **Address open issues flagged on Aikido dashboard.** Review the Aikido scanner dashboard and triage/address remaining findings (e.g., configuring further explicit pins, fixing flagged code, or marking false positives).
 - [ ] **[P2]** **The PHI name-token list contains common English words, so the artifact gate false-positives on ordinary prose.** Found 2026-09-30: a CI comment containing a 5-letter colour word (one of 4 such colour words in `PATIENT_NAME_TOKENS`, `scripts/privacy_checks/names.py`) was blocked by `check_no_phi_artifacts.py` as `patient-name-in-content`. Reworded the comment rather than weakening the gate — **correctly**; the gate did its job and the prose was ambiguous. But the token list is surname/given-name derived, so any non-carved-out `.github/`, `scripts/`, `tests/`, or root file using one of those words as ordinary English will be blocked, and the correct response (reword) is not always possible — e.g. a variable or product name that happens to be a name. Consider narrowing the rule to name-like context (adjacent to a `PatientName`-style tag, an `ID`-style token, or quotes/camelCase) rather than a bare token match, and add regression cases for the common-word collisions. **Do not weaken by adding a blanket skip** — the gate's suggestion of an exemption is right only for a genuinely reviewed case.
