@@ -103,9 +103,8 @@ def _smoke_invocation(script: str) -> str:
             assert index < len(lines), "unterminated line continuation"
             continuation = lines[index].strip()
             if continuation.startswith("#"):
-                if continuation.endswith("\\"):
-                    command.append("\\")
-                    continue
+                # A shell comment ends at its newline; a trailing backslash is
+                # part of the comment and does not continue the command.
                 break
             command.append(continuation)
         return " ".join(command)
@@ -208,6 +207,23 @@ def test_smoke_invocation_rejects_unterminated_continuation() -> None:
     """A trailing backslash with no following line is a broken command."""
     with pytest.raises(AssertionError, match="unterminated line continuation"):
         _smoke_invocation("python scripts/check_frozen_app.py \\")
+
+
+@pytest.mark.parametrize("comment_line", ["# stop here", "# stop here \\"])
+def test_smoke_invocation_stops_at_comment_line(comment_line: str) -> None:
+    """A shell comment ends at its newline even when it ends with a backslash."""
+    script = (
+        "python scripts/check_frozen_app.py \\\n"
+        '  --executable "${executable}" \\\n'
+        f"  {comment_line}\n"
+        "  --fixtures tests/fixtures/dicom_decoder \\\n"
+        '  --report "${RUNNER_TEMP}/report.json"\n'
+    )
+    invocation = _smoke_invocation(script)
+    assert (
+        invocation
+        == 'python scripts/check_frozen_app.py --executable "${executable}"'
+    )
 
 
 def test_dmg_notarization_runs_after_dmg_verification_and_before_upload() -> None:
