@@ -82,8 +82,68 @@ def _assert_smoke_step_runs_only_after_success(step: dict) -> None:
     normalized = re.sub(r"\s+", " ", condition.strip())
     if normalized.startswith("${{") and normalized.endswith("}}"):
         normalized = normalized[3:-2].strip()
-    assert re.fullmatch(r"success\(\)(?: && [^|]+)?", normalized)
-    assert not re.search(r"\b(always|failure|cancelled)\s*\(", normalized)
+    assert normalized == "success()"
+
+
+def _strip_shell_comment(line: str) -> str:
+    """Remove a shell comment beginning at an unquoted ``#`` word start."""
+    quote: str | None = None
+    escaped = False
+    for index, char in enumerate(line):
+        if escaped:
+            escaped = False
+            continue
+        if char == "\\" and quote != "'":
+            escaped = True
+            continue
+        if quote is not None:
+            if char == quote:
+                quote = None
+            continue
+        if char in {"'", '"'}:
+            quote = char
+            continue
+        if char == "#" and (index == 0 or line[index - 1].isspace()):
+            return line[:index]
+    return line
+
+
+def _shell_control_depth(lines: list[str]) -> int:
+    """Return the open shell control-flow block depth for ``lines``."""
+    depth = 0
+    for raw in lines:
+        line = _strip_shell_comment(raw.strip())
+        if not line:
+            continue
+        keyword = line.split(None, 1)[0]
+        if keyword in {"if", "for", "while", "until", "case"}:
+            depth += 1
+        elif keyword in {"fi", "done", "esac"}:
+            depth = max(0, depth - 1)
+    return depth
+
+
+def _has_unquoted_shell_control(text: str) -> bool:
+    """Return whether ``text`` has unquoted shell control operators."""
+    quote: str | None = None
+    escaped = False
+    for char in text:
+        if escaped:
+            escaped = False
+            continue
+        if char == "\\" and quote != "'":
+            escaped = True
+            continue
+        if quote is not None:
+            if char == quote:
+                quote = None
+            continue
+        if char in {"'", '"'}:
+            quote = char
+            continue
+        if char in ";|&":
+            return True
+    return False
 
 
 def _smoke_invocation(script: str) -> str:
@@ -93,21 +153,28 @@ def _smoke_invocation(script: str) -> str:
         r"^(?:\S*/)?python(?:\d+(?:\.\d+)?)?\s+scripts/check_frozen_app\.py(?:\s|$)"
     )
     for index, raw in enumerate(lines):
-        line = raw.strip()
-        if line.startswith("#") or not command_pattern.match(line):
+        line = _strip_shell_comment(raw.strip()).rstrip()
+        if not line or not command_pattern.match(line):
             continue
+        assert _shell_control_depth(lines[:index]) == 0, (
+            "smoke command must not be inside shell control flow"
+        )
         command = [line]
         while command[-1].endswith("\\"):
             command[-1] = command[-1][:-1].rstrip()
             index += 1
             assert index < len(lines), "unterminated line continuation"
-            continuation = lines[index].strip()
-            if continuation.startswith("#"):
+            continuation = _strip_shell_comment(lines[index].strip()).rstrip()
+            if not continuation or lines[index].strip().startswith("#"):
                 # A shell comment ends at its newline; a trailing backslash is
                 # part of the comment and does not continue the command.
                 break
             command.append(continuation)
-        return " ".join(command)
+        joined = " ".join(command)
+        assert not _has_unquoted_shell_control(joined), (
+            "smoke command must not be masked by shell control operators"
+        )
+        return joined
     raise AssertionError("check_frozen_app.py is not invoked in the smoke step")
 
 
@@ -118,8 +185,6 @@ def _smoke_invocation(script: str) -> str:
         "success()",
         " ${{ success() }} ",
         "${{success()}}",
-        "success() && matrix.os == 'macos-latest'",
-        "${{  success()  &&  matrix.os == 'macos-latest' }}",
     ],
 )
 def test_smoke_step_policy_accepts_success_only_conditions(condition: str | None) -> None:
@@ -134,6 +199,9 @@ def test_smoke_step_policy_accepts_success_only_conditions(condition: str | None
         "${{ always() }}",
         "success() && always()",
         "success() && false || always()",
+        "success() && false",
+        "success() && matrix.os == 'macos-latest'",
+        "success() && github.event_name == 'workflow_dispatch'",
         "failure()",
         "cancelled()",
         "true",
@@ -168,7 +236,7 @@ def test_signing_and_app_notarization_precede_evidence_and_dmg() -> None:
 
 
 def test_frozen_app_smoke_runs_after_signing_and_before_notarization() -> None:
-    """The built macOS app opens a folder and exports after signing, before notarization."""
+    """The built app opens a folder and exports after the signing step, before notarization."""
     names = _names()
     smoke = names.index(_APP_SMOKE)
     assert names.index(_SIGN) < smoke < names.index(_NOTARIZE_APP)
@@ -183,9 +251,62 @@ def test_frozen_app_smoke_runs_after_signing_and_before_notarization() -> None:
         re.MULTILINE,
     )
     invocation = _smoke_invocation(script)
-    assert "--executable \"${executable}\"" in invocation
-    assert "--fixtures tests/fixtures/dicom_decoder" in invocation
-    assert "--report \"${RUNNER_TEMP}/frozen-app-report-${{ matrix.os }}.json\"" in invocation
+    assert invocation == (
+        "python scripts/check_frozen_app.py "
+        '--executable "${executable}" '
+        "--fixtures tests/fixtures/dicom_decoder "
+        '--report "${RUNNER_TEMP}/frozen-app-report-${{ matrix.os }}.json"'
+    )
+
+
+@pytest.mark.parametrize(
+    ("prefix", "suffix"),
+    [
+        ("if false; then\n  ", "\nfi\n"),
+        ("case macos-latest in\n  macos-latest)\n    ", "\n    ;;\nesac\n"),
+    ],
+)
+def test_smoke_invocation_rejects_control_flow_wrapped_command(
+    prefix: str, suffix: str
+) -> None:
+    """The smoke command must be a top-level command, not conditional on flow."""
+    script = (
+        f"{prefix}python scripts/check_frozen_app.py "
+        f'--executable "${{executable}}"{suffix}'
+    )
+    with pytest.raises(AssertionError, match="control flow"):
+        _smoke_invocation(script)
+
+
+def test_smoke_invocation_rejects_failure_masking() -> None:
+    """Masking a nonzero smoke result must not satisfy the guard."""
+    script = (
+        "python scripts/check_frozen_app.py \\\n"
+        '  --executable "${executable}" \\\n'
+        "  --fixtures tests/fixtures/dicom_decoder \\\n"
+        '  --report "${RUNNER_TEMP}/report.json" || true\n'
+    )
+    with pytest.raises(AssertionError, match="shell control operators"):
+        _smoke_invocation(script)
+
+
+def test_smoke_invocation_strips_inline_comments_and_preserves_quoted_hash() -> None:
+    """Inline comments are excluded; a quoted # remains part of the argument."""
+    commented = (
+        "python scripts/check_frozen_app.py \\\n"
+        '  --executable "${executable}" # --fixtures tests/fixtures/dicom_decoder\n'
+    )
+    invocation = _smoke_invocation(commented)
+    assert invocation == 'python scripts/check_frozen_app.py --executable "${executable}"'
+    assert "--fixtures" not in invocation
+
+    quoted = (
+        "python scripts/check_frozen_app.py \\\n"
+        '  --report "/tmp/report#1.json" # --fixtures x\n'
+    )
+    assert _smoke_invocation(quoted) == (
+        'python scripts/check_frozen_app.py --report "/tmp/report#1.json"'
+    )
 
 
 def test_smoke_invocation_requires_python_command_and_ignores_decoys() -> None:

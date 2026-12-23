@@ -31,8 +31,24 @@ def test_tests_macos_job_is_advisory_and_well_formed() -> None:
 
 
 def test_tests_macos_job_uses_uv_managed_python_and_hostname_guard() -> None:
+    job = _macos_job()
     steps = _steps_by_name()
+    names = [step.get("name") for step in job["steps"]]
+    ordered = [
+        "Checkout repository",
+        "Set up Python",
+        "Install Python dependencies",
+        "Work around macOS hostname lookup stalls",
+        "Run tests",
+    ]
+    indices = [names.index(name) for name in ordered]
+    assert indices == sorted(indices)
+    checkout = steps["Checkout repository"]
+    assert checkout["with"]["persist-credentials"] is False
+    setup_python = steps["Set up Python"]
+    assert setup_python["with"]["python-version"] == "3.12"
     install = steps["Install Python dependencies"]["run"]
+    assert 'python -m pip install "uv==0.13.5"' in install
     assert "uv python install 3.12" in install
     assert "uv venv --python 3.12 --managed-python .venv" in install
     assert (
