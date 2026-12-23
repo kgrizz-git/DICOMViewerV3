@@ -6,6 +6,7 @@ This file records development and repository-maintenance history that is useful 
 
 ## 2026-12-22
 
+- **pypdf floor 7.2.0 (lock 7.4.2).** `requirements.in` now requires `pypdf>=7.2.0` for CVE-2026-150312 / GHSA-vxwm-8m4v-3m2w (GHSA dated 2026-11-26; fixed in 7.2.0), which failed `pip-audit` and `osv-scanner` after the advisory record was published to the scanners on 2026-12-22. The locks were recompiled to pypdf 7.4.2, the source/code docstrings and integration overview were updated to the new floor, and the isolated PHI artifact-scan parser pin in `privacy-gates.yml` was raised to `pypdf>=7.2.0,<8`.
 - **macOS test-job review hardening.** Added `tests/test_ci_workflow_macos_job.py` to pin the advisory `tests-macos` job (advisory wiring, uv-managed Python venv, hostname workaround and `.local`/2 s guard, offscreen pytest command). `tests/test_build_workflow_macos_signing.py` now pins the frozen-app smoke step to GitHub Actions' default success-only failure policy (absent/`success()` `if` forms, no `continue-on-error`) and rejects command-continuation regressions.
 
 ## 2026-12-21
