@@ -20,6 +20,12 @@ def _steps_by_name() -> dict[str, dict]:
     return {step.get("name"): step for step in _macos_job()["steps"]}
 
 
+def _code_only(script: str) -> str:
+    return "\n".join(
+        line for line in script.splitlines() if not line.lstrip().startswith("#")
+    )
+
+
 def test_tests_macos_job_is_advisory_and_well_formed() -> None:
     job = _macos_job()
     assert job["name"] == "pytest (py3.12, macos)"
@@ -47,7 +53,7 @@ def test_tests_macos_job_uses_uv_managed_python_and_hostname_guard() -> None:
     assert checkout["with"]["persist-credentials"] is False
     setup_python = steps["Set up Python"]
     assert setup_python["with"]["python-version"] == "3.12"
-    install = steps["Install Python dependencies"]["run"]
+    install = _code_only(steps["Install Python dependencies"]["run"])
     assert 'python -m pip install "uv==0.13.5"' in install
     assert "uv python install 3.12" in install
     assert "uv venv --python 3.12 --managed-python .venv" in install
@@ -55,7 +61,7 @@ def test_tests_macos_job_uses_uv_managed_python_and_hostname_guard() -> None:
         "uv pip install --python .venv/bin/python --require-hashes "
         "-r requirements-dev.txt"
     ) in install
-    workaround = steps["Work around macOS hostname lookup stalls"]["run"]
+    workaround = _code_only(steps["Work around macOS hostname lookup stalls"]["run"])
     assert 'sudo scutil --set HostName "$plain_hostname"' in workaround
     assert 'echo "127.0.0.1 $plain_hostname" | sudo tee -a /etc/hosts' in workaround
     assert "socket.gethostname()" in workaround
