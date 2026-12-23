@@ -23,6 +23,7 @@ _IMPORT = "Import Developer ID certificate (macOS)"
 _SIGN = "Sign macOS app (Developer ID, hardened runtime)"
 _NOTARIZE_APP = "Notarize and staple app (macOS)"
 _NOTARIZE_DMG = "Notarize and staple DMG (macOS)"
+_APP_SMOKE = "Verify the frozen app opens a folder and exports"
 _CLEANUP = "Remove signing certificate (macOS)"
 _SECRETS = (
     "APPLE_CERTIFICATE_P12",
@@ -36,6 +37,18 @@ _ENTITLEMENTS_EXPECTED = {
     "com.apple.security.cs.allow-unsigned-executable-memory": True,
     "com.apple.security.cs.disable-library-validation": True,
 }
+_APP_SMOKE_SCRIPT = (
+    "set -euo pipefail\n"
+    'case "${{ matrix.os }}" in\n'
+    '  windows-*) executable="dist/DICOMViewerV3/DICOMViewerV3.exe" ;;\n'
+    '  macos-*) executable="dist/DICOMViewerV3.app/Contents/MacOS/DICOMViewerV3" ;;\n'
+    '  *) executable="dist/DICOMViewerV3/DICOMViewerV3" ;;\n'
+    "esac\n"
+    "python scripts/check_frozen_app.py \\\n"
+    '  --executable "${executable}" \\\n'
+    "  --fixtures tests/fixtures/dicom_decoder \\\n"
+    '  --report "${RUNNER_TEMP}/frozen-app-report-${{ matrix.os }}.json"\n'
+)
 _XCRUN_STUB = """\
 #!/usr/bin/env bash
 printf '%s\\n' "$*" >> "$XCRUN_LOG"
@@ -71,6 +84,59 @@ def _indexed(script: str, needles: list[str]) -> list[int]:
     return [script.index(needle) for needle in needles]
 
 
+def _assert_smoke_step_runs_only_after_success(step: dict) -> None:
+    """Pin GitHub Actions' default success() failure policy for the smoke step."""
+    assert not step.get("continue-on-error")
+    if "if" not in step:
+        return
+    condition = step["if"]
+    assert isinstance(condition, str), "smoke step if condition must be a string"
+    normalized = re.sub(r"\s+", " ", condition.strip())
+    if normalized.startswith("${{") and normalized.endswith("}}"):
+        normalized = normalized[3:-2].strip()
+    assert normalized == "success()"
+
+
+@pytest.mark.parametrize(
+    "condition",
+    [
+        None,
+        "success()",
+        " ${{ success() }} ",
+        "${{success()}}",
+    ],
+)
+def test_smoke_step_policy_accepts_success_only_conditions(condition: str | None) -> None:
+    step = {} if condition is None else {"if": condition}
+    _assert_smoke_step_runs_only_after_success(step)
+
+
+@pytest.mark.parametrize(
+    "condition",
+    [
+        "always()",
+        "${{ always() }}",
+        "success() && always()",
+        "success() && false || always()",
+        "success() && false",
+        "success() && matrix.os == 'macos-latest'",
+        "success() && github.event_name == 'workflow_dispatch'",
+        "failure()",
+        "cancelled()",
+        "true",
+        True,
+    ],
+)
+def test_smoke_step_policy_rejects_other_conditions(condition: object) -> None:
+    with pytest.raises(AssertionError):
+        _assert_smoke_step_runs_only_after_success({"if": condition})
+
+
+def test_smoke_step_policy_rejects_continue_on_error() -> None:
+    with pytest.raises(AssertionError):
+        _assert_smoke_step_runs_only_after_success({"continue-on-error": True})
+
+
 def test_signing_and_app_notarization_precede_evidence_and_dmg() -> None:
     """The SBOM/Grype evidence and DMG must cover the signed, stapled app."""
     names = _names()
@@ -86,6 +152,20 @@ def test_signing_and_app_notarization_precede_evidence_and_dmg() -> None:
     ]
     indices = [names.index(name) for name in ordered]
     assert indices == sorted(indices)
+
+
+def test_frozen_app_smoke_runs_after_signing_and_before_notarization() -> None:
+    """The built app opens a folder and exports after the signing step, before notarization."""
+    names = _names()
+    smoke = names.index(_APP_SMOKE)
+    assert names.index(_SIGN) < smoke < names.index(_NOTARIZE_APP)
+    step = _by_name(_APP_SMOKE)
+    # GitHub Actions treats an absent `if` as success(), not always(); pin the
+    # workflow's actual success-only failure policy and keep smoke failures fatal.
+    _assert_smoke_step_runs_only_after_success(step)
+    # Pin the exact top-level shell script: wrappers, trailing comments/commands,
+    # or continuation changes cannot silently skip or mask the smoke command.
+    assert step["run"] == _APP_SMOKE_SCRIPT
 
 
 def test_dmg_notarization_runs_after_dmg_verification_and_before_upload() -> None:
