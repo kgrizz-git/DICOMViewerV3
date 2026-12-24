@@ -6,7 +6,7 @@ This file records development and repository-maintenance history that is useful 
 
 ## 2026-12-24
 
-- **Grype PR comment removed.** The `grype` job in `.github/workflows/ci.yml` no longer has a `Comment on PR with CVE results` step, and its `pull-requests: write` permission is removed; the Grype scan, SARIF validation, and SARIF upload to GitHub Security remain. The semgrep PR comment is unchanged. Living docs (`dev-docs/HARNESS.md`, `dev-docs/SECURITY_HARDENING_GUIDE.md`) were updated to match; historical docs were not rewritten.
+- **Grype PR comment removed.** The `grype` job in `.github/workflows/ci.yml` no longer has a `Comment on PR with CVE results` step, and its `pull-requests: write` permission is removed; the Grype scan, SARIF validation, and SARIF upload to GitHub Security remain. The semgrep PR comment is unchanged. Living docs (`dev-docs/HARNESS.md`, `dev-docs/SECURITY_HARDENING_GUIDE.md`, `dev-docs/plans/supporting/GITHUB_ACTIONS_CI_CD_REVIEW_AND_STORAGE.md`) were updated to match, and the hardening guide's stale claim that Dependabot PRs skip the Semgrep job was removed; historical docs were not rewritten.
 
 ## 2026-12-22
 

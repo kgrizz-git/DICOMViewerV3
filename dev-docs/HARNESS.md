@@ -181,8 +181,7 @@ upload skipped a Grype finding genuinely does leave that check green. An earlier
 version of this paragraph generalised the Semgrep behaviour to both jobs, which was
 wrong; a second version then over-corrected and claimed no scanner's check stays
 green on a fork. Neither is right. What a fork PR loses, for both, is the SARIF
-upload (no Security-tab entry); the semgrep job also loses
-its PR comment (no inline annotation).
+upload (no Security-tab entry); the semgrep job also loses its PR comment.
 
 The same fork-guard pattern covers the **Grype** job's SARIF upload.
 **CodeQL** has no explicit guard because the CodeQL action checks the

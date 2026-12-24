@@ -14,9 +14,7 @@ import yaml
 
 _ROOT = Path(__file__).resolve().parents[1]
 _CI = _ROOT / ".github" / "workflows" / "ci.yml"
-_BUILD = _ROOT / ".github" / "workflows" / "build.yml"
 _CI_TEXT = _CI.read_text(encoding="utf-8")
-_BUILD_TEXT = _BUILD.read_text(encoding="utf-8")
 _WORKFLOW = yaml.safe_load(_CI_TEXT)
 
 
@@ -68,5 +66,17 @@ def test_grype_scan_and_upload_details() -> None:
     assert upload["with"]["category"] == "grype"
 
 
-def test_build_workflow_keeps_grype_install() -> None:
-    assert "Install pinned Grype" in _BUILD_TEXT
+def test_grype_upload_is_blocking_and_runs_outside_pull_requests() -> None:
+    """The upload is now the job's only findings channel, so pin its guard.
+
+    Without the event-name disjunction the upload is skipped on every push to
+    main; with `continue-on-error` a failed upload would look like "no findings".
+    """
+    steps = {step.get("name"): step for step in _grype_job()["steps"]}
+    upload = steps["Upload Grype SARIF to GitHub Security"]
+    assert upload["if"] == (
+        "always() && steps.grype_sarif.outputs.upload == 'true' && "
+        "(github.event_name != 'pull_request' || "
+        "github.event.pull_request.head.repo.full_name == github.repository)"
+    )
+    assert "continue-on-error" not in upload
