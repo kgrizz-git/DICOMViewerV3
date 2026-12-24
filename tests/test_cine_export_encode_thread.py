@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QEventLoop, QTimer
 
 from gui.dialogs.cine_export_encode_thread import CineVideoEncodeThread
 
@@ -31,7 +31,7 @@ def _make_thread(cancel_set: bool = False, paths=("a.png", "b.png")):
     ), cancel_event
 
 
-def _run_and_wait(thread: CineVideoEncodeThread, qapp) -> tuple[bool, list[str]]:
+def _run_and_wait(thread: CineVideoEncodeThread, _qapp) -> tuple[bool, list[str]]:
     succeeded: list[bool] = []
     failed: list[str] = []
 
@@ -41,31 +41,37 @@ def _run_and_wait(thread: CineVideoEncodeThread, qapp) -> tuple[bool, list[str]]
     def _on_fail(message: str) -> None:
         failed.append(message)
 
+    # Use a local QEventLoop rather than the session qapp.exec(); see the note
+    # in tests/test_index_folder_thread.py (Windows offscreen workers can have
+    # a quit-state QApplication that returns from exec() immediately).
+    loop = QEventLoop()
+    quit_loop = loop.quit
+
     thread.succeeded.connect(_on_ok)
     thread.failed.connect(_on_fail)
     # Leave the event loop as soon as the thread ends so the deadline below is
     # only a failure timeout rather than a fixed five-second wait.
-    thread.finished.connect(qapp.exit)
+    thread.finished.connect(quit_loop)
     # Bounded wait for either terminal signal.
     deadline = QTimer()
     deadline.setSingleShot(True)
-    deadline.timeout.connect(qapp.exit)
+    deadline.timeout.connect(quit_loop)
     try:
         thread.start()
         deadline.start(5000)
-        qapp.exec()
+        loop.exec()
         assert thread.wait(5000), "encoder thread did not finish within five seconds"
     finally:
         # See the note in tests/test_index_folder_thread.py: the deadline is
-        # still armed on the success path, and qapp is session-scoped, so it
-        # must be stopped rather than left for the garbage collector.
+        # still armed on the success path, so it must be stopped rather than
+        # left for the garbage collector.
         deadline.stop()
         # Cleanup must not raise; see the note in tests/test_index_folder_thread.py.
         for signal, slot in (
-            (deadline.timeout, qapp.exit),
+            (deadline.timeout, quit_loop),
             (thread.succeeded, _on_ok),
             (thread.failed, _on_fail),
-            (thread.finished, qapp.exit),
+            (thread.finished, quit_loop),
         ):
             with contextlib.suppress(RuntimeError, TypeError):
                 signal.disconnect(slot)
