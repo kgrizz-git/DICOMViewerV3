@@ -24,7 +24,7 @@
 | [`build.yml`](../../../.github/workflows/build.yml) | Version tags `v*`, `workflow_dispatch` | **Heavy:** 3 OS matrix, PyInstaller, Linux AppImage tooling, **artifact uploads** (30-day retention noted in workflow). Releases via `softprops/action-gh-release`. |
 | [`security-checks.yml`](../../../.github/workflows/ci.yml) | PR + push to `main` / `develop` | 3 jobs (`ubuntu-latest` each): debug flags, TruffleHog (+ range logic), PII grep heuristics. Modest; `fetch-depth: 0` on one job increases checkout size/time slightly. |
 | [`semgrep.yml`](../../../.github/workflows/ci.yml) | PR + push to `main` / `develop` / `feature/**`, weekly cron | `pip install semgrep`, multiple rulesets, SARIF upload, optional PR comment. |
-| [`grype.yml`](../../../.github/workflows/ci.yml) | PR + push to `main` / `develop`, weekly cron | `anchore/scan-action`, SARIF upload, optional PR comment. |
+| [`grype.yml`](../../../.github/workflows/ci.yml) | PR + push to `main` / `develop`, weekly cron | `anchore/scan-action`, SARIF upload. |
 | `user-docs-links` (job in [`ci.yml`](../../../.github/workflows/ci.yml)) | PR + push to `main` / `develop` | Lightweight Python link check. |
 | [`actions-cache-prune.yml`](../../../.github/workflows/actions-cache-prune.yml) | Weekly cron + `workflow_dispatch` | Low cost; **reduces** cache storage churn via scripted prune. |
 | **Dependabot** ([`dependabot.yml`](../../../.github/dependabot.yml)) | Scheduled monthly (version updates; security-update PRs open on advisory when Dependabot security updates are enabled in repo settings) | Creates PRs; each PR triggers the same CI gates as human PRs. |
