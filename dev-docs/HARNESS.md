@@ -1,6 +1,6 @@
 # Agent harness
 
-**Last updated:** 2026-12-10
+**Last updated:** 2026-12-24
 **Reference:** [OpenAI — Harness engineering](https://openai.com/index/harness-engineering/) (environment design, progressive disclosure, mechanical checks).
 
 This project uses a **human-led, agent-assisted** workflow—not a fully agent-generated codebase. The harness below makes repository knowledge legible and verifiable for Cursor/Codex-style agents.
@@ -165,8 +165,8 @@ enforcement: the same silent-no-op shape this section exists to prevent.
 `main`. The scans themselves also run on `develop`, but alerts uploaded from a
 `develop` PR are not gated by this ruleset.
 
-**Fork PRs.** The semgrep and grype jobs gate their SARIF uploads *and* their
-PR comments on `github.event.pull_request.head.repo.full_name ==
+**Fork PRs.** The semgrep job gates its SARIF upload *and* its PR comment on
+`github.event.pull_request.head.repo.full_name ==
 github.repository`. A fork PR gets a read-only
 `GITHUB_TOKEN`, so `security-events: write` and `issues.createComment` both 403 —
 and with the uploads now blocking, an unguarded fork PR would turn the required
@@ -181,10 +181,10 @@ upload skipped a Grype finding genuinely does leave that check green. An earlier
 version of this paragraph generalised the Semgrep behaviour to both jobs, which was
 wrong; a second version then over-corrected and claimed no scanner's check stays
 green on a fork. Neither is right. What a fork PR loses, for both, is the SARIF
-upload (no Security-tab entry) and the PR comment (no inline annotation).
+upload (no Security-tab entry); the semgrep job also loses its PR comment.
 
-The same fork-guard pattern covers the **Grype** job's SARIF upload and PR
-comment. **CodeQL** has no explicit guard because the CodeQL action checks the
+The same fork-guard pattern covers the **Grype** job's SARIF upload.
+**CodeQL** has no explicit guard because the CodeQL action checks the
 token's own permissions and skips its own upload when it cannot write, so a fork
 PR does not fail there. None of the three is uniquely gated: in all three cases
 the *analysis* runs on a fork PR and only the reporting step is skipped.
@@ -200,7 +200,7 @@ the blocking change exists to prevent. The two upload steps therefore read:
 if: always() && <artifact check> && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
 ```
 
-The two PR-comment steps are already gated on `github.event_name ==
+The PR-comment step is already gated on `github.event_name ==
 'pull_request'` first, so the bare comparison short-circuits and needs no
 disjunction there. If you add a step that touches a PR-scoped permission, copy
 the disjunction form.

@@ -7,6 +7,7 @@ This file records development and repository-maintenance history that is useful 
 ## 2026-12-24
 
 - **Tag-tree population gates now measure scaling.** `test_panel_population_perf_gate_enhanced_multiframe` failed twice on the Windows runner on unchanged code (6.1 s and 7.5 s CPU against a 6 s budget). It and its tag-viewer sibling now compare 500 vs 2,000 frames with `tests/perf_budget.py` (6.8x limit; a dominant quadratic term is 16x) instead of using CPU-time budgets. The synthetic dataset builder moved to `tests/enhanced_multiframe.py`, shared with the parser gate.
+- **Grype PR comment removed.** The `grype` job in `.github/workflows/ci.yml` no longer has a `Comment on PR with CVE results` step, and its `pull-requests: write` permission is removed; the Grype scan, SARIF validation, and SARIF upload to GitHub Security remain. The semgrep PR comment is unchanged. Living docs (`dev-docs/HARNESS.md`, `dev-docs/SECURITY_HARDENING_GUIDE.md`, `dev-docs/plans/supporting/GITHUB_ACTIONS_CI_CD_REVIEW_AND_STORAGE.md`) were updated to match, and the hardening guide's stale claim that Dependabot PRs skip the Semgrep job was removed; historical docs were not rewritten.
 
 ## 2026-12-22
 
