@@ -1011,7 +1011,6 @@ jobs:
       actions: read
       contents: read
       security-events: write
-      pull-requests: write
 
     steps:
       - name: Checkout repository
@@ -1058,56 +1057,6 @@ jobs:
         with:
           sarif_file: grype-upload.sarif
           category: grype
-
-      - name: Comment on PR with CVE results
-        if: |
-          github.event_name == 'pull_request' &&
-          steps.grype_sarif.outputs.upload == 'true' &&
-          github.event.pull_request.head.repo.full_name == github.repository
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
-        with:
-          script: |
-            const fs = require('fs');
-            const sarif = JSON.parse(fs.readFileSync('grype-upload.sarif', 'utf8'));
-            const run0 = (sarif.runs && sarif.runs[0]) || {};
-            const findings = run0.results || [];
-            const prNumber = context.issue.number;
-            if (!prNumber) { console.log('No PR number found, skipping comment.'); return; }
-
-            const critical = findings.filter(f => f.level === 'error');
-            const high = findings.filter(f => f.level === 'warning');
-
-            if (findings.length === 0) { console.log('✅ No known vulnerabilities found'); return; }
-
-            let comment = '## 🛡️ Dependency Vulnerability Scan\n\n';
-            comment += `**Summary**: ${critical.length} CRITICAL, ${high.length} HIGH, ${findings.length - critical.length - high.length} other\n\n`;
-
-            if (critical.length > 0) {
-              comment += '### 🚨 Critical Issues\n';
-              critical.slice(0, 5).forEach(issue => {
-                const pkg = issue.properties?.package || 'unknown';
-                const vuln = issue.properties?.cve || 'CVE-UNKNOWN';
-                comment += `- **${pkg}**: ${vuln}\n`;
-              });
-            }
-            if (high.length > 0) {
-              comment += '\n### ⚠️ High Issues\n';
-              high.slice(0, 5).forEach(issue => {
-                const pkg = issue.properties?.package || 'unknown';
-                const vuln = issue.properties?.cve || 'CVE-UNKNOWN';
-                comment += `- **${pkg}**: ${vuln}\n`;
-              });
-            }
-            if (findings.length > 10) {
-              comment += `\n... and ${findings.length - 10} more vulnerabilities (see GitHub Security tab)`;
-            }
-
-            await github.rest.issues.createComment({
-              issue_number: prNumber,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: comment
-            });
 
   sonarqube:
     name: SonarQube Cloud scan

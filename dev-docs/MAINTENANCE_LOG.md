@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-22
+**Last updated:** 2026-12-24
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-24
+
+- **Grype PR comment removed.** The `grype` job in `.github/workflows/ci.yml` no longer has a `Comment on PR with CVE results` step, and its `pull-requests: write` permission is removed; the Grype scan, SARIF validation, and SARIF upload to GitHub Security remain. The semgrep PR comment is unchanged. Living docs (`dev-docs/HARNESS.md`, `dev-docs/SECURITY_HARDENING_GUIDE.md`) were updated to match; historical docs were not rewritten.
 
 ## 2026-12-22
 
