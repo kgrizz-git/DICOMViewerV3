@@ -4,10 +4,9 @@ Targeted tests for DICOM tag viewer dialog readability.
 
 from __future__ import annotations
 
-import sys
-import time
-
 import pydicom
+from enhanced_multiframe import enhanced_multiframe_dataset
+from perf_budget import assert_near_linear, fastest_pair
 from pydicom.dataset import Dataset
 from pydicom.sequence import Sequence
 from PySide6.QtCore import Qt
@@ -199,69 +198,40 @@ def test_root_level_scalar_tag_still_editable(qapp) -> None:
 
 
 def test_widget_population_perf_gate_enhanced_multiframe(qapp) -> None:
-    """Perf gate (plan §"Row cap / eager vs lazy"): the parser is fast (24k rows in
-    85ms), but constructing 24k QTreeWidgetItems is a separate cost the parser
-    perf gate does not cover. Build the tree once for a synthetic 2000-frame
-    enhanced dataset and time ONLY the widget-population step (tags are already
-    cached by the priming ``set_dataset`` call, isolating Qt construction cost).
+    """Perf gate (plan §"Row cap / eager vs lazy") for building the tag tree.
 
-    This guards the child-indexing in ``_populate_tags``: resolving each parent's
-    children by rescanning the tag dict is O(n²) and put this at ~19s. Eager
-    population is only viable because the index makes it O(n).
+    The parser gate does not cover constructing 24k QTreeWidgetItems. Eager
+    population is only viable because ``_populate_tags`` indexes children once;
+    rescanning the tag dict per parent is O(n^2) and put this at ~19s.
+
+    Scaling is measured inside this run because a CPU-time budget tracked the
+    runner instead of the code: unchanged code took ~0.3 s locally and over 6 s
+    on GitHub's Windows runner. Here 4x the frames must cost less than 6.8x;
+    a dominant O(n^2) term costs 16x.
     """
-    frames = []
-    for frame_index in range(2000):
-        plane_position = Dataset()
-        plane_position.ImagePositionPatient = [0.0, 0.0, float(frame_index)]
-        pixel_measures = Dataset()
-        pixel_measures.PixelSpacing = [0.5, 0.5]
-        pixel_measures.SliceThickness = "1.0"
-        frame_content = Dataset()
-        frame_content.InStackPositionNumber = frame_index + 1
-        frame_content.StackID = "1"
+    small = TagViewerDialog()
+    large = TagViewerDialog()
+    # Priming the tag cache leaves only widget construction in the timed calls.
+    small.set_dataset(enhanced_multiframe_dataset(500))
+    large.set_dataset(enhanced_multiframe_dataset(2000))
+    # Guard the guard: without big trees the comparison means nothing.
+    assert small._cached_tags is not None
+    assert large._cached_tags is not None
+    assert len(small._cached_tags) > 6000
+    assert len(large._cached_tags) > 24000
 
-        frame = Dataset()
-        frame.PlanePositionSequence = Sequence([plane_position])
-        frame.PixelMeasuresSequence = Sequence([pixel_measures])
-        frame.FrameContentSequence = Sequence([frame_content])
-        frames.append(frame)
-
-    ds = Dataset()
-    ds.PerFrameFunctionalGroupsSequence = Sequence(frames)
-
-    dialog = TagViewerDialog()
-    dialog.set_dataset(ds)  # primes the parser cache (Mode B, ~24k rows)
-    assert dialog._cached_tags is not None
-    assert len(dialog._cached_tags) > 20000
-
-    start_wall = time.perf_counter()
-    start_cpu = time.process_time()
-    dialog._populate_tags("")
-    cpu_ms = (time.process_time() - start_cpu) * 1000
-    wall_ms = (time.perf_counter() - start_wall) * 1000
-
-    print(
-        f"\n[perf] tag_viewer_dialog widget population: {cpu_ms:.1f} ms CPU "
-        f"({wall_ms:.1f} ms wall) for {len(dialog._cached_tags)} rows"
+    small_s, large_s = fastest_pair(
+        lambda: small._populate_tags(""),
+        lambda: large._populate_tags(""),
     )
-
-    assert dialog.tree_widget.topLevelItemCount() > 0
-    # What this gate is for is the O(n²) rescan, which put this step at ~19s. The budget
-    # is set to catch that class of regression on any machine rather than to pin the
-    # wall-clock of a fast one: a shared CI runner takes ~1s here where a dev laptop
-    # takes ~250ms, so a 1s budget fails on load alone.
-    #
-    # Measured as CPU time, which excludes time spent waiting for a core. Note that
-    # CPU time is *not* immune to xdist contention: with four workers saturating
-    # four SMT vCPUs on CI, per-thread throughput drops, so CPU time rises along
-    # with wall time. Sibling gates measured ~2.1s CPU vs ~2.1s wall there. Size
-    # this budget against the ~19s regression class, not against fast-path timings.
-    #
-    # Windows gets 10s: GitHub's windows-latest runner measured 6.3s and 6.4s CPU
-    # here (Dec 2026) on unchanged code, about 3x the Ubuntu runner. The O(n^2)
-    # rescan scales with the same machine speed, so it stays far above 10s there.
-    budget_ms = 10_000 if sys.platform == "win32" else 5000
-    assert cpu_ms < budget_ms
+    assert large.tree_widget.topLevelItemCount() > 0
+    assert_near_linear(
+        small_s,
+        large_s,
+        size_ratio=4.0,
+        allowance=1.7,
+        label="tag viewer population (500 -> 2000 frames)",
+    )
 
 
 def test_sequences_off_hides_contents_without_orphaning_them_into_other_groups(qapp) -> None:

@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-22
+**Last updated:** 2026-12-24
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-24
+
+- **Tag-tree population gates now measure scaling.** `test_panel_population_perf_gate_enhanced_multiframe` failed twice on the Windows runner on unchanged code (6.1 s and 7.5 s CPU against a 6 s budget). It and its tag-viewer sibling now compare 500 vs 2,000 frames with `tests/perf_budget.py` (6.8x limit; a dominant quadratic term is 16x) instead of using CPU-time budgets. The synthetic dataset builder moved to `tests/enhanced_multiframe.py`, shared with the parser gate.
 
 ## 2026-12-22
 
