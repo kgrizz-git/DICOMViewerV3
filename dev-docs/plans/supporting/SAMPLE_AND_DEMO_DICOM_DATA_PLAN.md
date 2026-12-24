@@ -1,7 +1,7 @@
 # In-App Sample and Demo DICOM Data Menu Plan
 
 **Status:** Draft — Phase 0 gates pending; supports the **P2** item in [`dev-docs/TO_DO.md`](../../TO_DO.md) (Automated QA & pylinac)
-**Last updated:** 2026-12-22
+**Last updated:** 2026-12-24
 **Related:** [`user-docs/USER_GUIDE_QA_PYLINAC.md`](../../../user-docs/USER_GUIDE_QA_PYLINAC.md#reference-data-for-pylinac-catphan-quart-nm--nmqc), [`dev-docs/info/PYLINAC_CATPHAN_AND_NUCLEAR_MODULES.md`](../../info/PYLINAC_CATPHAN_AND_NUCLEAR_MODULES.md), [`dev-docs/PHI_PII_REPOSITORY_GUARDRAILS.md`](../../PHI_PII_REPOSITORY_GUARDRAILS.md), `src/utils/doc_urls.py`, `src/gui/main_window_menu_builder.py`
 
 ---
@@ -63,7 +63,7 @@ A modal `QDialog` with two sections; keep all actions explicit and usable with k
 
 ### Download behavior (repository samples)
 
-- **Single source in v1: one immutable release-asset ZIP**, e.g. `sample-data-v1.zip` on an immutable `sample-data-v1` GitHub Release/tag built from the reviewed committed `deid-phantoms/` folder, with one SHA-256 and an embedded expected-member manifest. One request works identically for installed/frozen executables. There is **no raw-URL fallback in v1**; if release-asset publishing is rejected in Phase 0, stop and re-scope the plan rather than silently adding 70 raw requests.
+- **Single source in v1: one immutable release-asset ZIP**, e.g. `sample-data-v1.zip` on an immutable `sample-data-v1` GitHub Release/tag built from the reviewed committed `deid-phantoms/` folder, with one SHA-256. The expected-member manifest is embedded in the app (see below), not inside the ZIP; the ZIP contains only the 70 approved DICOM files. One request works identically for installed/frozen executables. There is **no raw-URL fallback in v1**; if release-asset publishing is rejected in Phase 0, stop and re-scope the plan rather than silently adding 70 raw requests.
 - Publishing/verification: Phase 0 defines and runs a small checked-in build/verify script or workflow step that builds the ZIP from the hash-verified committed folder, checks every member's path/SHA-256 against `security/approved-media-sha256.json` and the catalog, records the ZIP SHA-256, and uploads it to the `sample-data-v1` release. Published assets are immutable; changes create `sample-data-v2` and a catalog update. **Release ordering:** the `sample-data-v1` release asset must exist before any app release/slice that enables the Download button; Slice A (links/open/copy only) can ship before it.
 - The runtime catalog/manifest is embedded in the app and never read from the local repo. Do not scrape HTML or accept arbitrary user URLs.
 - **Network privacy/security:** only user-initiated HTTPS requests (no study data uploaded, no telemetry); TLS verification stays enabled (never `verify=False`); send a defined `User-Agent`; set connect/read timeouts; enforce response and uncompressed-size caps plus an entry-count cap from the manifest. Allowed host allowlist: initial `github.com` release URL plus the GitHub asset redirect hosts (verify the live chain in Phase 0; expected `objects.githubusercontent.com` and/or `release-assets.githubusercontent.com`). Disable automatic redirects or inspect every hop and reject any other host. Do not log full URLs with query tokens; log host/status/safe messages only.
@@ -172,3 +172,4 @@ No product questions remain open for implementation: P0.1–P0.6 are the blockin
 | 2026-12-21 | Second review pass: made immutable `sample-data-v1` release asset a hard gate with no raw fallback, corrected `SampleDICOMData/` ignore wording (`*.dcm` covered, directory/ZIPs not), dropped repo-local default for a user Documents/app-data subfolder, added license/"not diagnostic"/study-index/redirect-host/log-safety details, kept docs URL ref independent, deferred QA prompt button to Slice C, added ZIP caps/second-run/non-ASCII/frozen Windows+macOS smoke details, and fixed test path references |
 | 2026-12-21 | Clarified v1 discoverability wording: File menu + Quick Start/`USER_GUIDE.md` are the v1 route; the ACR-prompt **Sample data…** helper is an unscheduled, optional Slice C follow-up only |
 | 2026-12-22 | Review pass fixes: aligned action naming (**Open local folder**), corrected destination/promotion path, sequenced the catalog/docs URL drift test with T4.2, corrected Help → Documentation behavior, clarified Slice C prompt scope, and tightened status/changelog wording |
+| 2026-12-24 | Clarified that the expected-member manifest is embedded in the app and the release ZIP contains only the 70 approved DICOM files |
