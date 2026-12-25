@@ -93,7 +93,7 @@ FORBIDDEN_EXTERNAL_ANALYSIS_ACTIONS = (
 FORBIDDEN_NETWORK_VERIFICATION_FLAGS = ("--only-verified",)
 APPROVED_SONARQUBE_CLOUD_WORKFLOW = ".github/workflows/ci.yml"
 APPROVED_SONARQUBE_CLOUD_ACTION = (
-    "sonarsource/sonarqube-scan-action@d209202bc7d53ff1cc128f7f907dac145c9d6ae9"
+    "sonarsource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16"
 )
 
 # Shared by launch.bat / launch.command / scripts/scan-security.ps1.
