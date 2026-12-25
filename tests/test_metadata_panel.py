@@ -5,9 +5,9 @@ rendering, and read-only gating for nested rows.
 
 from __future__ import annotations
 
-import time
-
 import pydicom
+from enhanced_multiframe import enhanced_multiframe_dataset
+from perf_budget import assert_near_linear, fastest_pair
 from pydicom.dataset import Dataset
 from pydicom.sequence import Sequence
 from PySide6.QtCore import QEvent, QRect, Qt
@@ -463,60 +463,36 @@ def test_enabling_privacy_closes_active_nested_patient_tag_dialog(qapp) -> None:
 def test_panel_population_perf_gate_enhanced_multiframe(qapp) -> None:
     """Guards against a reintroduced O(n^2) child lookup (see plan PERF FINDING).
 
-    Resolving each parent's children by rescanning the tag dict cost ~19s on this
-    dataset in the tag viewer; the shared child index makes it ~0.2s. The panel
-    reuses those helpers and must not regress. The gate allows 6s of CPU time for
-    24k QTreeWidgetItem allocations: measured ~0.28s locally under coverage and
-    ~2.1s on a 4-vCPU CI runner where four xdist workers saturate the available
-    SMT threads. The ~19s O(n^2) regression stays more than 3x above this budget.
+    Resolving each parent's children by rescanning the tag dict cost ~19s on a
+    24k-row tree; the shared child index makes it ~0.2s.
+
+    Scaling is measured inside this run because a CPU-time budget tracked the
+    runner instead of the code: unchanged code took ~0.3 s locally and over 6 s
+    on GitHub's Windows runner. Here 4x the frames must cost less than 6.8x;
+    a dominant O(n^2) term costs 16x.
     """
-    frames = []
-    for frame_index in range(2000):
-        plane_position = Dataset()
-        plane_position.ImagePositionPatient = [0.0, 0.0, float(frame_index)]
-        pixel_measures = Dataset()
-        pixel_measures.PixelSpacing = [0.5, 0.5]
-        pixel_measures.SliceThickness = "1.0"
-        frame_content = Dataset()
-        frame_content.InStackPositionNumber = frame_index + 1
-        frame_content.StackID = "1"
+    small = MetadataPanel()
+    large = MetadataPanel()
+    # Priming the tag cache leaves only widget construction in the timed calls.
+    small.set_dataset(enhanced_multiframe_dataset(500))
+    large.set_dataset(enhanced_multiframe_dataset(2000))
+    # Guard the guard: without big trees the comparison means nothing.
+    assert small._cached_tags is not None
+    assert large._cached_tags is not None
+    assert len(small._cached_tags) > 6000
+    assert len(large._cached_tags) > 24000
 
-        frame = Dataset()
-        frame.PlanePositionSequence = Sequence([plane_position])
-        frame.PixelMeasuresSequence = Sequence([pixel_measures])
-        frame.FrameContentSequence = Sequence([frame_content])
-        frames.append(frame)
-
-    ds = Dataset()
-    ds.PerFrameFunctionalGroupsSequence = Sequence(frames)
-
-    panel = MetadataPanel()
-    panel.set_dataset(ds)  # primes the parser cache (Mode B, ~24k rows)
-    assert panel._cached_tags is not None
-    assert len(panel._cached_tags) > 20000
-
-    start_wall = time.perf_counter()
-    start_cpu = time.process_time()
-    panel._populate_tags("")
-    cpu_ms = (time.process_time() - start_cpu) * 1000
-    wall_ms = (time.perf_counter() - start_wall) * 1000
-
-    print(
-        f"\n[perf] metadata_panel widget population: {cpu_ms:.1f} ms CPU "
-        f"({wall_ms:.1f} ms wall) for {len(panel._cached_tags)} rows"
+    small_s, large_s = fastest_pair(
+        lambda: small._populate_tags(""),
+        lambda: large._populate_tags(""),
     )
-    # Measured as CPU time so scheduler wait cannot inflate it, though on CI the
-    # two track closely (2112 ms CPU vs 2118 ms wall).
-    #
-    # Budget raised 2000 -> 5000 ms on evidence: ~2.1 s CPU on a 4-vCPU GitHub
-    # runner with coverage, versus ~277 ms locally under coverage. It passed
-    # serially before the suite moved to pytest-xdist; four workers saturating
-    # four SMT vCPUs cut per-thread throughput, inflating CPU time too. The code
-    # under test did not change. It still catches the ~19 s O(n^2) rescan
-    # regression. PR #101 later measured 5064 ms
-    # on unchanged code, so the gate is 6000 ms to absorb normal CI variance
-    # while retaining more than 3x separation from that regression.
-    assert cpu_ms < 6000
+    assert_near_linear(
+        small_s,
+        large_s,
+        size_ratio=4.0,
+        allowance=1.7,
+        label="metadata panel population (500 -> 2000 frames)",
+    )
 
 
 def test_group_headers_span_full_width_and_are_visually_distinct(qapp) -> None:

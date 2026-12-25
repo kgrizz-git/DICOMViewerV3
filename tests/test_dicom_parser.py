@@ -14,6 +14,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
 import pydicom
+from enhanced_multiframe import enhanced_multiframe_dataset
 from perf_budget import assert_near_linear, fastest_pair
 from pydicom.dataset import Dataset
 from pydicom.sequence import Sequence
@@ -24,30 +25,6 @@ from core.tag_export_union import union_tags_across_datasets
 FIXTURES_DIR = os.path.join(os.path.dirname(__file__), "fixtures")
 
 RDSR_FIXTURES_DIR = os.path.join(FIXTURES_DIR, "dicom_rdsr")
-
-
-def _enhanced_multiframe_dataset(frame_count: int) -> Dataset:
-    """Build an enhanced multi-frame dataset with per-frame functional groups."""
-    frames = []
-    for frame_index in range(frame_count):
-        plane_position = Dataset()
-        plane_position.ImagePositionPatient = [0.0, 0.0, float(frame_index)]
-        pixel_measures = Dataset()
-        pixel_measures.PixelSpacing = [0.5, 0.5]
-        pixel_measures.SliceThickness = "1.0"
-        frame_content = Dataset()
-        frame_content.InStackPositionNumber = frame_index + 1
-        frame_content.StackID = "1"
-
-        frame = Dataset()
-        frame.PlanePositionSequence = Sequence([plane_position])
-        frame.PixelMeasuresSequence = Sequence([pixel_measures])
-        frame.FrameContentSequence = Sequence([frame_content])
-        frames.append(frame)
-
-    dataset = Dataset()
-    dataset.PerFrameFunctionalGroupsSequence = Sequence(frames)
-    return dataset
 
 
 class TestDICOMParser(unittest.TestCase):
@@ -320,8 +297,8 @@ class TestDICOMParser(unittest.TestCase):
         linear cost there also exceeds the limit. That is stricter than a
         wall-clock budget while still tolerating a loaded, traced runner.
         """
-        small_ds = _enhanced_multiframe_dataset(1000)
-        large_ds = _enhanced_multiframe_dataset(4000)
+        small_ds = enhanced_multiframe_dataset(1000)
+        large_ds = enhanced_multiframe_dataset(4000)
 
         def _parse(ds: Dataset) -> dict[str, object]:
             # A fresh parser per call avoids the per-dataset tag cache.

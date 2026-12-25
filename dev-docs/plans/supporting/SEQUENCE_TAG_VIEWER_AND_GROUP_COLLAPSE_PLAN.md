@@ -228,7 +228,7 @@ logic belongs here, not duplicated in two widgets.
   **Consequences:** eager population is fine — no lazy child construction, no row cap, and
   Phase 3 inherits the fix for free via the shared helpers. Pinned (not `xfail`) as
   `tests/test_tag_viewer_dialog.py::test_widget_population_perf_gate_enhanced_multiframe`
-  with a 1 s budget. **Any future tree walker must use the index, not per-parent lookup** —
+  with a relative scaling limit. **Any future tree walker must use the index, not per-parent lookup** —
   `get_metadata_tag_children` remains for single lookups and carries a docstring warning.
 
 ### Pre-existing bug this plan must not inherit
