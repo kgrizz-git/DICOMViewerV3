@@ -2,7 +2,7 @@
 
 **Purpose:** Living checklist of **third-party Python packages**, **vendored native binaries**, and **shipped fonts** that may appear in a **PyInstaller** (or source) distribution of DICOM Viewer V3, with pointers to **authoritative license text**.  
 **Status:** Maintainer reference — **not** legal advice; product owners remain responsible for compliance, attribution, and source-offer obligations where licenses require them.  
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-25
 
 ---
 
@@ -12,7 +12,7 @@
 
 ### Summary assessment (commercial vs proprietary closed source)
 
-**Basis:** Application version **`0.5.0-beta.3`** (dependency set unchanged from the 2026-12-15 review; the beta.3 spec changes only add hidden imports of already-listed packages; [`src/version.py`](../../src/version.py)), **`requirements.txt`** / wheel **`METADATA`**, and bundled fonts as reviewed on **2026-07-29**. PySide6 / Qt was re-reviewed at the pinned **`6.11.2`** on **2026-12-09**: the 6.11.2 release ships as **`pyside6`**, **`pyside6-essentials`**, **`pyside6-addons`**, and **`shiboken6`**, with the **QtPdf** and **QtWebEngine** modules inside **`pyside6-addons`** (unlike 6.12, which splits them into separate `pyside6-pdf` / `pyside6-webengine` packages); all four 6.11.2 wheels declare `License: LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only`. The FFmpeg frozen-build row was revised on **2026-12-15** (FFmpeg 9.1). Refresh this basis on every release after pin or bundle changes.
+**Basis:** Application version **`0.5.0-beta.3`** ([`src/version.py`](../../src/version.py); the beta.3 spec changes only add hidden imports of already-listed packages), **`requirements.txt`** / wheel **`METADATA`**, and bundled fonts as reviewed on **2026-07-29**. PySide6 / Qt was re-reviewed at the pinned **`6.11.2`** on **2026-12-09**: the 6.11.2 release ships as **`pyside6`**, **`pyside6-essentials`**, **`pyside6-addons`**, and **`shiboken6`**, with the **QtPdf** and **QtWebEngine** modules inside **`pyside6-addons`** (unlike 6.12, which splits them into separate `pyside6-pdf` / `pyside6-webengine` packages); all four 6.11.2 wheels declare `License: LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only`. The runtime packages whose locks changed after the 2026-12-15 review were re-checked on **2026-12-25** by comparing old and new wheel licence metadata: **numpy** 2.5.5, **SimpleITK** 2.5.8, **vtk** 9.7.2, **sqlcipher3** 0.6.5, **imageio** 2.38.2, **imageio-ffmpeg** 0.8.1, **pypdf** 7.4.2, and **PyYAML** 6.0.4. No licence changed, and no package was added or removed. The FFmpeg frozen-build row was revised on **2026-12-15** (FFmpeg 9.1). Refresh this basis on every release after pin or bundle changes.
 
 **Not legal advice** — distribution strategy needs qualified **IP counsel** for your exact binary layout and markets.
 
@@ -82,7 +82,7 @@ Direct pins from **`requirements.txt`** (versions are minimums or exact pins as 
 | **imageio-ffmpeg** | **BSD-2-Clause** (Python wrapper) | Vendors a **GPL** FFmpeg wheel binary for dev; **not** shipped in frozen builds — see [Vendored native binaries](#vendored-native-binaries). |
 | **matplotlib** | Project license (BSD-style components + **Matplotlib** license text in wheel) | Histogram and plotting backends (`backend_qtagg`). |
 | **openpyxl** | **MIT** | Tag export **.xlsx**. |
-| **sqlcipher3** | **MIT** (binding; **SQLCipher** itself is **BSD-style** upstream — confirm combined notice) | Local encrypted study index. |
+| **sqlcipher3** | **Zlib** (binding; **SQLCipher** itself is **BSD-style** upstream — confirm combined notice) | Local encrypted study index. |
 | **keyring** | **MIT** | OS credential store for DB passphrase. |
 | **SimpleITK** | **Apache-2.0** | Fusion resampling. |
 | **pylinac** | **MIT** (`License-Expression` in current pin) | Phantom QA; pin verified per **`PYLINAC_INTEGRATION_OVERVIEW.md`**. |
@@ -151,8 +151,9 @@ See **`dev-docs/info/BUILDING_EXECUTABLES.md`** and **`DICOMViewerV3.spec`**.
 
 | Date | Notes |
 |------|--------|
-| 2026-12-19 | Updated the basis version to **`0.5.0-beta.2`** for the first signed pre-release; no dependency or license change since 2026-12-15. |
+| 2026-12-25 | Refreshed the basis for the December dependency bumps: compared wheel licence metadata for every runtime package whose lock changed since 2026-12-15 (no licence changes). Corrected the **`sqlcipher3`** binding from MIT to **Zlib**, per the `LICENSE` in its wheel. |
 | 2026-12-24 | Verified `imageio-ffmpeg` 0.8.1 wheel FFmpeg 9.0 (macOS arm64) is still a GPL build (`--enable-gpl`, libx264); it stays stripped from frozen builds. |
+| 2026-12-19 | Updated the basis version to **`0.5.0-beta.2`** for the first signed pre-release; no dependency or license change since 2026-12-15. |
 | 2026-12-15 | Bumped the bundled LGPL FFmpeg CLI from 7.1.5 to **9.1** with the same configure line and PGP-verified digest (`1a4d394…fde2433`); clears the FFmpeg 7.1.5 Grype findings (see `MAINTENANCE_LOG.md` and `resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md`). |
 | 2026-12-11 | Updated the basis version to **`0.5.0-beta.1`** for the first 0.5.0 pre-release. The dependency set is unchanged from the 2026-12-09 review. |
 | 2026-12-09 | Refreshed basis for the **`PySide6==6.11.2`** pin: verified the 6.11.2 wheel `METADATA` (`License: LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only` for `pyside6`, `pyside6-essentials`, `pyside6-addons`, `shiboken6` — no table change needed), documented the 6.11.2 package layout (QtPdf/QtWebEngine inside `pyside6-addons`; separate `pyside6-pdf` / `pyside6-webengine` packages arrived in 6.12), and updated the application version to **`0.5.0`**. |
