@@ -54,7 +54,7 @@ def test_tests_macos_job_uses_uv_managed_python_and_hostname_guard() -> None:
     setup_python = steps["Set up Python"]
     assert setup_python["with"]["python-version"] == "3.12"
     install = _code_only(steps["Install Python dependencies"]["run"])
-    assert 'python -m pip install "uv==0.13.5"' in install
+    assert 'python -m pip install "uv==0.13.9"' in install
     assert "uv python install 3.12" in install
     assert "uv venv --python 3.12 --managed-python .venv" in install
     assert (
