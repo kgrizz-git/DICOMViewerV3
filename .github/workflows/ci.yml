@@ -408,19 +408,21 @@ jobs:
       # CVE-2026-59950) matched nothing in the current dependency set and were
       # removed. Re-run without --ignore-vuln to re-check.
       #
-      # PYSEC-2026-2266 — pydicom 2.4.5, fixed in 3.0.2. Cannot upgrade: pylinac
-      # caps pydicom<3 (confirmed still true in pylinac 3.47.0), and
-      # requirements.in records that moving to pydicom 3 needs a coordinated
-      # pylinac bump plus ACR QA re-verification. Unblocks when pylinac ships a
-      # release allowing pydicom>=3. Review by 2026-12-31.
+      # PYSEC-2026-2266 — false positive on pydicom 2.4.5, which already carries
+      # the upstream backport of the CVE-2026-32711 fix. GHSA-v856-2rf8-9f28
+      # lists 2.4.5 as fixed, but the PYSEC record lists only 3.0.2.
+      # Moving to pydicom 3 is still blocked: pylinac caps pydicom<3 (confirmed
+      # in pylinac 3.51.0) and it needs ACR QA re-verification. Unblocks when the
+      # PYSEC record lists 2.4.5 as fixed, or when pydicom >= 3.0.2 is locked.
+      # Review by 2027-03-31.
       #
       # CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9 — Pillow 13.0.0 ImageMath
-      # divide/modulo crash; no fixed Pillow release yet (13.1.0 expected).
-      # Dated reachability review 2026-12-21: no ImageMath divide/modulo callers
-      # in app, tests, or dependencies (Pillow 13 GifImagePlugin does not use
-      # ImageMath). Remove when Pillow >= 13.1.0 (or fixed release) is locked,
-      # or if any ImageMath caller is added. Review by 2026-12-31; see
-      # security/pip-audit-exceptions.md.
+      # divide/modulo crash; no fixed Pillow release yet (13.1.0 is scheduled for
+      # 2027-01-02). Dated reachability review 2026-12-25: no ImageMath
+      # divide/modulo callers in app, tests, or dependencies (Pillow 13
+      # GifImagePlugin does not use ImageMath). Remove when Pillow >= 13.1.0 (or
+      # fixed release) is locked, or if any ImageMath caller is added. Review by
+      # 2027-01-31; see security/pip-audit-exceptions.md.
       - name: Run pip-audit
         run: >-
           pip-audit --requirement requirements.txt --requirement requirements-dev.txt
@@ -454,7 +456,7 @@ jobs:
       # ImageMath caller in this environment, checked 2026-12-24). Remove both
       # ignores together. pip-audit lists the direct-URL en-core-web-lg and
       # dicom-phi-scan as skipped, which does not fail the job. Review by
-      # 2026-12-31; see security/pip-audit-exceptions.md.
+      # 2027-01-31; see security/pip-audit-exceptions.md.
       - name: Run pip-audit for isolated PHI tooling
         run: |
           if ! pip-audit --requirement requirements-phi-tools.txt --ignore-vuln CVE-2026-137940; then
@@ -501,7 +503,7 @@ jobs:
           echo "${OSV_SCANNER_SHA256}  ${dest}" | sha256sum --check --strict -
           chmod +x "$dest"
 
-      # Review by 2026-12-31; ignores are in osv-scanner.toml.
+      # Ignores and their review dates are in osv-scanner.toml.
       - name: Scan the committed locks
         run: |
           if ! "$RUNNER_TEMP/osv-scanner" scan source --config osv-scanner.toml \

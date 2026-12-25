@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-24
+**Last updated:** 2026-12-25
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-25
+
+- **Dependency-scan exceptions reviewed.** pydicom `PYSEC-2026-2266` is now recorded as a false positive: 2.4.5 carries the upstream backport of the CVE-2026-32711 fix, as GHSA-v856-2rf8-9f28 records, while the PYSEC record lists only 3.0.2 (next review 2027-03-31). Pillow `CVE-2026-137940` still has no fixed release and still has no `ImageMath` caller in the app or its locked dependencies; the fix is on Pillow's `main` and 13.1.0 is scheduled for 2027-01-02 (next review 2027-01-31).
 
 ## 2026-12-24
 
