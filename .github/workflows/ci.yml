@@ -290,7 +290,10 @@ jobs:
           python-version: "3.12"
 
       - name: Install ruff
-        run: pip install "ruff>=0.12.0"
+        # The assignment fails the step when the lock has no such line.
+        run: |
+          requirement="$(grep -oE '^ruff==[^ ]+' requirements-dev.txt)"
+          pip install "$requirement"
 
       - name: Run ruff (must be clean)
         run: ruff check src/ tests/ scripts/ --output-format=github
@@ -342,7 +345,10 @@ jobs:
           python-version: "3.12"
 
       - name: Install lizard
-        run: pip install "lizard==1.26.1"
+        # The assignment fails the step when the lock has no such line.
+        run: |
+          requirement="$(grep -oE '^lizard==[^ ]+' requirements-dev.txt)"
+          pip install "$requirement"
 
       - name: Enforce repository complexity ratchet
         run: python scripts/git_hook_line_complexity.py --all
@@ -400,7 +406,10 @@ jobs:
           python-version: "3.12"
 
       - name: Install pip-audit
-        run: pip install "pip-audit>=2.10.1"
+        # The assignment fails the step when the lock has no such line.
+        run: |
+          requirement="$(grep -oE '^pip-audit==[^ ]+' requirements-dev.txt)"
+          pip install "$requirement"
 
       # Suppressions are reviewed on the date below. Each needs a reason and an
       # unblock condition; do not add one without both. Audited 2026-09-07:
@@ -449,7 +458,10 @@ jobs:
           python-version: "3.12"
 
       - name: Install pip-audit
-        run: pip install "pip-audit>=2.10.1"
+        # The assignment fails the step when the lock has no such line.
+        run: |
+          requirement="$(grep -oE '^pip-audit==[^ ]+' requirements-dev.txt)"
+          pip install "$requirement"
 
       # The PHI environment is on Pillow 13.0.0, like the app, so it needs the
       # same reviewed CVE-2026-137940 exception (no fixed release yet; no

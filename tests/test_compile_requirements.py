@@ -228,9 +228,13 @@ def test_workflows_install_docs_tooling_from_hashed_lock(workflow: str) -> None:
 def test_docs_input_holds_zensical_and_pyyaml_floors_matching_dev() -> None:
     docs = (_ROOT / "requirements-docs.in").read_text(encoding="utf-8")
     dev = (_ROOT / "requirements-dev.in").read_text(encoding="utf-8")
-    for line in ("zensical>=0.1.3,<0.2", "PyYAML>=6.0.4"):
-        assert re.search(rf"^{re.escape(line)}$", docs, re.MULTILINE)
-        assert re.search(rf"^{re.escape(line)}$", dev, re.MULTILINE)
+    for name in ("zensical", "PyYAML"):
+        docs_lines = re.findall(rf"^{name}>=[0-9].*$", docs, re.MULTILINE)
+        assert len(docs_lines) == 1
+        assert docs_lines == re.findall(rf"^{name}>=[0-9].*$", dev, re.MULTILINE)
+        # Zensical is pre-1.0, so a minor release can break the build.
+        if name == "zensical":
+            assert re.search(r",<0\.[0-9]+$", docs_lines[0])
 
 
 @pytest.mark.parametrize("name", _LAUNCHERS)

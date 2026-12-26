@@ -6,7 +6,7 @@ This note is for **DICOM Viewer V3** developers extending the Stage 1 **`src/qa`
 
 **Shipped in the viewer:** Approaches **A** (tolerant extent via `ACRCTRelaxedExtent` / `ACRMRILargeRelaxedExtent`) and **B** (retry after strict extent failure) are wired in **`src/qa`** and **`src/main.py`**, with **`pylinac_analysis_profile`** and JSON **`schema_version` 1.1** — details in **PYLINAC_INTEGRATION_OVERVIEW.md** §2.4.
 
-**Upstream docs (version your install separately; project pins `pylinac==3.43.2` in `requirements.txt`):**
+**Upstream docs (version your install separately; the project pin is in `requirements.in`):**
 
 - [ACR phantoms (ACRCT, ACRMRILarge)](https://pylinac.readthedocs.io/en/latest/acr.html)
 - [CatPhan / CBCT module](https://pylinac.readthedocs.io/en/latest/cbct.html)
@@ -129,7 +129,7 @@ Relaxing geometric gates or offsets changes **what geometry the software assumes
 
 ## 7. Known pylinac runtime warnings during nuclear runs (observed 2026-06-14)
 
-Emitted from **inside pylinac/scikit-image** during a nuclear-medicine analysis (env: `pylinac==3.43.2`, `scikit-image==0.26.0`). **Not fixed** — tracked in `TO_DO.md`.
+Emitted from **inside pylinac/scikit-image** during a nuclear-medicine analysis (env on 2026-06-14: `pylinac==3.43.2`, `scikit-image==0.26.0`). **Not fixed** — tracked in `TO_DO.md`.
 
 ### 7a. scikit-image deprecation: `remove_small_objects` / `remove_small_holes` (FutureWarning)
 - **Where:** `pylinac/nuclear.py:447-448` — `remove_small_objects(binary_frame, min_size=2)` and `remove_small_holes(binary_frame, area_threshold=2)`.
