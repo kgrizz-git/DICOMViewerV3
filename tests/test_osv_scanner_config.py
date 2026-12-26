@@ -51,7 +51,7 @@ def _run_scripts(job: str) -> list[str]:
 def _pip_audit_ignores(job: str) -> set[str]:
     found: set[str] = set()
     for script in _run_scripts(job):
-        found |= set(re.findall(r"--ignore-vuln\s+([^\s;]+)", script))
+        found |= set(re.findall(r"--ignore-vuln(?:\s+|=)([^\s;]+)", script))
     return found
 
 
@@ -101,7 +101,7 @@ def test_phi_audit_ignores_only_what_the_app_audit_ignores() -> None:
     """The PHI environment must not collect exceptions of its own unnoticed."""
     # Anchored to the start of a line, so a comment or an echo does not count.
     audit = re.compile(
-        r"(?m)^\s*(?:if\s+!\s+)?pip-audit --requirement requirements-phi-tools\.txt\s"
+        r"(?m)^\s*(?:if\s+!\s+)?pip-audit --requirement requirements-phi-tools\.txt(?=[\s;]|$)"
     )
     assert any(audit.search(script) for script in _run_scripts("pip-audit-phi-tools"))
     assert _pip_audit_ignores("pip-audit-phi-tools") <= _pip_audit_ignores("pip-audit")

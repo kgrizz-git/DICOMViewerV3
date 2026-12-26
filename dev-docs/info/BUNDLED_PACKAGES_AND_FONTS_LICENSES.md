@@ -85,10 +85,14 @@ Direct pins from **`requirements.txt`** (versions are minimums or exact pins as 
 | **sqlcipher3** | **Zlib** (binding; **SQLCipher** itself is **BSD-style** upstream — confirm combined notice) | Local encrypted study index. |
 | **keyring** | **MIT** | OS credential store for DB passphrase. |
 | **SimpleITK** | **Apache-2.0** | Fusion resampling. |
+| **vtk** | **BSD-3-Clause** | 3D volume rendering; large native libraries. Binary redistribution must reproduce the copyright notice, conditions, and disclaimer from the wheel's `LICENSE`. |
 | **pylinac** | **MIT** (`License-Expression` in current pin) | Phantom QA; pin verified per **`PYLINAC_INTEGRATION_OVERVIEW.md`**. |
 | **scipy** | **BSD-3-Clause** (legacy header in metadata) | pylinac / numerics. |
 | **scikit-image** | **BSD-3-Clause** | pylinac imaging. |
 | **pypdf** | **BSD-3-Clause** | PDF merge for QA reports. |
+| **requests** | **Apache-2.0** | HTTP client. The wheel ships a `NOTICE` file to include with redistribution. |
+| **dnspython** | **ISC** | Transitive via pylinac; listed directly for a security floor. |
+| **defusedxml** | **PSF-2.0** | Hardened XML parsing for repository scripts. |
 | **pylibjpeg** | (verify wheel) | JPEG plugin host. |
 | **python-gdcm** | **Apache-2.0** (wheel `License-Expression`) | Selected classic JPEG decoder. PyInstaller must collect its native libraries and the release SBOM must inventory their licenses/notices. |
 | **pylibjpeg-openjpeg** | **MIT** | JPEG 2000 plugin. |
@@ -151,7 +155,7 @@ See **`dev-docs/info/BUILDING_EXECUTABLES.md`** and **`DICOMViewerV3.spec`**.
 
 | Date | Notes |
 |------|--------|
-| 2026-12-25 | Refreshed the basis for the December dependency bumps: compared wheel licence metadata for every runtime package whose lock changed since 2026-12-15 (no licence changes). Corrected the **`sqlcipher3`** binding from MIT to **Zlib**, per the `LICENSE` in its wheel. |
+| 2026-12-25 | Refreshed the basis for the December dependency bumps: compared wheel licence metadata for every runtime package whose lock changed since 2026-12-15 (no licence changes). Corrected the **`sqlcipher3`** binding from MIT to **Zlib**, per the `LICENSE` in its wheel. Added the missing **`vtk`**, **`requests`**, **`dnspython`**, and **`defusedxml`** rows. |
 | 2026-12-24 | Verified `imageio-ffmpeg` 0.8.1 wheel FFmpeg 9.0 (macOS arm64) is still a GPL build (`--enable-gpl`, libx264); it stays stripped from frozen builds. |
 | 2026-12-19 | Updated the basis version to **`0.5.0-beta.2`** for the first signed pre-release; no dependency or license change since 2026-12-15. |
 | 2026-12-15 | Bumped the bundled LGPL FFmpeg CLI from 7.1.5 to **9.1** with the same configure line and PGP-verified digest (`1a4d394…fde2433`); clears the FFmpeg 7.1.5 Grype findings (see `MAINTENANCE_LOG.md` and `resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md`). |
