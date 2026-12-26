@@ -7,7 +7,7 @@ All notable changes to DICOM Viewer V3 are documented here. The format is based 
 ## [Unreleased]
 
 ### Changed
-- **Dependency floors:** The app now uses numpy 2.5.5, SimpleITK 2.5.8, VTK 9.7.2, SQLCipher bindings 0.6.5, imageio 2.38.2, and imageio-ffmpeg 0.8.1. When run from source, cine export uses `IMAGEIO_FFMPEG_EXE` if set, then an `ffmpeg` on `PATH`, and otherwise the FFmpeg 9.0 in the imageio-ffmpeg package. Packaged builds still bundle their own LGPL FFmpeg. **Semantic versioning note: no further bump** (still unreleased `0.5.0`; dependency updates, no viewer behavior change).
+- **Dependency floors:** The app now uses numpy 2.5.5, SimpleITK 2.5.8, VTK 9.7.2, SQLCipher bindings 0.6.5, imageio 2.38.2, and imageio-ffmpeg 0.8.1. When run from source, cine export uses `IMAGEIO_FFMPEG_EXE` if it points at a real file, then an `ffmpeg` on `PATH`, and otherwise the FFmpeg 9.0 in the imageio-ffmpeg package. Packaged builds still bundle their own LGPL FFmpeg. **Semantic versioning note: no further bump** (still unreleased `0.5.0`; dependency updates, no viewer behavior change).
 
 ### Fixed
 - **pypdf security floor:** `requirements.in` now requires `pypdf>=7.2.0`, which fixes CVE-2026-150312 / GHSA-vxwm-8m4v-3m2w (and retains the earlier PDF security fixes). The locks were recompiled (pypdf 7.4.2). **Semantic versioning note: patch** (security fix; no version bump while `0.5.0` is still unreleased).

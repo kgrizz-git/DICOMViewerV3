@@ -1,7 +1,7 @@
 # Optional PHI/PII scanning environment.
 #
 # Do not install alongside requirements.txt or requirements-dev.txt. Presidio
-# Analyzer pins NumPy <2.5 while the application requires NumPy >=2.5.1.
+# Analyzer pins NumPy <2.5 while the application requires NumPy >=2.5.5.
 # PhiScan 0.7.0 requires Typer ~=0.24.1; pin its compatible Typer explicitly.
 #
 # Create a dedicated virtual environment and install this file there. Presidio

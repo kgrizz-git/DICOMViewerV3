@@ -7,11 +7,15 @@ row must be suppressed by pip-audit or osv-scanner (or both).
 
 from __future__ import annotations
 
+import argparse
 import datetime as dt
+import itertools
 import re
+import shlex
 import tomllib
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,20 +43,66 @@ def _exception_rows() -> list[set[str]]:
     return rows
 
 
-def _run_scripts(job: str) -> list[str]:
-    """Return each step's shell script with its comments removed."""
+def _audit_args(script: str) -> list[argparse.Namespace]:
+    """Parse the options of each ``pip-audit`` command in a shell script.
+
+    Only a command at the start of a line (optionally after ``if !``) counts,
+    so comments and echoed text do not. An option not listed here raises, so a
+    typo cannot drop an ignore or a requirements file unnoticed.
+    """
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    parser.add_argument("-r", "--requirement", action="append", default=[])
+    parser.add_argument("--ignore-vuln", action="append", default=[])
+    parsed = []
+    for line in script.replace("\\\n", " ").splitlines():
+        command = re.match(r"\s*(?:if\s+!\s+)?pip-audit\s+(.*)", line)
+        if command is None:
+            continue
+        lexer = shlex.shlex(command[1], posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        args = itertools.takewhile(lambda t: t[0] not in ";|&()<>", lexer)
+        known, unknown = parser.parse_known_args(list(args))
+        assert not unknown, f"unrecognised pip-audit arguments {unknown}: {line}"
+        parsed.append(known)
+    return parsed
+
+
+def _pip_audit_commands(job: str) -> list[argparse.Namespace]:
     workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    return [
-        re.sub(r"(?m)(^|\s)#.*$", r"\1", step.get("run", ""))
-        for step in workflow["jobs"][job]["steps"]
-    ]
+    steps = workflow["jobs"][job]["steps"]
+    return [args for step in steps for args in _audit_args(step.get("run", ""))]
 
 
 def _pip_audit_ignores(job: str) -> set[str]:
-    found: set[str] = set()
-    for script in _run_scripts(job):
-        found |= set(re.findall(r"--ignore-vuln(?:\s+|=)([^\s;]+)", script))
-    return found
+    return {ident for args in _pip_audit_commands(job) for ident in args.ignore_vuln}
+
+
+@pytest.mark.parametrize(
+    ("script", "expected"),
+    [
+        ("pip-audit -r a.txt --ignore-vuln X-1", [(["a.txt"], ["X-1"])]),
+        ("if ! pip-audit --requirement a.txt; then", [(["a.txt"], [])]),
+        ('pip-audit --ignore-vuln="X-1" -r "a.txt"', [(["a.txt"], ["X-1"])]),
+        ("pip-audit \\\n  -r a.txt --ignore-vuln X-1", [(["a.txt"], ["X-1"])]),
+        ('pip-audit -r "a #1.txt" --ignore-vuln X-1', [(["a #1.txt"], ["X-1"])]),
+        ("pip-audit -r a.txt;# --ignore-vuln X-1", [(["a.txt"], [])]),
+        ("pip-audit -r a.txt # --ignore-vuln X-1", [(["a.txt"], [])]),
+        ("pip-audit -r a.txt || echo --ignore-vuln X-1", [(["a.txt"], [])]),
+        ("# pip-audit -r a.txt", []),
+        ("echo pip-audit -r a.txt --ignore-vuln X-1", []),
+        ('pip install "pip-audit>=2"', []),
+    ],
+)
+def test_audit_args_reads_only_the_command(
+    script: str, expected: list[tuple[list[str], list[str]]]
+) -> None:
+    assert [(a.requirement, a.ignore_vuln) for a in _audit_args(script)] == expected
+
+
+@pytest.mark.parametrize("option", ["--ignore-vulns", "--requirements", "--ignore"])
+def test_audit_args_rejects_unknown_options(option: str) -> None:
+    with pytest.raises(AssertionError, match="unrecognised pip-audit arguments"):
+        _audit_args(f"pip-audit -r a.txt {option} X-1")
 
 
 def test_exceptions_table_is_parsed() -> None:
@@ -99,9 +149,6 @@ def test_pip_audit_ignores_are_recorded() -> None:
 
 def test_phi_audit_ignores_only_what_the_app_audit_ignores() -> None:
     """The PHI environment must not collect exceptions of its own unnoticed."""
-    # Anchored to the start of a line, so a comment or an echo does not count.
-    audit = re.compile(
-        r"(?m)^\s*(?:if\s+!\s+)?pip-audit --requirement requirements-phi-tools\.txt(?=[\s;]|$)"
-    )
-    assert any(audit.search(script) for script in _run_scripts("pip-audit-phi-tools"))
+    commands = _pip_audit_commands("pip-audit-phi-tools")
+    assert any("requirements-phi-tools.txt" in args.requirement for args in commands)
     assert _pip_audit_ignores("pip-audit-phi-tools") <= _pip_audit_ignores("pip-audit")

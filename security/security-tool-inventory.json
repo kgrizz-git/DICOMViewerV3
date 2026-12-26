@@ -384,7 +384,7 @@
       "purpose": "Type-error gate across application and repository scripts.",
       "install_scope": "application development venv and CI",
       "install_reference": "requirements-dev.in",
-      "tested_version": "1.39.9",
+      "tested_version": "1.40.2",
       "enforcement": [
         "pre-push blocking",
         "CI blocking"
@@ -404,7 +404,7 @@
       "purpose": "Fast lint, import-order, and Python modernization checks.",
       "install_scope": "application development venv and CI",
       "install_reference": "requirements-dev.in",
-      "tested_version": "0.17.3",
+      "tested_version": "0.17.6",
       "enforcement": [
         "pre-commit blocking",
         "CI blocking"
