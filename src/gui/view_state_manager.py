@@ -90,6 +90,9 @@ class ViewStateManager:
         self.current_window_center: float | None = None
         self.current_window_width: float | None = None
         self.window_level_user_modified = False  # Track if user has manually changed window/level
+        # True once a drag, preset, or rescale toggle changes W/L for the shown series.
+        # window_level_user_modified cannot tell: it stays False when a preset matches.
+        self._wl_changed_since_series_shown = False
 
         # Window/level presets from DICOM tags
         self.window_level_presets: list[tuple[float, float, bool, str | None]] = []
@@ -194,6 +197,7 @@ class ViewStateManager:
               ``current_preset_index``, ``window_level_user_modified``, then
               redisplays the current slice with ``preserve_view=True``.
         """
+        self._wl_changed_since_series_shown = True
         self.current_preset_index = preset_index
         self.window_level_user_modified = False
         self.current_window_center = center
@@ -296,7 +300,7 @@ class ViewStateManager:
         })
 
     def _restore_stored_series_wl_and_refresh(self, scene_center: QPointF | None) -> None:
-        """Restore stored W/L, redisplay, and update zoom/pan without overwriting W/L."""
+        """Restore stored W/L unless the user already changed it, then store zoom/pan."""
         series_id = self.current_series_identifier
         if series_id is None:
             return
@@ -305,30 +309,20 @@ class ViewStateManager:
         stored_ww = series_entry['window_width']
         stored_rescaled = series_entry['use_rescaled_values']
 
-        self.current_window_center = stored_wc
-        self.current_window_width = stored_ww
+        if not self._wl_changed_since_series_shown:
+            self.current_window_center = stored_wc
+            self.current_window_width = stored_ww
 
-        unit = self.rescale_type if (stored_rescaled and self.rescale_type) else None
-        self.window_level_controls.set_window_level(
-            stored_wc, stored_ww, block_signals=True, unit=unit
-        )
+            unit = self.rescale_type if (stored_rescaled and self.rescale_type) else None
+            self.window_level_controls.set_window_level(
+                stored_wc, stored_ww, block_signals=True, unit=unit
+            )
 
-        self._redisplay_current_slice(preserve_view=True)
+            self._redisplay_current_slice(preserve_view=True)
 
-        if (self.series_navigator and self.current_study_uid and self.current_series_uid and
-                self.current_study_uid in self.current_studies and
-                self.current_series_uid in self.current_studies[self.current_study_uid]):
-            series_datasets = self.current_studies[self.current_study_uid][self.current_series_uid]
-            if series_datasets:
-                first_dataset = series_datasets[0]
-                self.series_navigator.regenerate_series_thumbnail(
-                    self.current_study_uid,
-                    self.current_series_uid,
-                    first_dataset,
-                    stored_wc,
-                    stored_ww,
-                    stored_rescaled
-                )
+        from core.view_state_handlers import regenerate_series_thumbnail_from_view_state
+
+        regenerate_series_thumbnail_from_view_state(self, stored_wc, stored_ww, stored_rescaled)
 
         series_entry.update({
             'zoom': self.image_viewer.current_zoom,
@@ -595,10 +589,9 @@ class ViewStateManager:
         if self.current_dataset is None:
             return
 
-        getattr(self.current_dataset, 'Modality', 'Unknown')
-
         series_identifier = self.get_series_identifier(self.current_dataset)
         self.clear_user_window_level(series_identifier)
+        self._wl_changed_since_series_shown = False
 
         reset_zoom, reset_window_center, reset_window_width, reset_use_rescaled_values = (
             self._load_reset_defaults_for_series(series_identifier)
@@ -705,6 +698,7 @@ class ViewStateManager:
             ts = datetime.now().strftime("%H:%M:%S.%f")
             print(f"[DEBUG-LAYOUT] [{ts}] handle_window_changed: view_state_manager id={id(self)} image_viewer id={id(self.image_viewer)} center={center:.2f} width={width:.2f}")
 
+        self._wl_changed_since_series_shown = True
         match_center, match_width = self._resolve_match_center_width_for_presets(center, width)
 
         if not self.window_level_presets:
@@ -814,6 +808,7 @@ class ViewStateManager:
             checked, current_center, current_width
         )
 
+        self._wl_changed_since_series_shown = True
         self.use_rescaled_values = checked
         self.main_window.set_rescale_toggle_state(checked)
         self.image_viewer.set_rescale_toggle_state(checked)
@@ -1071,6 +1066,8 @@ class ViewStateManager:
         Args:
             identifier: Series identifier string
         """
+        if identifier != self.current_series_identifier:
+            self._wl_changed_since_series_shown = False
         self.current_series_identifier = identifier
 
     def get_series_inversion_state(

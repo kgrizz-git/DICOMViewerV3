@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import numpy as np
+import pytest
 from PySide6.QtCore import QPointF
 
 from core.view_state_inversion import get_persisted_user_inversion
@@ -106,6 +107,94 @@ def test_store_initial_view_state_captures_global_fallbacks_only_once() -> None:
     assert manager.initial_v_scroll == 9
     assert manager.initial_scene_center == QPointF(10.0, 20.0)
     assert manager.series_defaults["series-id"]["scene_center"] == QPointF(10.0, 20.0)
+
+
+def _manager_showing_series_with_defaults() -> ViewStateManager:
+    manager = _manager()
+    manager.set_current_series_identifier("series-id")
+    manager.series_defaults["series-id"] = {
+        "window_center": 40.0,
+        "window_width": 400.0,
+        "use_rescaled_values": True,
+        "window_level_defaults_set": True,
+        "zoom": 1.0,
+    }
+    manager.use_rescaled_values = True
+    return manager
+
+
+@pytest.mark.parametrize("matches_preset", [False, True])
+def test_delayed_initial_state_keeps_an_early_window_level_change(matches_preset: bool) -> None:
+    """The timer after a series is shown must not undo a change made before it fires."""
+    manager = _manager_showing_series_with_defaults()
+    if matches_preset:
+        # The old value matches a preset, which leaves window_level_user_modified False.
+        manager.window_level_presets = [(40.0, 400.0, True, "Default")]
+    manager.handle_window_changed(300.0, 1500.0)
+    assert manager.window_level_user_modified is not matches_preset
+
+    manager.store_initial_view_state()
+
+    assert (manager.current_window_center, manager.current_window_width) == (300.0, 1500.0)
+    manager.window_level_controls.set_window_level.assert_not_called()
+    defaults = manager.series_defaults["series-id"]
+    assert (defaults["window_center"], defaults["window_width"]) == (40.0, 400.0)
+    assert defaults["zoom"] == 1.25
+
+
+def test_delayed_initial_state_keeps_an_early_preset_choice() -> None:
+    manager = _manager_showing_series_with_defaults()
+    manager.apply_window_level_from_context_menu_preset(55.0, 550.0, 2)
+
+    manager.store_initial_view_state()
+
+    assert (manager.current_window_center, manager.current_window_width) == (55.0, 550.0)
+
+
+def test_delayed_initial_state_keeps_an_early_rescale_toggle() -> None:
+    manager = _manager_showing_series_with_defaults()
+    manager.rescale_slope, manager.rescale_intercept = 1.0, -1024.0
+    convert = manager.dicom_processor.convert_window_level_rescaled_to_raw
+    convert.return_value = (1064.0, 400.0)
+    manager.current_dataset = _dataset()
+    manager.dicom_processor.get_pixel_value_range.return_value = (0.0, 2000.0)
+    manager.handle_rescale_toggle(False)
+
+    manager.store_initial_view_state()
+
+    assert (manager.current_window_center, manager.current_window_width) == (1064.0, 400.0)
+
+
+def test_reset_view_discards_an_early_change_before_the_timer() -> None:
+    manager = _manager_showing_series_with_defaults()
+    dataset = _dataset()
+    manager.current_dataset = dataset
+    manager.dicom_processor.get_pixel_value_range.return_value = (0.0, 2000.0)
+    series_id = manager.get_series_identifier(dataset)
+    manager.series_defaults[series_id] = manager.series_defaults.pop("series-id")
+    manager.set_current_series_identifier(series_id)
+    manager.handle_window_changed(300.0, 1500.0)
+
+    manager.reset_view()
+
+    assert manager._wl_changed_since_series_shown is False
+    manager.store_initial_view_state()
+    assert (manager.current_window_center, manager.current_window_width) == (40.0, 400.0)
+
+
+def test_early_change_does_not_carry_over_to_the_next_series() -> None:
+    manager = _manager_showing_series_with_defaults()
+    manager.handle_window_changed(300.0, 1500.0)
+    manager.series_defaults["next"] = {
+        **manager.series_defaults["series-id"],
+        "window_center": 50.0,
+        "window_width": 500.0,
+    }
+
+    manager.set_current_series_identifier("next")
+    manager.store_initial_view_state()
+
+    assert (manager.current_window_center, manager.current_window_width) == (50.0, 500.0)
 
 
 def test_reset_view_returns_when_no_reset_zoom_is_available() -> None:

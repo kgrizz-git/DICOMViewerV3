@@ -272,3 +272,25 @@ class TestUpdateZoomWlStatusFromViewState:
         vsm = self._make_vsm(image_viewer=None, current_window_center=1.0, current_window_width=2.0)
         view_state_handlers.update_zoom_wl_status_from_view_state(vsm)
         vsm.main_window.update_zoom_preset_status.assert_called_once_with(1.0, 1.0, 2.0, unit="HU", is_monochrome1=False)
+
+
+def test_regenerate_series_thumbnail_uses_the_first_dataset_of_the_current_series() -> None:
+    vsm = MagicMock()
+    vsm.current_study_uid, vsm.current_series_uid = "study", "series"
+    vsm.current_studies = {"study": {"series": ["first", "second"]}}
+
+    view_state_handlers.regenerate_series_thumbnail_from_view_state(vsm, 40.0, 400.0, True)
+
+    vsm.series_navigator.regenerate_series_thumbnail.assert_called_once_with(
+        "study", "series", "first", 40.0, 400.0, True
+    )
+
+
+def test_regenerate_series_thumbnail_skips_a_series_that_is_not_loaded() -> None:
+    vsm = MagicMock()
+    vsm.current_study_uid, vsm.current_series_uid = "study", "gone"
+    vsm.current_studies = {"study": {"series": ["first"]}}
+
+    view_state_handlers.regenerate_series_thumbnail_from_view_state(vsm, 40.0, 400.0, True)
+
+    vsm.series_navigator.regenerate_series_thumbnail.assert_not_called()
