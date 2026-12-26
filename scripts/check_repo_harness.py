@@ -264,6 +264,24 @@ def check_security_tool_inventory(repo_root: Path) -> list[str]:
     return [f"security/privacy tool inventory validation failed: {detail}"]
 
 
+def check_version_references(repo_root: Path) -> list[str]:
+    """Run the version-reference checker as part of the harness."""
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(repo_root / "scripts" / "check_version_references.py"),
+            "--root",
+            str(repo_root),
+        ],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode == 0:
+        return []
+    return [(result.stderr or result.stdout).strip()]
+
+
 def check_todo_freshness(repo_root: Path) -> list[str]:
     errors: list[str] = []
     path = repo_root / "dev-docs" / "TO_DO.md"
@@ -526,6 +544,7 @@ def main() -> int:
     all_errors.extend(check_agents_md(repo_root))
     all_errors.extend(check_external_analysis_upload_policy(repo_root))
     all_errors.extend(check_security_tool_inventory(repo_root))
+    all_errors.extend(check_version_references(repo_root))
     all_errors.extend(check_todo_freshness(repo_root))
     all_errors.extend(check_todo_backlog_policy(repo_root))
     all_errors.extend(check_plan_links_in_todo(repo_root))

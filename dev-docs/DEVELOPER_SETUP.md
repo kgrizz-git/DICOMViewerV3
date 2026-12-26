@@ -1,6 +1,6 @@
 # Developer setup and troubleshooting
 
-**Last updated:** 2026-12-24
+**Last updated:** 2026-12-26
 
 Use this page with [CONTRIBUTING.md](CONTRIBUTING.md) (hooks, CI, releases), [AGENTS.md](../AGENTS.md) (venv, module layout, agents), and [tests/README.md](../tests/README.md).
 
@@ -51,7 +51,7 @@ The runtime decoder stack is defined in `requirements.in` (locked in `requiremen
 
 | Handler | Package | Transfer syntaxes |
 |---------|---------|-------------------|
-| GDCM | `python-gdcm==3.2.6` | JPEG Baseline (`.50`), Extended (`.51`), Lossless (`.57`/`.70`) |
+| GDCM | `python-gdcm` | JPEG Baseline (`.50`), Extended (`.51`), Lossless (`.57`/`.70`) |
 | pylibjpeg + openjpeg | `pylibjpeg`, `pylibjpeg-openjpeg` | JPEG 2000 (`.90`/`.91`) |
 | pylibjpeg RLE | `pylibjpeg-rle` | RLE Lossless (`.5`) |
 | JPEG-LS | `pyjpegls` | JPEG-LS (`.80`/`.81`) |
@@ -76,7 +76,7 @@ The runtime decoder stack is defined in `requirements.in` (locked in `requiremen
 
 ### Python version and native wheels (Windows)
 
-- **Python 3.12+** is required for the full `requirements.in` stack because `numpy>=2.5.5` requires it. Python 3.12 is the supported CI baseline; on Windows it also has pre-built wheels for packages such as **pyjpegls**.
+- **Python 3.12+** is required for the full `requirements.in` stack because the `numpy` floor requires it. Python 3.12 is the supported CI baseline; on Windows it also has pre-built wheels for packages such as **pyjpegls**.
 - If **`pip install` fails building pyjpegls** with *Microsoft Visual C++ 14.0 or greater is required*, switch the venv to **Python 3.12** or install [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the C++ workload.
 
 ### Parallels / network home paths (Windows guests)
@@ -98,7 +98,7 @@ what the launchers, CI, frozen builds and `pip-audit` install and scan.
 
 After editing a `.in` file, run `python scripts/compile_requirements.py` (add
 `--upgrade` to re-resolve to the newest versions) and commit the `.in` and `.txt`
-files together. It needs network access and `uv==0.13.9`, which
+files together. It needs network access and the pinned `uv`, which
 `requirements-dev.txt` installs. The lock is universal: one file is valid on Windows,
 macOS and Linux for Python 3.12. Never hand-edit a `.txt` lock. CI **Requirements
 locks match** (`python scripts/check_requirements_lock.py`) recompiles with the
@@ -107,15 +107,22 @@ resolution, a pin outside the `.in` floors, and hash or format drift. It catches
 a version bumped by hand only in the dev, build, or docs lock, because that is still a valid resolution. Do not run `pip-compile` on these files; it resolves for the host platform
 only and would drop the other platforms' packages.
 
+After changing a version, run `python scripts/check_version_references.py --fix`. It
+updates copies of that version in workflows, code, current-state docs, and the security
+tool inventory. Two things need a person: a license row for a new app dependency, and
+the inventory version of a PHI tool, which you record after running that tool. The repo
+harness check fails while a copy is out of date.
+
 A Dependabot pull request that edits these requirement files is recompiled by
 [`.github/workflows/dependabot-recompile-locks.yml`](../.github/workflows/dependabot-recompile-locks.yml).
-That workflow pushes the four hashed locks with a GitHub App token, so the
+That workflow pushes the four hashed locks, and the security tool inventory when a
+locked tool's version changed, with a GitHub App token, so the
 push starts the normal pull request CI. The App needs Contents read and write
 on this repository only, and its client ID and private key go in both the
 Actions and the Dependabot secrets as `DEPENDABOT_LOCKS_APP_CLIENT_ID` and
 `DEPENDABOT_LOCKS_APP_PRIVATE_KEY`. Without them the push does not start the
-required checks, and the pull request must be closed and reopened. It uses the compiler
-script from the pull request base, so a uv pin bump in `requirements-dev.in`
+required checks, and the pull request must be closed and reopened. It uses the scripts
+from the pull request base, so a uv pin bump in `requirements-dev.in`
 still needs `UV_VERSION` and the `ci.yml` pin updated in the same change.
 It runs only for pull requests that Dependabot opened from a `dependabot/pip/`
 branch in this repository, and compiles with `--untrusted-inputs`, which

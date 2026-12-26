@@ -2,12 +2,13 @@ name: Recompile Dependabot locks
 
 # Dependabot's pip updater rewrites hashed requirements*.txt without
 # `uv pip compile --universal` at the pinned compiler. This job replaces those
-# locks and starts CI on the new commit.
+# locks, updates the versions of locked tools in the security tool inventory,
+# and starts CI on the new commit.
 #
 # pull_request_target runs this file from the pull request base. The job runs
 # only for pull requests that Dependabot opened from a branch in this
-# repository. It downloads the base compiler and the head requirement files
-# through the API.
+# repository. It downloads the base scripts, the head requirement files and the
+# head inventory through the API.
 # It does not check out either commit. A checkout in this privileged workflow
 # would execute the pull request tree with the job's write token, and Semgrep
 # blocks that pattern.
@@ -118,7 +119,9 @@ jobs:
           # The App token when present, so the push starts pull_request CI.
           PUSH_TOKEN: ${{ steps.app.outputs.token || github.token }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          # The base commit that this workflow file came from. pull_request.base.sha
+          # can be older and lack a script or option that this file uses.
+          BASE_SHA: ${{ github.sha }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
@@ -148,6 +151,7 @@ jobs:
               "requirements-docs.in",
               *locks,
           )
+          inventory = "security/security-tool-inventory.json"
 
           # Git writes use PUSH_TOKEN; downloads keep the read-only job token.
           push_env = {**os.environ, "GH_TOKEN": os.environ["PUSH_TOKEN"]}
@@ -186,14 +190,11 @@ jobs:
               dest.parent.mkdir(parents=True, exist_ok=True)
               dest.write_bytes(result.stdout)
 
-          download(
-              "scripts/compile_requirements.py",
-              base_sha,
-              root / "scripts" / "compile_requirements.py",
-          )
-          for name in inputs:
+          for name in ("scripts/compile_requirements.py", "scripts/check_version_references.py"):
+              download(name, base_sha, root / name)
+          for name in (*inputs, inventory):
               download(name, head_sha, root / name)
-          original = {name: (root / name).read_bytes() for name in locks}
+          original = {name: (root / name).read_bytes() for name in (*locks, inventory)}
           script = (root / "scripts" / "compile_requirements.py").read_text(encoding="utf-8")
           match = re.search(r'^UV_VERSION = "(\d+\.\d+\.\d+)"$', script, re.MULTILINE)
           if match is None:
@@ -218,11 +219,18 @@ jobs:
               check=True,
               env=clean_env,
           )
-          changed = [name for name in locks if (root / name).read_bytes() != original[name]]
+          # Reads the requirement files and inventory as data only.
+          subprocess.run(
+              ["python", "scripts/check_version_references.py", "--fix-inventory"],
+              cwd=root,
+              check=True,
+              env=clean_env,
+          )
+          changed = [name for name in original if (root / name).read_bytes() != original[name]]
           output = Path(os.environ["GITHUB_OUTPUT"])
           if not changed:
               output.write_text("pushed=false\n", encoding="utf-8")
-              print("Locks already match the pinned compiler.")
+              print("Locks and inventory are already up to date.")
               raise SystemExit(0)
           parent = gh("GET", f"repos/{repo}/git/commits/{head_sha}")
           tree_entries = []
@@ -244,7 +252,7 @@ jobs:
               "POST",
               f"repos/{repo}/git/commits",
               {
-                  "message": "chore(deps): recompile hashed locks with pinned uv\n",
+                  "message": "chore(deps): recompile hashed locks and update tool inventory\n",
                   "tree": tree["sha"],
                   "parents": [head_sha],
               },
@@ -270,12 +278,12 @@ jobs:
           USED_APP: ${{ steps.app.outputs.token != '' }}
         run: |
           if [ "$USED_APP" = "true" ]; then
-            body="Recompiled the hashed requirement locks with the pinned uv compiler. The push starts CI on the new commit."
+            body="Recompiled the hashed requirement locks with the pinned uv compiler and updated the security tool inventory where needed. The push starts CI on the new commit."
           else
             # GITHUB_TOKEN pushes start no pull_request run, and dispatched
             # checks do not count toward required checks. The dispatched run is
             # informational; close and reopen to run the required checks.
             gh workflow run ci.yml --ref "$HEAD_REF" || echo "::warning::Could not dispatch CI."
-            body="Recompiled the hashed requirement locks with the pinned uv compiler. The GitHub App secrets are not set, so required checks did not start: close and reopen this pull request to run them."
+            body="Recompiled the hashed requirement locks with the pinned uv compiler and updated the security tool inventory where needed. The GitHub App secrets are not set, so required checks did not start: close and reopen this pull request to run them."
           fi
           gh pr comment "$PR_NUMBER" --body "$body" || echo "::warning::Could not comment on the pull request."

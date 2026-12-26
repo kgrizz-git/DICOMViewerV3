@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Agent instructions – DICOM Viewer V3
 
-**Last updated:** 2026-10-21
+**Last updated:** 2026-12-26
 
 **Table of contents** for agents: operational facts here; architecture, module tree, and harness checks linked below (progressive disclosure per [harness engineering](https://openai.com/index/harness-engineering/)).
 
@@ -43,7 +43,7 @@ From project root, after activation:
 - Harness docs check: `python scripts/check_repo_harness.py`
 - Architecture boundaries: `python scripts/check_architecture_boundaries.py`
 
-If no venv exists: `python -m venv .venv`, activate, `pip install -r requirements.txt`. To change dependencies, edit the `requirements*.in` floors, run `python scripts/compile_requirements.py`, and commit the hashed `.txt` locks with them (never hand-edit a `.txt`; CI job `requirements-lock` checks it).
+If no venv exists: `python -m venv .venv`, activate, `pip install -r requirements.txt`. To change dependencies, edit the `requirements*.in` floors, run `python scripts/compile_requirements.py`, run `python scripts/check_version_references.py --fix`, and commit the hashed `.txt` locks with them (never hand-edit a `.txt`; CI job `requirements-lock` checks it).
 
 ## Native VTK tests in the agent sandbox
 
