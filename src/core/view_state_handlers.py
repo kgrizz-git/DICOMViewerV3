@@ -124,6 +124,20 @@ def update_zoom_wl_status_from_view_state(vsm: Any) -> None:
     )
 
 
+def regenerate_series_thumbnail_from_view_state(
+    vsm: Any, center: float, width: float, use_rescaled: bool
+) -> None:
+    """Redraw the current series' navigator thumbnail with the given W/L."""
+    study_uid, series_uid = vsm.current_study_uid, vsm.current_series_uid
+    if not (vsm.series_navigator and study_uid and series_uid):
+        return
+    datasets = vsm.current_studies.get(study_uid, {}).get(series_uid)
+    if datasets:
+        vsm.series_navigator.regenerate_series_thumbnail(
+            study_uid, series_uid, datasets[0], center, width, use_rescaled
+        )
+
+
 def _is_dataset_monochrome1(dataset: Any) -> bool:
     """Return True if the dataset has PhotometricInterpretation == MONOCHROME1."""
     return dataset_photometric_interpretation(dataset) == MONOCHROME1
