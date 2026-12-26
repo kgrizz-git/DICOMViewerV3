@@ -11,6 +11,7 @@ from PySide6.QtCore import QPointF
 
 from core.view_state_inversion import get_persisted_user_inversion
 from gui.view_state_manager import ViewStateManager
+from gui.window_level_controls import WindowLevelControls
 
 
 def _dataset(study: str = "study", series: str = "series", number: int = 2):
@@ -233,28 +234,96 @@ def test_reset_view_recalculates_missing_window_level_from_series_range() -> Non
     manager.window_level_controls.set_ranges.assert_called_once_with((0.0, 100.0), (1.0, 100.0))
 
 
-def test_reset_view_converts_saved_rescaled_window_level_to_raw() -> None:
+def _manager_with_rescale_turned_off(center: float | None, width: float | None) -> ViewStateManager:
+    """Show a CT series whose defaults are in HU, then switch the display to raw values."""
     manager = _manager()
-    manager.current_dataset = _dataset()
-    manager.use_rescaled_values = False
-    manager.rescale_slope = 2.0
-    manager.rescale_intercept = -10.0
-    sid = manager.get_series_identifier(manager.current_dataset)
-    manager.series_defaults[sid] = {
+    dataset = _dataset()
+    manager.current_dataset = dataset
+    manager.current_study_uid = "study"
+    manager.current_series_uid = "series"
+    manager.current_studies = {"study": {"series": [dataset]}}
+    manager.rescale_slope, manager.rescale_intercept = 1.0, -1024.0
+    manager.series_defaults[manager.get_series_identifier(dataset)] = {
         "zoom": 1.0,
-        "window_center": 20.0,
-        "window_width": 40.0,
+        "window_center": center,
+        "window_width": width,
         "use_rescaled_values": True,
     }
-    manager.dicom_processor.get_pixel_value_range.return_value = (0.0, 100.0)
-    manager.dicom_processor.convert_window_level_rescaled_to_raw.return_value = (15.0, 20.0)
+
+    processor = manager.dicom_processor
+
+    def pixel_range(_data, apply_rescale):
+        return (-1024.0, 976.0) if apply_rescale else (0.0, 2000.0)
+
+    processor.get_pixel_value_range.side_effect = pixel_range
+    processor.get_series_pixel_value_range.side_effect = pixel_range
+    processor.convert_window_level_rescaled_to_raw.side_effect = (
+        lambda wc, ww, slope, intercept: ((wc - intercept) / slope, ww / slope)
+    )
+    manager.use_rescaled_values = True
+    manager.current_window_center, manager.current_window_width = -600.0, 1500.0
+    manager.handle_rescale_toggle(False)
+    assert manager.current_window_center == 424.0
+    return manager
+
+
+def test_reset_view_after_rescale_off_restores_window_level_in_stored_mode() -> None:
+    manager = _manager_with_rescale_turned_off(-600.0, 1500.0)
 
     manager.reset_view(skip_redisplay=True)
 
-    assert (manager.current_window_center, manager.current_window_width) == (15.0, 20.0)
-    manager.dicom_processor.convert_window_level_rescaled_to_raw.assert_called_once_with(
-        20.0, 40.0, 2.0, -10.0
-    )
+    assert manager.use_rescaled_values is True
+    assert (manager.current_window_center, manager.current_window_width) == (-600.0, 1500.0)
+
+
+def test_reset_view_after_rescale_off_restores_control_ranges() -> None:
+    """A raw-value range would clip a negative HU centre."""
+    manager = _manager_with_rescale_turned_off(-600.0, 1500.0)
+
+    manager.reset_view(skip_redisplay=True)
+
+    manager.window_level_controls.set_ranges.assert_called_with((-1024.0, 976.0), (1.0, 2000.0))
+    assert manager.get_series_pixel_range() == (-1024.0, 976.0)
+
+
+def test_reset_view_does_not_report_the_range_change_as_a_user_change(qapp) -> None:
+    """The raw centre 1524 lies above the padded HU range, so set_ranges clips it."""
+    manager = _manager_with_rescale_turned_off(500.0, 2000.0)
+    controls = WindowLevelControls()
+    controls.set_ranges((0.0, 2000.0), (1.0, 2000.0))
+    controls.set_window_level(1524.0, 2000.0, block_signals=True)
+    manager.window_level_controls = controls
+    changes: list[tuple[float, float]] = []
+    controls.window_changed.connect(lambda center, width: changes.append((center, width)))
+
+    manager.reset_view(skip_redisplay=True)
+
+    assert changes == []
+    assert controls.signalsBlocked() is False
+    assert controls.get_window_level() == (500.0, 2000.0)
+
+
+def test_reset_view_without_stored_zoom_keeps_the_current_pixel_range() -> None:
+    manager = _manager_with_rescale_turned_off(None, None)
+    assert manager.current_dataset is not None
+    manager.series_defaults[manager.get_series_identifier(manager.current_dataset)] = {
+        "image_inverted": True
+    }
+
+    manager.reset_view(skip_redisplay=True)
+
+    assert manager.use_rescaled_values is False
+    assert manager.get_series_pixel_range() == (0.0, 2000.0)
+
+
+def test_reset_view_after_rescale_off_recalculates_missing_window_level_in_stored_mode() -> None:
+    manager = _manager_with_rescale_turned_off(None, None)
+    manager.dicom_processor.get_window_level_from_dataset.return_value = (40.0, 400.0, True)
+
+    manager.reset_view(skip_redisplay=True)
+
+    assert manager.use_rescaled_values is True
+    assert (manager.current_window_center, manager.current_window_width) == (40.0, 400.0)
 
 
 @patch("core.view_state_handlers.update_zoom_wl_status_from_view_state")

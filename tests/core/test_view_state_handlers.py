@@ -138,6 +138,33 @@ class TestOnResetAllViews:
             dataset, app.current_studies, "s1", "se1", 2, preserve_view_override=False
         )
 
+    def test_mpr_pane_redisplays_its_own_slice_and_other_panes_still_reset(self):
+        panes = {
+            idx: {
+                "view_state_manager": MagicMock(current_dataset=SimpleNamespace()),
+                "slice_display_manager": MagicMock(),
+            }
+            for idx in (0, 1)
+        }
+        app = _make_app(
+            subwindow_managers=panes,
+            subwindow_data={
+                0: {"is_mpr": True, "mpr_result": object(), "mpr_slice_index": 10},
+                # Marked as MPR without a result: still falls back to the 2D slice.
+                1: {"is_mpr": True, "mpr_result": None},
+            },
+        )
+        app._get_subwindow_dataset.return_value = SimpleNamespace()
+        app._mpr_controller = MagicMock()
+        view_state_handlers.on_reset_all_views(app)
+        panes[0]["view_state_manager"].reset_view.assert_called_once_with(skip_redisplay=True)
+        panes[0]["slice_display_manager"].display_slice.assert_not_called()
+        app._mpr_controller.display_mpr_slice.assert_called_once_with(0, 10)
+        app._mpr_controller._get_image_viewer.assert_called_once_with(0)
+        viewer = app._mpr_controller._get_image_viewer.return_value
+        viewer.fit_to_view.assert_called_once_with(center_image=True)
+        panes[1]["slice_display_manager"].display_slice.assert_called_once()
+
     def test_display_slice_falls_back_to_data_current_dataset(self):
         vsm = MagicMock(current_dataset=SimpleNamespace())
         sdm = MagicMock()

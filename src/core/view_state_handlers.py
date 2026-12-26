@@ -51,6 +51,13 @@ def on_reset_all_views(app: Any) -> None:
 
             if idx in app.subwindow_data:
                 data = app.subwindow_data[idx]
+                if data.get("is_mpr") and data.get("mpr_result") is not None:
+                    # display_slice would replace the MPR image with its source slice.
+                    app._mpr_controller.display_mpr_slice(idx, data.get("mpr_slice_index", 0))
+                    image_viewer = app._mpr_controller._get_image_viewer(idx)
+                    if image_viewer is not None:
+                        image_viewer.fit_to_view(center_image=True)
+                    continue
                 dataset = app._get_subwindow_dataset(idx)
                 if dataset is None:
                     dataset = data.get("current_dataset")
