@@ -224,15 +224,15 @@ like a CVE.
 **Suppressions.** `--ignore-vuln` entries on the application audit each need a
 reason and an unblock condition, recorded next to the flag in `ci.yml`, and are
 reviewed on the date noted there. Audited 2026-09-07: four of the five entries
-matched nothing in the current dependency set and were removed. The one that
-remains is `PYSEC-2026-2266` (pydicom 2.4.5, fixed in 3.0.2), which cannot be
-cleared while pylinac caps `pydicom<3`.
+matched nothing in the current dependency set and were removed. Two remain:
+`PYSEC-2026-2266`, a false positive on pydicom 2.4.5 (which carries the backported
+fix), and `CVE-2026-137940` (Pillow `ImageMath`, no fixed release yet).
 
 `security/pip-audit-exceptions.md` is the single source of truth for suppressions.
 The `osv-scanner (locked dependencies)` job reads `osv-scanner.toml`, whose
-`[[IgnoredVulns]]` entries each need `id`, `ignoreUntil` and `reason`. The only
-app-lane entry is `PYSEC-2026-2266`, and OSV also filters its aliases
-(`CVE-2026-32711`, `GHSA-v856-2rf8-9f28`). `tests/test_osv_scanner_config.py`
+`[[IgnoredVulns]]` entries each need `id`, `ignoreUntil` and `reason`. The entries
+are `PYSEC-2026-2266` and `GHSA-rr9w-vmjp-9cg9`, and OSV also filters their aliases
+(`CVE-2026-32711`, `GHSA-v856-2rf8-9f28`, `CVE-2026-137940`). `tests/test_osv_scanner_config.py`
 fails when an entry lacks a reason or a future date, when an ID has no row in
 the exceptions record, or when an app-lane row is in neither the `ci.yml`
 `pip-audit` flags nor `osv-scanner.toml`. Never add a broad ignore.
