@@ -1,6 +1,6 @@
 # Developer setup and troubleshooting
 
-**Last updated:** 2026-11-01
+**Last updated:** 2026-12-24
 
 Use this page with [CONTRIBUTING.md](CONTRIBUTING.md) (hooks, CI, releases), [AGENTS.md](../AGENTS.md) (venv, module layout, agents), and [tests/README.md](../tests/README.md).
 
@@ -76,7 +76,7 @@ The runtime decoder stack is defined in `requirements.in` (locked in `requiremen
 
 ### Python version and native wheels (Windows)
 
-- **Python 3.12+** is required for the full `requirements.in` stack because `numpy>=2.5.1` requires it. Python 3.12 is the supported CI baseline; on Windows it also has pre-built wheels for packages such as **pyjpegls**.
+- **Python 3.12+** is required for the full `requirements.in` stack because `numpy>=2.5.5` requires it. Python 3.12 is the supported CI baseline; on Windows it also has pre-built wheels for packages such as **pyjpegls**.
 - If **`pip install` fails building pyjpegls** with *Microsoft Visual C++ 14.0 or greater is required*, switch the venv to **Python 3.12** or install [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the C++ workload.
 
 ### Parallels / network home paths (Windows guests)
@@ -98,7 +98,7 @@ what the launchers, CI, frozen builds and `pip-audit` install and scan.
 
 After editing a `.in` file, run `python scripts/compile_requirements.py` (add
 `--upgrade` to re-resolve to the newest versions) and commit the `.in` and `.txt`
-files together. It needs network access and `uv==0.13.5`, which
+files together. It needs network access and `uv==0.13.9`, which
 `requirements-dev.txt` installs. The lock is universal: one file is valid on Windows,
 macOS and Linux for Python 3.12. Never hand-edit a `.txt` lock. CI **Requirements
 locks match** (`python scripts/check_requirements_lock.py`) recompiles with the
