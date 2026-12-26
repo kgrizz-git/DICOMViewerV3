@@ -121,6 +121,24 @@ def test_phi_tool_version_is_never_auto_recorded(repo: Path) -> None:
     assert path.read_text(encoding="utf-8") == before
 
 
+def test_fix_inventory_needs_only_requirements_and_inventory(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The Dependabot workflow runs this without the license table or any other file."""
+    (repo / cvr.LICENSES).unlink()
+    readme = _write(repo, "README.md", "numpy==1.0")
+    path = repo / cvr.INVENTORY
+    current = path.read_text(encoding="utf-8")
+    path.write_text(current.replace("0.17.6", "0.17.3"), encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["check", "--root", str(repo), "--fix-inventory"])
+
+    assert cvr.main() == 0
+
+    assert path.read_text(encoding="utf-8") == current
+    assert readme.read_text(encoding="utf-8") == "numpy==1.0"
+    assert capsys.readouterr().out == ""
+
+
 def test_missing_license_row_is_reported(repo: Path) -> None:
     _write(repo, "requirements.in", "numpy>=2.5.5\npydicom>=2.4.5,<3\nvtk>=9.7.2\n")
     assert cvr.find_problems(repo) == [f"{cvr.LICENSES}: no row for vtk"]

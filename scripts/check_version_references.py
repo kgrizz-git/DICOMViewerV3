@@ -193,8 +193,19 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
     parser.add_argument("--fix", action="store_true", help="Rewrite stale version numbers.")
+    parser.add_argument(
+        "--fix-inventory",
+        action="store_true",
+        help="Update only the inventory, and leave other problems to the full check.",
+    )
     args = parser.parse_args()
     root = args.root.resolve()
+    if args.fix_inventory:
+        # The Dependabot workflow has only the requirement files and the inventory.
+        check_inventory(root, fix=True)
+        for problem in check_inventory(root):
+            print(problem)
+        return 0
     if args.fix:
         before = find_problems(root)
         check_inventory(root, fix=True)

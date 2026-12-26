@@ -474,7 +474,7 @@
       "id": "pip-licenses",
       "category": "license-compliance",
       "purpose": "Generate the third-party dependency/license inventory.",
-      "install_scope": "application development venv and release-evidence build env (5.5.5)",
+      "install_scope": "application development venv and release-evidence build env",
       "install_reference": "requirements-dev.in",
       "tested_version": "5.5.5 (dev and release-evidence)",
       "enforcement": [
