@@ -4,6 +4,10 @@
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
 
+## 2026-12-26
+
+- **Scaling tests now measure CPU time.** `test_get_all_tags_mode_b_perf_gate_enhanced_multiframe` failed at 7.6x and 8.8x (limit 6.8x) on unchanged code while other programs had an 18-core Mac at a load above 30. CPU time and call count both grew 4.00x for 4x the frames, so only waiting was non-linear. `fastest_pair` in `tests/perf_budget.py` now uses `time.process_time` and repeats each call for at least 0.2 s, because the Windows CPU clock advances in steps of about 16 ms.
+
 ## 2026-12-24
 
 - **GitHub Actions bumps (from Dependabot #224).** CodeQL action 4.39.5, scan-action 7.4.3, TruffleHog 3.100.1, setup-msys2 2.34.0, action-gh-release 3.0.5, create-github-app-token 3.4.0, and sonarqube-scan-action 8.5.1. The SonarQube action is allowlisted by exact commit, so its bump also updates `APPROVED_SONARQUBE_CLOUD_ACTION` in `scripts/check_repo_harness.py`, the version comment in `ci.yml`, and `security/security-tool-inventory.json`. Dependabot changes only the SHA, so its own PRs for this action fail CI.

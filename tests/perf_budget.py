@@ -4,9 +4,10 @@ The suite runs under ``pytest-cov`` with ``-n auto`` on shared hardware, so an
 absolute wall-clock budget measures scheduler contention as much as the code
 under test: the same parse can take tens of milliseconds on an idle laptop and
 seconds on a loaded machine. These helpers compare two sizes inside one
-process instead. Alternating the two measurements keeps a load spike from
-landing on only one of them, and keeping the fastest observation of each
-discards a one-off stall without hiding a regression that slows every run.
+process instead, using CPU time so that waiting for a busy machine does not
+count. Alternating the two measurements keeps a load spike from landing on only
+one of them, and keeping the fastest observation of each discards a one-off
+stall without hiding a regression that slows every run.
 """
 
 from __future__ import annotations
@@ -15,6 +16,22 @@ import math
 import time
 from collections.abc import Callable
 
+# Windows advances process_time in steps of about 16 ms, so each measurement
+# must span many steps for the ratio between two of them to mean anything.
+_MIN_SAMPLE_SECONDS = 0.2
+
+
+def _cpu_seconds_per_call(func: Callable[[], object]) -> float:
+    """Run ``func`` until the sample is long enough; return CPU time per call."""
+    calls = 0
+    start = time.process_time()
+    while True:
+        func()
+        calls += 1
+        elapsed = time.process_time() - start
+        if elapsed >= _MIN_SAMPLE_SECONDS:
+            return elapsed / calls
+
 
 def fastest_pair(
     first: Callable[[], object],
@@ -22,7 +39,7 @@ def fastest_pair(
     *,
     repeats: int = 3,
 ) -> tuple[float, float]:
-    """Time two operations alternately; return each one's fastest run.
+    """Time two operations alternately; return each one's fastest CPU time.
 
     Args:
         first: The smaller workload.
@@ -31,7 +48,7 @@ def fastest_pair(
             operations are timed in both orders and each gets a warm run.
 
     Returns:
-        ``(first_seconds, second_seconds)``, each the minimum observation.
+        ``(first_seconds, second_seconds)``, each the minimum per-call CPU time.
     """
     if repeats < 2:
         raise ValueError(
@@ -45,9 +62,7 @@ def fastest_pair(
         if index % 2:
             order = tuple(reversed(order))
         for func, is_first in order:
-            start = time.perf_counter()
-            func()
-            elapsed = time.perf_counter() - start
+            elapsed = _cpu_seconds_per_call(func)
             if is_first:
                 first_best = min(first_best, elapsed)
             else:
@@ -68,12 +83,12 @@ def assert_near_linear(
     ``size_ratio`` is how much more work the larger measurement does. Linear
     growth costs ``size_ratio`` times as much; quadratic growth costs
     ``size_ratio ** 2``. The allowance covers cache, allocator, and scheduling
-    noise, so pick it below ``size_ratio`` (otherwise a quadratic regression
+    noise that CPU time still sees, so pick it below ``size_ratio`` (otherwise a quadratic regression
     still passes).
 
     Args:
-        small_seconds: Fastest time for the smaller workload.
-        large_seconds: Fastest time for the larger workload.
+        small_seconds: Fastest CPU time for the smaller workload.
+        large_seconds: Fastest CPU time for the larger workload.
         size_ratio: Larger workload size divided by smaller workload size.
         allowance: Permitted multiple above linear growth.
         label: Operation name for the failure message.
@@ -82,7 +97,7 @@ def assert_near_linear(
     observed = large_seconds / small_seconds
     limit = size_ratio * allowance
     assert observed < limit, (
-        f"{label}: {observed:.2f}x time for {size_ratio:g}x work "
+        f"{label}: {observed:.2f}x CPU time for {size_ratio:g}x work "
         f"(limit {limit:.1f}x; small={small_seconds * 1000:.1f} ms, "
         f"large={large_seconds * 1000:.1f} ms). Time grew faster than the "
         "workload; this is a scaling regression, not machine load."
