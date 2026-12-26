@@ -136,7 +136,7 @@ jobs:
           # (pip took ~45s here even with a warm wheel cache). Pinned so CI is
           # reproducible; bump deliberately. Other jobs keep pip, and so do the
           # launch scripts, so pip resolution is still exercised in CI.
-          python -m pip install "uv==0.13.5"
+          python -m pip install "uv==0.13.9"
           # requirements-dev.txt is the hashed lock of requirements-dev.in; it includes the app lock plus lizard, pytest-cov, etc.
           uv pip install --system --require-hashes -r requirements-dev.txt
 
@@ -187,7 +187,7 @@ jobs:
 
       - name: Install Python dependencies
         run: |
-          python -m pip install "uv==0.13.5"
+          python -m pip install "uv==0.13.9"
           uv pip install --system --require-hashes -r requirements-dev.txt
 
       - name: Run tests
@@ -224,7 +224,7 @@ jobs:
 
       - name: Install Python dependencies
         run: |
-          python -m pip install "uv==0.13.5"
+          python -m pip install "uv==0.13.9"
           # Use uv's standalone Python: the macOS 15+/26 Local Network
           # Privacy wait stalls setup-python's interpreter ~35 s in
           # socket.getfqdn() reverse lookups (runner-images #14409).
@@ -342,7 +342,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install lizard
-        run: pip install "lizard==1.24.3"
+        run: pip install "lizard==1.26.1"
 
       - name: Enforce repository complexity ratchet
         run: python scripts/git_hook_line_complexity.py --all
@@ -449,24 +449,15 @@ jobs:
       - name: Install pip-audit
         run: pip install "pip-audit>=2.10.1"
 
-      # presidio-image-redactor 0.0.61 caps pillow<13.0.0, so this isolated
-      # environment resolves to Pillow 12.x (12.3.0), while the app lock is on
-      # 13.0.0. New Pillow advisories keep landing, so a per-ID ignore list
-      # does not hold. scripts/audit_phi_tools.py tolerates one general rule:
-      # a Pillow advisory, Pillow 12.x installed, lowest fix version 13.0.0,
-      # plus explicit reviewed reachability exceptions (currently
-      # CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9; see the exceptions file). It
-      # fails on advisories in any other package, on Pillow findings with no fix
-      # or a different fix unless explicitly reviewed, on Pillow below 12.0.0,
-      # and when Pillow >= 13 is installed (stale exception). Non-Pillow
-      # dependencies that pip-audit skips (the direct-URL en-core-web-lg and
-      # dicom-phi-scan) print as "skipped:" and do not fail. The
-      # environment is never shipped. Unblocks when a presidio-image-redactor
-      # release allows pillow>=13. Review by 2026-12-31; see
-      # security/pip-audit-exceptions.md.
+      # The PHI environment is on Pillow 13.0.0, like the app, so it needs the
+      # same reviewed CVE-2026-137940 exception (no fixed release yet; no
+      # ImageMath caller in this environment, checked 2026-12-24). Remove both
+      # ignores together. pip-audit lists the direct-URL en-core-web-lg and
+      # dicom-phi-scan as skipped, which does not fail the job. Review by
+      # 2026-12-31; see security/pip-audit-exceptions.md.
       - name: Run pip-audit for isolated PHI tooling
         run: |
-          if ! python scripts/audit_phi_tools.py; then
+          if ! pip-audit --requirement requirements-phi-tools.txt --ignore-vuln CVE-2026-137940; then
             echo "::warning title=PHI tooling audit::pip-audit could not clear \
           requirements-phi-tools.txt. This is advisory and does not block the \
           merge, but check whether it is a real vulnerability, a dependency \
@@ -722,7 +713,7 @@ jobs:
           python-version: "3.12"
       - name: Install the pinned lock compiler
         # Must equal UV_VERSION in scripts/compile_requirements.py (a unit test checks it).
-        run: python -m pip install "uv==0.13.5"
+        run: python -m pip install "uv==0.13.9"
       - name: Check that requirements*.txt match requirements*.in
         run: python scripts/check_requirements_lock.py
 

@@ -3,7 +3,7 @@
 **Status:** Implemented on the branch. Build Executables run 39093453422 (2026-10-18, commit `0a2f1ce`) passed on Windows, macOS, and Ubuntu, including a from-source Windows LGPL compile and the frozen-bundle audit. The pinned LGPL release was later bumped from 7.1.5 to **9.1** (same configure line; `mpeg4`/`mpeg2video`/`mpeg` audit verified). Signing and a launched-process `_MEIPASS` check remain open.
 **Priority:** P0 — commercial-release Tier 0 blocker
 **TO_DO ref:** Release / Product — [Commercial Release Readiness](../../COMMERCIAL_RELEASE_READINESS.md) item #2 ("Replace `imageio-ffmpeg` — bundled FFmpeg 7.1 binary is a GPL build"); [License & library compliance](LICENSE_AND_COMPLIANCE_PLAN.md) §0b
-**Last updated:** 2026-12-18
+**Last updated:** 2026-12-24
 **Owner:** product/release
 
 This plan is an engineering recommendation, not a legal opinion. Counsel still reviews the final notice text and source offer before a paid release.
@@ -12,9 +12,9 @@ This plan is an engineering recommendation, not a legal opinion. Counsel still r
 
 ## 1. Background & Verified Finding
 
-`requirements.txt` pins `imageio==2.38.1` and `imageio-ffmpeg==0.6.0` for cine video export (**File → Export Cine As…**).
+`requirements.txt` pins `imageio==2.38.2` and `imageio-ffmpeg==0.8.1` for cine video export (**File → Export Cine As…**).
 
-The `imageio-ffmpeg` Python wrapper metadata (`.dist-info/METADATA`) declares **BSD-2-Clause**, so `scripts/check_dependency_licenses.py` does not see the native binary. Direct inspection of the vendored FFmpeg 7.1 binary inside the `imageio-ffmpeg==0.6.0` wheel on **2026-10-17** confirmed a **GPLv3-applicable build**. On macOS arm64 the binary is `imageio_ffmpeg/binaries/ffmpeg-macos-aarch64-v7.1`, and `ffmpeg -version` reports:
+The `imageio-ffmpeg` Python wrapper metadata (`.dist-info/METADATA`) declares **BSD-2-Clause**, so `scripts/check_dependency_licenses.py` does not see the native binary. Direct inspection of the vendored FFmpeg 7.1 binary inside the `imageio-ffmpeg==0.6.0` wheel on **2026-10-17** confirmed a **GPLv3-applicable build**. On macOS arm64 the binary is `imageio_ffmpeg/binaries/ffmpeg-macos-aarch64-v7.1`, and `ffmpeg -version` reports the configuration below. The 0.8.1 wheel's FFmpeg 9.0 binary was checked on **2026-12-24** and is also a GPL build.
 
 ```text
 configuration: --prefix=/Volumes/tempdisk/sw ... --enable-gpl --enable-libx264 --enable-libx265 ... --enable-libvidstab ... --enable-postproc ...
@@ -56,10 +56,10 @@ Odd frame sizes can add `-vf scale=...` (default macro-block size 16). A replace
 
 ### 2.2 How `imageio-ffmpeg` 0.6.0 finds the binary
 
-`get_ffmpeg_exe()` in `imageio_ffmpeg._utils` (verified in the project venv):
+`get_ffmpeg_exe()` in `imageio_ffmpeg._utils` (verified in the project venv with 0.6.0):
 
 1. `os.getenv("IMAGEIO_FFMPEG_EXE")` — returned immediately when non-empty. **Not cached. Not checked for existence.**
-2. `_get_ffmpeg_exe()` — `@lru_cache`. Wheel file under `imageio_ffmpeg/binaries/` (`ffmpeg-<platform>-v7.1*`). This is the GPL binary.
+2. `_get_ffmpeg_exe()` — `@lru_cache`. Wheel file under `imageio_ffmpeg/binaries/` (`ffmpeg-<platform>-v7.1*` in 0.6.0, `v9.0*` in 0.8.1). This is the GPL binary.
 3. `sys.prefix/bin/ffmpeg`, or on Windows `sys.prefix/Library/bin/ffmpeg.exe`. This is the interpreter prefix, not `$CONDA_PREFIX`.
 4. The command name `ffmpeg` on `PATH` (the string `"ffmpeg"`, after a `-version` probe). Not `shutil.which`.
 

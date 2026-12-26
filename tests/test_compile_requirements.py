@@ -228,7 +228,7 @@ def test_workflows_install_docs_tooling_from_hashed_lock(workflow: str) -> None:
 def test_docs_input_holds_zensical_and_pyyaml_floors_matching_dev() -> None:
     docs = (_ROOT / "requirements-docs.in").read_text(encoding="utf-8")
     dev = (_ROOT / "requirements-dev.in").read_text(encoding="utf-8")
-    for line in ("zensical>=0.0.72,<0.1", "PyYAML>=6.0.3"):
+    for line in ("zensical>=0.1.3,<0.2", "PyYAML>=6.0.4"):
         assert re.search(rf"^{re.escape(line)}$", docs, re.MULTILINE)
         assert re.search(rf"^{re.escape(line)}$", dev, re.MULTILINE)
 
@@ -495,7 +495,7 @@ def test_untrusted_input_check_allows_plain_lines(tmp_path: Path) -> None:
     (tmp_path / "requirements-dev.in").write_text(
         "-r requirements.in\n"
         "-c requirements.txt\n"
-        "uv==0.13.5  # pinned\n"
+        "uv==0.13.9  # pinned\n"
         'colorama==0.4.6 ; sys_platform == "win32" \\\n'
         "    --hash=sha256:" + "a" * 64 + "\n",
         encoding="utf-8",
