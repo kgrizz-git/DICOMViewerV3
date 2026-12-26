@@ -11,6 +11,7 @@ All notable changes to DICOM Viewer V3 are documented here. The format is based 
 
 ### Fixed
 - **Early window/level changes stick:** Changing window/level, choosing a preset, or toggling rescale in the first moment after a series appeared could be undone a tenth of a second later. The change now stays, and **Reset View** still returns to the series defaults. **Semantic versioning note: patch** (bug fix; no version bump while `0.5.0` is still unreleased).
+- **Reset All Views keeps MPR images:** **Reset All Views** replaced the image in an MPR pane with the original 2D slice. The pane now keeps its MPR slice and is refitted. **Semantic versioning note: patch** (bug fix; no version bump while `0.5.0` is still unreleased).
 - **Reset View after switching rescale off or on:** **Reset View** restored the original rescale setting but not the matching window/level, so a lung CT, for example, could turn dark on the next slice. The window/level sliders also kept the wrong range. Both are now restored. **Semantic versioning note: patch** (bug fix; no version bump while `0.5.0` is still unreleased).
 - **pypdf security floor:** `requirements.in` now requires `pypdf>=7.2.0`, which fixes CVE-2026-150312 / GHSA-vxwm-8m4v-3m2w (and retains the earlier PDF security fixes). The locks were recompiled (pypdf 7.4.2). **Semantic versioning note: patch** (security fix; no version bump while `0.5.0` is still unreleased).
 
