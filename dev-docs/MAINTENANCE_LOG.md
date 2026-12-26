@@ -4,6 +4,10 @@
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
 
+## 2026-12-26
+
+- **Version drift check.** `scripts/check_version_references.py` runs inside the repo harness check. It fails when a `package==X` or `>=X` copy in workflows, code, or current-state docs is older than the requirements files, when the security tool inventory disagrees with a lock, or when a direct app dependency has no bundled-license row. `--fix` rewrites the version numbers. CI now installs the locked ruff instead of `ruff>=0.12.0`, and two tests no longer hard-code versions that change with each bump.
+
 ## 2026-12-24
 
 - **GitHub Actions bumps (from Dependabot #224).** CodeQL action 4.39.5, scan-action 7.4.3, TruffleHog 3.100.1, setup-msys2 2.34.0, action-gh-release 3.0.5, create-github-app-token 3.4.0, and sonarqube-scan-action 8.5.1. The SonarQube action is allowlisted by exact commit, so its bump also updates `APPROVED_SONARQUBE_CLOUD_ACTION` in `scripts/check_repo_harness.py`, the version comment in `ci.yml`, and `security/security-tool-inventory.json`. Dependabot changes only the SHA, so its own PRs for this action fail CI.

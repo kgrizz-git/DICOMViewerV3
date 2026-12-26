@@ -21,7 +21,7 @@ Outputs:
 
 Requirements:
     - PySide6
-    - VTK >= 9.3.0
+    - VTK >= 9.7.2
     - SimpleITK (for MprVolume)
 """
 

@@ -1003,7 +1003,7 @@ If Qt-related errors occur:
 - [SmartScreen reputation for Windows app developers](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
 - [Azure Artifact Signing (formerly Trusted Signing)](https://learn.microsoft.com/en-us/azure/artifact-signing/overview) and its [GitHub Action](https://github.com/Azure/artifact-signing-action)
 - [SignPath open-source program](https://signpath.io/solutions/open-source-community)
-- [PyInstaller GHSA-9fxf-4qw3-ghmr](https://github.com/pyinstaller/pyinstaller/security/advisories/GHSA-9fxf-4qw3-ghmr) (onefile LPE; floor `pyinstaller>=6.22.1`)
+- [PyInstaller GHSA-9fxf-4qw3-ghmr](https://github.com/pyinstaller/pyinstaller/security/advisories/GHSA-9fxf-4qw3-ghmr) (onefile LPE; floor `pyinstaller>=6.22.3`)
 
 ## Build Scripts (Optional)
 

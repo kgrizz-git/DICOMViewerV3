@@ -129,7 +129,7 @@ Relaxing geometric gates or offsets changes **what geometry the software assumes
 
 ## 7. Known pylinac runtime warnings during nuclear runs (observed 2026-06-14)
 
-Emitted from **inside pylinac/scikit-image** during a nuclear-medicine analysis (env: `pylinac==3.43.2`, `scikit-image==0.26.0`). **Not fixed** — tracked in `TO_DO.md`.
+Emitted from **inside pylinac/scikit-image** during a nuclear-medicine analysis (env on 2026-06-14: `pylinac==3.43.2`, `scikit-image==0.26.0`). **Not fixed** — tracked in `TO_DO.md`.
 
 ### 7a. scikit-image deprecation: `remove_small_objects` / `remove_small_holes` (FutureWarning)
 - **Where:** `pylinac/nuclear.py:447-448` — `remove_small_objects(binary_frame, min_size=2)` and `remove_small_holes(binary_frame, area_threshold=2)`.

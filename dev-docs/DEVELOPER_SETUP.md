@@ -1,6 +1,6 @@
 # Developer setup and troubleshooting
 
-**Last updated:** 2026-12-24
+**Last updated:** 2026-12-26
 
 Use this page with [CONTRIBUTING.md](CONTRIBUTING.md) (hooks, CI, releases), [AGENTS.md](../AGENTS.md) (venv, module layout, agents), and [tests/README.md](../tests/README.md).
 
@@ -106,6 +106,12 @@ committed pins kept. It fails on a missing or non-uv lock, a package that is not
 resolution, a pin outside the `.in` floors, and hash or format drift. It catches an in-range bump of an app pin made only in `requirements.txt`, because the dev, build, and docs recompiles are constrained by the app lock. It does not catch
 a version bumped by hand only in the dev, build, or docs lock, because that is still a valid resolution. Do not run `pip-compile` on these files; it resolves for the host platform
 only and would drop the other platforms' packages.
+
+After changing a version, run `python scripts/check_version_references.py --fix`. It
+updates copies of that version in workflows, code, current-state docs, and the security
+tool inventory. Two things need a person: a license row for a new app dependency, and
+the inventory version of a PHI tool, which you record after running that tool. The repo
+harness check fails while a copy is out of date.
 
 A Dependabot pull request that edits these requirement files is recompiled by
 [`.github/workflows/dependabot-recompile-locks.yml`](../.github/workflows/dependabot-recompile-locks.yml).
