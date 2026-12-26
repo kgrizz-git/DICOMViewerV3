@@ -39,11 +39,19 @@ def _exception_rows() -> list[set[str]]:
     return rows
 
 
-def _pip_audit_ignores(job: str) -> set[str]:
+def _run_scripts(job: str) -> list[str]:
+    """Return each step's shell script with its comments removed."""
     workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    return [
+        re.sub(r"(?m)(^|\s)#.*$", r"\1", step.get("run", ""))
+        for step in workflow["jobs"][job]["steps"]
+    ]
+
+
+def _pip_audit_ignores(job: str) -> set[str]:
     found: set[str] = set()
-    for step in workflow["jobs"][job]["steps"]:
-        found |= set(re.findall(r"--ignore-vuln\s+([^\s;]+)", step.get("run", "")))
+    for script in _run_scripts(job):
+        found |= set(re.findall(r"--ignore-vuln\s+([^\s;]+)", script))
     return found
 
 
@@ -91,7 +99,9 @@ def test_pip_audit_ignores_are_recorded() -> None:
 
 def test_phi_audit_ignores_only_what_the_app_audit_ignores() -> None:
     """The PHI environment must not collect exceptions of its own unnoticed."""
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    runs = [s.get("run", "") for s in workflow["jobs"]["pip-audit-phi-tools"]["steps"]]
-    assert any("pip-audit --requirement requirements-phi-tools.txt" in r for r in runs)
+    # Anchored to the start of a line, so a comment or an echo does not count.
+    audit = re.compile(
+        r"(?m)^\s*(?:if\s+!\s+)?pip-audit --requirement requirements-phi-tools\.txt\s"
+    )
+    assert any(audit.search(script) for script in _run_scripts("pip-audit-phi-tools"))
     assert _pip_audit_ignores("pip-audit-phi-tools") <= _pip_audit_ignores("pip-audit")
