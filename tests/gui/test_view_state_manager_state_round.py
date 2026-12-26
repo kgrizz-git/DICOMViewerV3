@@ -11,6 +11,7 @@ from PySide6.QtCore import QPointF
 
 from core.view_state_inversion import get_persisted_user_inversion
 from gui.view_state_manager import ViewStateManager
+from gui.window_level_controls import WindowLevelControls
 
 
 def _dataset(study: str = "study", series: str = "series", number: int = 2):
@@ -283,6 +284,36 @@ def test_reset_view_after_rescale_off_restores_control_ranges() -> None:
 
     manager.window_level_controls.set_ranges.assert_called_with((-1024.0, 976.0), (1.0, 2000.0))
     assert manager.get_series_pixel_range() == (-1024.0, 976.0)
+
+
+def test_reset_view_does_not_report_the_range_change_as_a_user_change(qapp) -> None:
+    """The raw centre 1524 lies above the padded HU range, so set_ranges clips it."""
+    manager = _manager_with_rescale_turned_off(500.0, 2000.0)
+    controls = WindowLevelControls()
+    controls.set_ranges((0.0, 2000.0), (1.0, 2000.0))
+    controls.set_window_level(1524.0, 2000.0, block_signals=True)
+    manager.window_level_controls = controls
+    changes: list[tuple[float, float]] = []
+    controls.window_changed.connect(lambda center, width: changes.append((center, width)))
+
+    manager.reset_view(skip_redisplay=True)
+
+    assert changes == []
+    assert controls.signalsBlocked() is False
+    assert controls.get_window_level() == (500.0, 2000.0)
+
+
+def test_reset_view_without_stored_zoom_keeps_the_current_pixel_range() -> None:
+    manager = _manager_with_rescale_turned_off(None, None)
+    assert manager.current_dataset is not None
+    manager.series_defaults[manager.get_series_identifier(manager.current_dataset)] = {
+        "image_inverted": True
+    }
+
+    manager.reset_view(skip_redisplay=True)
+
+    assert manager.use_rescaled_values is False
+    assert manager.get_series_pixel_range() == (0.0, 2000.0)
 
 
 def test_reset_view_after_rescale_off_recalculates_missing_window_level_in_stored_mode() -> None:

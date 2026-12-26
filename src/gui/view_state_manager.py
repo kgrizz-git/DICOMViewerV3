@@ -550,7 +550,10 @@ class ViewStateManager:
                     else self._wl_ranges_from_pixel_extrema
                 )
                 center_range, width_range = compute_ranges(pixel_min, pixel_max)
+                # Clipping the old value to the new range must not count as a user change.
+                was_blocked = self.window_level_controls.blockSignals(True)
                 self.window_level_controls.set_ranges(center_range, width_range)
+                self.window_level_controls.blockSignals(was_blocked)
 
             unit = self.rescale_type if (self.use_rescaled_values and self.rescale_type) else None
             self.window_level_controls.set_unit(unit)
@@ -577,6 +580,9 @@ class ViewStateManager:
             self._load_reset_defaults_for_series(series_identifier)
         )
 
+        if reset_zoom is None:
+            return
+
         if reset_use_rescaled_values is None:
             reset_use_rescaled_values = (
                 self.rescale_slope is not None and self.rescale_intercept is not None
@@ -589,9 +595,6 @@ class ViewStateManager:
                 reset_window_center = recalc_wc
             if recalc_ww is not None:
                 reset_window_width = recalc_ww
-
-        if reset_zoom is None:
-            return
 
         self._apply_reset_rescale_and_wl_controls(
             reset_use_rescaled_values, reset_window_center, reset_window_width
@@ -630,17 +633,9 @@ class ViewStateManager:
         self, preset_wc: float, preset_ww: float, preset_is_rescaled: bool
     ) -> tuple[float, float]:
         """Convert preset W/L values to match the current rescale display mode."""
-        if preset_is_rescaled and not self.use_rescaled_values:
-            if is_usable_rescale_slope(self.rescale_slope) and self.rescale_intercept is not None:
-                return self.dicom_processor.convert_window_level_rescaled_to_raw(
-                    preset_wc, preset_ww, self.rescale_slope, self.rescale_intercept
-                )
-        elif not preset_is_rescaled and self.use_rescaled_values:
-            if is_usable_rescale_slope(self.rescale_slope) and self.rescale_intercept is not None:
-                return self.dicom_processor.convert_window_level_raw_to_rescaled(
-                    preset_wc, preset_ww, self.rescale_slope, self.rescale_intercept
-                )
-        return preset_wc, preset_ww
+        return self._convert_dataset_wl_to_use_rescaled(
+            preset_wc, preset_ww, preset_is_rescaled, self.use_rescaled_values
+        )
 
     def _match_window_to_presets(self, match_center: float, match_width: float) -> bool:
         """Return True if W/L matches a loaded preset."""
