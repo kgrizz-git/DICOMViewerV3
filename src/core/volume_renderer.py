@@ -13,7 +13,7 @@ Outputs:
     vtkRenderer ready for embedding in a ``QVTKRenderWindowInteractor``.
 
 Requirements:
-    VTK >= 9.7.2 (pip install vtk)
+    VTK (floor in requirements.in)
     SimpleITK (for ``sitk.GetArrayFromImage``)
     numpy
 """

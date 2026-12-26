@@ -15,7 +15,7 @@ Outputs:
 
 Requirements:
     - PySide6
-    - VTK >= 9.7.2
+    - VTK (floor in requirements.in)
 """
 
 from __future__ import annotations

@@ -32,7 +32,7 @@ This installs `requirements.txt` plus **detect-secrets** and the other developme
 uv tool install 'semgrep==1.178.0'
 ```
 
-For a one-off scan without a persistent tool installation, use `uvx --from 'semgrep==1.178.0' semgrep` in place of `semgrep` in the examples below. This explicit form also avoids an older `semgrep` executable left in an activated venv. The repository scan wrapper uses the same pinned version through `uvx` and requires it on `PATH`.
+For a one-off scan without a persistent tool installation, use `uvx --from 'semgrep==<version>' semgrep`, with the version from the command above, in place of `semgrep` in the examples below. This explicit form also avoids an older `semgrep` executable left in an activated venv. The repository scan wrapper uses the same pinned version through `uvx` and requires it on `PATH`.
 
 PhiScan and Microsoft Presidio run in a separate environment because Presidio's
 NumPy constraint conflicts with the application's NumPy requirement; see
@@ -61,7 +61,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install-trufflehog-v3.ps1 -Ve
 ### Step 3: Verify versions
 
 ```bash
-uvx --from 'semgrep==1.178.0' semgrep --version
+uvx semgrep --version  # runs the version installed in Step 1
 trufflehog --version
 detect-secrets --version
 ```
@@ -487,9 +487,9 @@ detect-secrets audit .secrets.baseline
 ### Semgrep not found
 
 ```bash
-# The scanner runs outside the project venv.
-uvx --from 'semgrep==1.178.0' semgrep --version
-uvx --from 'semgrep==1.178.0' semgrep --metrics=off --config=p/security-audit src/
+# The scanner runs outside the project venv. Install it as in Step 1, then:
+uvx semgrep --version
+uvx semgrep --metrics=off --config=p/security-audit src/
 ```
 
 ### TruffleHog takes too long
