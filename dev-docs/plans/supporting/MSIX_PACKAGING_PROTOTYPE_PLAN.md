@@ -1,6 +1,6 @@
 # MSIX Packaging Prototype Plan
 
-**Status:** Phase 1 passed in CI (2026-12-06); Phase 2 complete for the tested artifact (2026-12-21); Phase 3 open. The Store Individual account exists (2026-12-27).
+**Status:** Phase 1 passed in CI (2026-12-06); Phase 2 VM smoke checks complete for the tested artifact (2026-12-21), but Phase 2 stays open until a local Windows App Certification Kit (WACK) result is recorded (a pass, or each failure with a remediation); Phase 3 open. The Store Individual account exists (2026-12-27).
 **Priority:** P1
 **TO_DO ref:** Release / Product — "Prepare for distributed release" §3 (Microsoft Store)
 **Last updated:** 2026-12-27
