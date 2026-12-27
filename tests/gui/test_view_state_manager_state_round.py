@@ -166,6 +166,24 @@ def test_delayed_initial_state_keeps_an_early_rescale_toggle() -> None:
     assert (manager.current_window_center, manager.current_window_width) == (1064.0, 400.0)
 
 
+def test_range_change_for_a_new_series_is_not_an_early_user_change(qapp) -> None:
+    """Showing a series clips the previous series' values to the new slider range."""
+    manager = _manager_showing_series_with_defaults()
+    controls = WindowLevelControls()
+    controls.set_ranges((0.0, 60000.0), (1.0, 60000.0))
+    controls.set_window_level(50000.0, 60000.0, block_signals=True)
+    manager.window_level_controls = controls
+    controls.window_changed.connect(manager.handle_window_changed)
+    manager.current_window_center, manager.current_window_width = 40.0, 400.0
+
+    controls.set_ranges((-1000.0, 1000.0), (1.0, 2000.0))
+
+    assert (manager.current_window_center, manager.current_window_width) == (40.0, 400.0)
+    assert manager.window_level_user_modified is False
+    assert manager._wl_changed_since_series_shown is False
+    assert controls.signalsBlocked() is False
+
+
 def test_reset_view_discards_an_early_change_before_the_timer() -> None:
     manager = _manager_showing_series_with_defaults()
     dataset = _dataset()

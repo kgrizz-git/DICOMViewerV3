@@ -550,10 +550,7 @@ class ViewStateManager:
                     else self._wl_ranges_from_pixel_extrema
                 )
                 center_range, width_range = compute_ranges(pixel_min, pixel_max)
-                # Clipping the old value to the new range must not count as a user change.
-                was_blocked = self.window_level_controls.blockSignals(True)
                 self.window_level_controls.set_ranges(center_range, width_range)
-                self.window_level_controls.blockSignals(was_blocked)
 
             unit = self.rescale_type if (self.use_rescaled_values and self.rescale_type) else None
             self.window_level_controls.set_unit(unit)
