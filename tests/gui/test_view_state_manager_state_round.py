@@ -303,6 +303,23 @@ def test_reset_view_does_not_report_the_range_change_as_a_user_change(qapp) -> N
     assert controls.get_window_level() == (500.0, 2000.0)
 
 
+def test_reset_view_before_the_zoom_is_stored_restores_mode_and_window_level() -> None:
+    """Window/level defaults exist from the first display, but zoom waits for the timer."""
+    manager = _manager_with_rescale_turned_off(-600.0, 1500.0)
+    (series_id, defaults), = manager.series_defaults.items()
+    del defaults["zoom"]
+    defaults["window_level_defaults_set"] = True
+    manager.current_series_identifier = series_id
+
+    manager.reset_view()
+    after_reset = (manager.use_rescaled_values, manager.current_window_center)
+    manager.store_initial_view_state()
+    after_timer = (manager.use_rescaled_values, manager.current_window_center)
+
+    assert after_reset == after_timer == (True, -600.0)
+    assert manager.current_window_width == 1500.0
+
+
 def test_reset_view_without_stored_zoom_keeps_the_current_pixel_range() -> None:
     manager = _manager_with_rescale_turned_off(None, None)
     assert manager.current_dataset is not None

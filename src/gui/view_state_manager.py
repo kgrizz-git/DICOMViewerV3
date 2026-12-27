@@ -579,11 +579,9 @@ class ViewStateManager:
         reset_zoom, reset_window_center, reset_window_width, reset_use_rescaled_values = (
             self._load_reset_defaults_for_series(series_identifier)
         )
-
-        if reset_zoom is None:
-            return
-
         if reset_use_rescaled_values is None:
+            if reset_zoom is None:  # nothing is stored for this series yet
+                return
             reset_use_rescaled_values = (
                 self.rescale_slope is not None and self.rescale_intercept is not None
             )
