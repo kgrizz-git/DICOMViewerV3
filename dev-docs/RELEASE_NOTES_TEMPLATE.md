@@ -1,6 +1,6 @@
 # Release Notes Template
 
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-27
 
 Copy this file into the GitHub Release body and replace each bracket
 placeholder with its release-specific value. Replace every `X.Y.Z` with the
@@ -22,6 +22,11 @@ Release assets are named `DICOMViewerV3-X.Y.Z-Windows.zip`,
 ### All Changes
 
 [Link to the `CHANGELOG.md` section for this version, or paste it here]
+
+### Intended Use
+
+For research, educational, and workflow use only. Not intended for clinical diagnosis or treatment.
+Not cleared or approved by the FDA or any other regulator.
 
 ### Known Issues
 

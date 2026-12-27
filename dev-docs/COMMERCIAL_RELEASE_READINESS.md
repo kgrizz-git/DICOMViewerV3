@@ -76,7 +76,8 @@ trust in a paid product.
       Qt commercial license. → [Compliance §2](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#phase-2--qt--pyside6-lgpl-compliance-for-commercial-distribution).
 - [ ] **EULA** presented and accepted at install. 🧑‍⚖️ → [Compliance §4a](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#4a-eula-end-user-license-agreement).
 - [x] **Intended-use claim decided (2026-06-13): not for diagnostic use** (research/education/
-      workflow). Still must be **placed** in EULA, README, About dialog, and all marketing.
+      workflow). Placed in the README, user guide, and release notes template (2026-12-27).
+      Still must be **placed** in EULA, About dialog, startup disclaimer, and all marketing.
       → [Compliance §4b](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#4b-medical-use-disclaimer-critical).
 
 ### Monetization mechanics

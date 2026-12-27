@@ -6,9 +6,13 @@
 
 DICOM Viewer V3 is a cross-platform desktop application for reviewing medical
 imaging studies locally on Windows, macOS, and Linux. Open studies from files
-or folders, review them with multi-window viewing and clinical measurement
-tools, and export images or derived DICOM — all on your own machine. It is not
+or folders, review them with multi-window viewing and measurement tools, and export images or derived DICOM — all on your own machine. It is not
 a PACS server or archive.
+
+> **Not for diagnostic use.** For research, educational, and workflow use only. Not
+> intended for clinical diagnosis or treatment. DICOM Viewer V3 has not been cleared or
+> approved by the FDA or any other regulator. Images must be interpreted by qualified
+> professionals using cleared diagnostic devices.
 
 <p align="center">
   <img src="resources/readme-screenshots/mpr-roi-workspace.png" width="720" alt="Multi-pane workspace with ROI statistics on a CT QC phantom, coronal MPR, cine controls, and a collapsible DICOM tag sidebar.">
@@ -29,7 +33,7 @@ short orientation and **Help → Documentation** opens the full user guide.
 | --- | --- |
 | Viewing | Multi-pane layouts, window/level presets, slice navigation, cine playback, series navigator, configurable overlays, themes and settings. |
 | Reconstruction | Create, keep several, duplicate, link, and export MPRs; slab / intensity projections (AIP, MIP, MinIP); optional 3D volume rendering with presets and display controls. |
-| Clinical tools | ROIs with live statistics, distance/angle measurements, text and arrow annotations, pixel histogram, collapsible tag viewer, and DICOM tag editing. |
+| Measurement and review tools | ROIs with live statistics, distance/angle measurements, text and arrow annotations, pixel histogram, collapsible tag viewer, and DICOM tag editing. |
 | Fusion | PET/SPECT overlays on CT or MR with opacity, alignment, and display controls. |
 | Export | Images and screenshots, cine video, derived DICOM (including MPR), tags, ROI statistics, and structured reports. |
 | QA (optional) | Automated ACR CT, ACR MRI, and nuclear-medicine phantom workflows powered by [pylinac](https://pylinac.readthedocs.io/). |

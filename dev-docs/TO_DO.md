@@ -429,6 +429,8 @@ Read paths exist for **GSPS** and **KO** on load (`presentation_state_handler`, 
 
 **Product / outreach** (post-release track):
 
+- [ ] **[P1]** **Put the full intended-use statement in the app.** The startup disclaimer and About box do not yet have the wording agreed on 2026-06-13 or say the app is not FDA cleared. **Plan:** [Compliance §4b](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#4b-medical-use-disclaimer-critical)
+- [ ] **[P2]** **Donations.** Start with GitHub and direct downloads, then the Microsoft Store. **Plan:** [Donations and distribution channels](plans/DONATIONS_AND_DISTRIBUTION_CHANNELS_PLAN.md)
 - [ ] **[P2]** Announce on LinkedIn and share with people
 - [ ] **[P2]** Build a technical guide ([details](FUTURE_WORK_DETAIL_NOTES.md#technical-guide-scope))
 - [ ] **[P2]** Naming exploration: "DICOM Viewer + ?" ([details](FUTURE_WORK_DETAIL_NOTES.md#product-naming-exploration))
