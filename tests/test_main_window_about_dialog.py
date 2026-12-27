@@ -24,9 +24,9 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QApplication, QDialog, QTextBrowser
 from qt_widget_scope import widget_scope
 
-from gui.dialogs.about_dialog import privacy_policy_url
 from gui.main_window import MainWindow
 from utils.config_manager import ConfigManager
+from utils.doc_urls import privacy_policy_url
 from version import __version__ as APP_VERSION
 
 

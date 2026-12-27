@@ -111,6 +111,7 @@ class PrivacyStorageSettingsPanel(QWidget):
         path_row.addWidget(default_button)
         form.addRow("Database:", path_row)
         encryption = QLabel(
+            "Stores study metadata and file paths, not DICOM images. "
             "SQLCipher encrypted; key stored in the operating-system credential manager."
         )
         encryption.setWordWrap(True)
@@ -126,7 +127,8 @@ class PrivacyStorageSettingsPanel(QWidget):
         form = QFormLayout(group)
         disclosure = QLabel(
             "When enabled, reconstructed pixel arrays are retained locally to speed "
-            "reopening an MPR. It is off until you opt in. Disabling clears it."
+            "reopening an MPR. Those cache files are compressed and are not encrypted. "
+            "It is off until you opt in. Disabling clears it."
         )
         disclosure.setWordWrap(True)
         form.addRow(disclosure)

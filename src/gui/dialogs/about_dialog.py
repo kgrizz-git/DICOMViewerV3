@@ -36,19 +36,9 @@ from PySide6.QtWidgets import (
 
 from utils.app_icon import app_icon_path
 from utils.config_manager import ConfigManager
-from utils.doc_urls import local_doc_url, user_doc_url
+from utils.doc_urls import privacy_policy_url
 from utils.intended_use import INTENDED_USE_HEADLINE, INTENDED_USE_PARAGRAPHS
 from version import __version__ as APP_VERSION
-
-
-def privacy_policy_url() -> str:
-    """
-    Return the privacy policy URL for this installation.
-
-    Prefers the bundled offline page when the release includes it, and falls
-    back to the GitHub copy of ``user-docs/PRIVACY.md``.
-    """
-    return local_doc_url("PRIVACY.md") or user_doc_url("PRIVACY.md")
 
 
 def _on_disclaimer_link_clicked(

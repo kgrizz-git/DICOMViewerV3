@@ -23,7 +23,7 @@ Both values are saved together when you press **OK**, in the ordinary settings f
 
 ### Local study index (encrypted)
 
-The **Local study index (encrypted)** group stores metadata about studies you open so they can be browsed or searched locally (MVP behavior may evolve—see **Advanced** below).
+The **Local study index (encrypted)** group stores metadata and file paths about studies you open so they can be browsed or searched locally. It does not store the DICOM images (MVP behavior may evolve—see **Advanced** below).
 
 | Control | Meaning |
 |--------|---------|
