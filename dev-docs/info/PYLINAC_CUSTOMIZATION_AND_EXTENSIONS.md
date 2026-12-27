@@ -4,7 +4,7 @@
 
 **Related:** [PYLINAC_INTEGRATION_OVERVIEW.md](PYLINAC_INTEGRATION_OVERVIEW.md) (product scope), [PYLINAC_FLEXIBILITY_AND_WORKAROUNDS.md](PYLINAC_FLEXIBILITY_AND_WORKAROUNDS.md) (gates & workarounds), [PYLINAC_MRI_LOW_CONTRAST_DETECTABILITY.md](PYLINAC_MRI_LOW_CONTRAST_DETECTABILITY.md) (MRI LC algorithm & PDF overlays, **pylinac 3.43.2**).
 
-**Upstream pin:** `requirements.txt` uses **`pylinac==3.43.2`** (see **Verified pylinac package version** in the integration overview).
+**Upstream pin:** pylinac is pinned in `requirements.in` (see **Verified pylinac package version** in the integration overview).
 
 ---
 
