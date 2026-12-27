@@ -31,7 +31,7 @@ The app keeps working data only on this computer. **Edit → Settings…** shows
 
 While a study is open, the app also keeps images and metadata in memory. That memory is released when you close the study or quit the app.
 
-Cine export and QA analysis can also write temporary image files in the operating system temporary folder. Those files are deleted when the operation finishes. A crash or forced quit can leave them behind.
+Cine export and QA analysis can also write temporary files in the operating system temporary folder. Those files can include rendered images and temporary QA report PDFs. A temporary QA report can include the study UID and the series UID. Some of those files are deleted when the analysis or export finishes. Batch QA keeps its temporary images until you close the batch result window. A crash or forced quit can leave temporary files behind.
 
 ## What you choose to export
 
