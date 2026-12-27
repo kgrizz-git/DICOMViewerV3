@@ -145,7 +145,7 @@ class TestResetView:
         vsm.reset_view(skip_redisplay=True)
         vsm.redisplay_slice_callback.assert_not_called()
 
-    def test_converts_wl_when_rescale_state_mismatches(self) -> None:
+    def test_restores_stored_wl_and_mode_when_rescale_state_mismatches(self) -> None:
         vsm = _make_vsm()
         ds = _ds()
         vsm.current_dataset = ds
@@ -159,16 +159,10 @@ class TestResetView:
             "window_width": 200.0,
             "use_rescaled_values": False,
         }
-        vsm.dicom_processor.convert_window_level_raw_to_rescaled.return_value = (
-            150.0,
-            250.0,
-        )
         vsm.reset_view(skip_redisplay=True)
-        vsm.dicom_processor.convert_window_level_raw_to_rescaled.assert_called_once_with(
-            100.0, 200.0, 1.0, -1024.0
-        )
-        assert vsm.current_window_center == 150.0
-        assert vsm.current_window_width == 250.0
+        assert vsm.use_rescaled_values is False
+        assert vsm.current_window_center == 100.0
+        assert vsm.current_window_width == 200.0
 
 
 class TestHandleWindowChanged:

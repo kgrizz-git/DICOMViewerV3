@@ -21,7 +21,7 @@
 - **PySide6 / Qt (LGPL path)** — Common pattern for **commercial, closed-source** desktop apps: comply with **LGPL** (notices, delivery/relinking rules as applicable per Qt documentation). That is **not** “must publish all viewer source on GitHub.”
 - **FFmpeg (cine export)** — **Frozen builds** bundle a static **LGPL** FFmpeg 9.1 CLI from `scripts/build_lgpl_ffmpeg.py` (see `resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md`). **Unfrozen dev** installs may still use the **GPL** binary from the `imageio-ffmpeg` wheel; that wheel binary must not appear in `dist/`. Commercial release readiness item #2 stays open until Windows, macOS, and Linux frozen compliance gates pass (see `COMMERCIAL_RELEASE_READINESS.md`).
 - **Classic JPEG decoder** — `pylibjpeg-libjpeg` (GPL-3.0) is no longer in the runtime
-  requirements. `python-gdcm==3.2.6` is selected for JPEG Baseline / Extended / Lossless; its
+  requirements. `python-gdcm` is selected for JPEG Baseline / Extended / Lossless; its
   package metadata declares Apache-2.0. The final frozen-bundle inventory must still capture the
   licenses and notices of the GDCM native libraries and their bundled dependencies.
 - **Liberation Sans** — **GPL-2.0** font binaries with an **embedding exception** for documents; still handle **font redistribution** compliance (on-disk **`License.txt`** / **`COPYING`**).
@@ -49,7 +49,7 @@ Detailed engineering strategy and option-by-option risks: [`PYLIBJPEG_ALTERNATIV
 
 | Direction | License (typical) | Notes |
 |-----------|-------------------|--------|
-| **Selected: `python-gdcm==3.2.6`** | **Apache-2.0** package metadata; final artifact review required | Broad pydicom classic-JPEG coverage selected by the productionization plan. The release build must inventory native GDCM libraries and include required notices. |
+| **Selected: `python-gdcm`** | **Apache-2.0** package metadata; final artifact review required | Broad pydicom classic-JPEG coverage selected by the productionization plan. The release build must inventory native GDCM libraries and include required notices. |
 | **Pillow only** (already required) | **MIT-CMU** | **pydicom** may decode **some** JPEG transfer syntaxes via Pillow-related handlers. Coverage and **numerical / reversibility** behavior differ from **pylibjpeg**; it was rejected here for lost extended/lossless coverage. |
 | **Omit `pylibjpeg-libjpeg` from a build profile** | Removes that GPL wheel | Ship a variant **without** the plugin only if QA proves **acceptable decode coverage** for your customers (Pillow / other handlers). UX must set expectations if some JPEG instances fail. |
 | **`PyTurboJPEG`** against **`libjpeg-turbo`** | **libjpeg-turbo** is commonly **BSD-style** (verify wheel/sdist) | **Not** wired in this repo today; would need **custom integration** with pydicom’s decoding pipeline and PyInstaller packaging validation. |
@@ -108,7 +108,7 @@ Direct pins from **`requirements.txt`** (versions are minimums or exact pins as 
 | Component | Source | License (summary) | Notes |
 |-----------|--------|-------------------|--------|
 | **FFmpeg** CLI | **Frozen:** `scripts/build_lgpl_ffmpeg.py` → PyInstaller `ffmpeg/` (`sys._MEIPASS/ffmpeg/`). **Dev:** optional GPL binary from **imageio-ffmpeg** wheel or user `PATH` / **`IMAGEIO_FFMPEG_EXE`** | **LGPL** (frozen static CLI) / **GPL** (dev wheel) | Frozen tree includes `COPYING.LGPLv2.1`, optional `COPYING.LGPLv3`, `ffmpeg-lgpl-build-manifest.txt`, and the executable. Packager notice: **`resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md`**. CI fails if `imageio_ffmpeg/binaries/ffmpeg*` remains under `dist/`. |
-| **GDCM** (via **python-gdcm**) | Native libraries collected from the exact `python-gdcm==3.2.6` wheel | Inspect the release wheel and collected files | Required for classic JPEG decoding. The current PyInstaller spec collects `_gdcm` dynamic libraries and data without hard-coded platform paths; the final frozen-artifact/SBOM review remains required. |
+| **GDCM** (via **python-gdcm**) | Native libraries collected from the `python-gdcm` wheel pinned in `requirements.txt` | Inspect the release wheel and collected files | Required for classic JPEG decoding. The current PyInstaller spec collects `_gdcm` dynamic libraries and data without hard-coded platform paths; the final frozen-artifact/SBOM review remains required. |
 
 ---
 

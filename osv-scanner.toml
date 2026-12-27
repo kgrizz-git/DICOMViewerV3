@@ -11,10 +11,10 @@
 
 [[IgnoredVulns]]
 id = "PYSEC-2026-2266"
-ignoreUntil = 2026-12-31
-reason = "pydicom 2.4.5, fixed in 3.0.2. pylinac caps pydicom<3 (still true in 3.47.0). Unblocks when a pylinac release allows pydicom 3 and ACR-QA verification is done. See security/pip-audit-exceptions.md."
+ignoreUntil = 2027-03-31
+reason = "False positive on pydicom 2.4.5, which already carries the upstream backport of the CVE-2026-32711 fix; GHSA-v856-2rf8-9f28 lists 2.4.5 as fixed, but the PYSEC record lists only 3.0.2. Reviewed 2026-12-25. Unblocks when the PYSEC record lists 2.4.5 as fixed, or when pydicom >= 3.0.2 is locked (pylinac 3.51.0 still caps pydicom<3). See security/pip-audit-exceptions.md."
 
 [[IgnoredVulns]]
 id = "GHSA-rr9w-vmjp-9cg9"
-ignoreUntil = 2026-12-31
-reason = "Pillow 13.0.0 ImageMath divide/modulo crash (CVE-2026-137940); no fixed Pillow release yet (13.1.0 expected). Dated reachability review 2026-12-21: no ImageMath divide/modulo callers in app, tests, or dependencies; new ImageMath usage or dependency update invalidates this. Unblocks when Pillow >= 13.1.0 (or fixed release) is locked. See security/pip-audit-exceptions.md."
+ignoreUntil = 2027-01-31
+reason = "Pillow 13.0.0 ImageMath divide/modulo crash (CVE-2026-137940); no fixed Pillow release yet (13.1.0 is scheduled for 2027-01-02). Dated reachability review 2026-12-25: no ImageMath divide/modulo callers in app, tests, or dependencies; new ImageMath usage or dependency update invalidates this. Unblocks when Pillow >= 13.1.0 (or fixed release) is locked. See security/pip-audit-exceptions.md."

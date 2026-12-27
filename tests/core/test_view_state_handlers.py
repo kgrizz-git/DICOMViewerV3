@@ -138,6 +138,33 @@ class TestOnResetAllViews:
             dataset, app.current_studies, "s1", "se1", 2, preserve_view_override=False
         )
 
+    def test_mpr_pane_redisplays_its_own_slice_and_other_panes_still_reset(self):
+        panes = {
+            idx: {
+                "view_state_manager": MagicMock(current_dataset=SimpleNamespace()),
+                "slice_display_manager": MagicMock(),
+            }
+            for idx in (0, 1)
+        }
+        app = _make_app(
+            subwindow_managers=panes,
+            subwindow_data={
+                0: {"is_mpr": True, "mpr_result": object(), "mpr_slice_index": 10},
+                # Marked as MPR without a result: still falls back to the 2D slice.
+                1: {"is_mpr": True, "mpr_result": None},
+            },
+        )
+        app._get_subwindow_dataset.return_value = SimpleNamespace()
+        app._mpr_controller = MagicMock()
+        view_state_handlers.on_reset_all_views(app)
+        panes[0]["view_state_manager"].reset_view.assert_called_once_with(skip_redisplay=True)
+        panes[0]["slice_display_manager"].display_slice.assert_not_called()
+        app._mpr_controller.display_mpr_slice.assert_called_once_with(0, 10)
+        app._mpr_controller._get_image_viewer.assert_called_once_with(0)
+        viewer = app._mpr_controller._get_image_viewer.return_value
+        viewer.fit_to_view.assert_called_once_with(center_image=True)
+        panes[1]["slice_display_manager"].display_slice.assert_called_once()
+
     def test_display_slice_falls_back_to_data_current_dataset(self):
         vsm = MagicMock(current_dataset=SimpleNamespace())
         sdm = MagicMock()
@@ -272,3 +299,25 @@ class TestUpdateZoomWlStatusFromViewState:
         vsm = self._make_vsm(image_viewer=None, current_window_center=1.0, current_window_width=2.0)
         view_state_handlers.update_zoom_wl_status_from_view_state(vsm)
         vsm.main_window.update_zoom_preset_status.assert_called_once_with(1.0, 1.0, 2.0, unit="HU", is_monochrome1=False)
+
+
+def test_regenerate_series_thumbnail_uses_the_first_dataset_of_the_current_series() -> None:
+    vsm = MagicMock()
+    vsm.current_study_uid, vsm.current_series_uid = "study", "series"
+    vsm.current_studies = {"study": {"series": ["first", "second"]}}
+
+    view_state_handlers.regenerate_series_thumbnail_from_view_state(vsm, 40.0, 400.0, True)
+
+    vsm.series_navigator.regenerate_series_thumbnail.assert_called_once_with(
+        "study", "series", "first", 40.0, 400.0, True
+    )
+
+
+def test_regenerate_series_thumbnail_skips_a_series_that_is_not_loaded() -> None:
+    vsm = MagicMock()
+    vsm.current_study_uid, vsm.current_series_uid = "study", "gone"
+    vsm.current_studies = {"study": {"series": ["first"]}}
+
+    view_state_handlers.regenerate_series_thumbnail_from_view_state(vsm, 40.0, 400.0, True)
+
+    vsm.series_navigator.regenerate_series_thumbnail.assert_not_called()
