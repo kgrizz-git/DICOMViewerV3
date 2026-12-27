@@ -117,6 +117,29 @@ This phase needs no store approval, and it uses the Apple membership we already 
 - [ ] Plan for a review question about guideline 5.1.1(ix), which says apps that provide
       healthcare services should come from a legal entity, not an individual.
 
+## Where to share the app
+
+Share only after a working public release exists, with the license and donation links in
+place. This is a list of candidates. Read each community's current rules before posting.
+
+| Place | Why | Notes |
+|---|---|---|
+| LinkedIn | Reaches colleagues directly | Already planned |
+| [pydicom Discussions](https://github.com/pydicom/pydicom/discussions/1279) | The app is built on pydicom | Its welcome post invites "Show and Tell" posts |
+| pylinac's GitHub community | The app runs pylinac QA | Check where the project wants such posts |
+| Medical-physics mailing lists and AAPM forums | The best match for the QA features | Check the rules on software announcements |
+| r/MedicalPhysics, r/Radiology | Active user communities | Rules not confirmed. Ask the moderators first, because some medical subreddits ban self-promotion |
+| [Show HN](https://news.ycombinator.com/showhn.html) | Developer audience | People must be able to try the app |
+| [AlternativeTo](https://alternativeto.net/category/sport-and-health/dicom-viewer), [SourceForge](https://sourceforge.net/software/dicom-viewers), [Medevel](https://medevel.com/free-dicom-viewers-for-windows/) | People search these for free DICOM viewers | Check how each accepts new listings |
+
+Ground rules:
+
+- Say that you are the developer.
+- Repeat the intended-use statement: not for diagnostic use, and not cleared by the FDA.
+- Say "source-available", not "open source", if the license bans selling.
+- Use only synthetic or approved public images in screenshots, never patient data.
+- Lead with what the app does. Mention donations at most once.
+
 ## What it takes to cover the fee
 
 These figures ignore income tax. The 15% row assumes Apple's Small Business Program rate;
