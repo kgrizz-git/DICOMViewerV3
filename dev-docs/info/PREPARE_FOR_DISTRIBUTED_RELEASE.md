@@ -1,6 +1,6 @@
 # Prepare for distributed release — rename + Mac App Store
 
-**Last updated:** 2026-12-04
+**Last updated:** 2026-12-27
 **Status:** Draft — planning doc; no code changes yet.
 
 This note captures the process for the distribution-readiness tracks that are
@@ -111,7 +111,7 @@ channel (2026-12-04 MS docs) — MSIX is the lower-effort of its two forms.
 - **Account:** free Individual developer account via
   `storedeveloper.microsoft.com` (new onboarding since 2025-09: no $19 fee,
   government-ID + selfie verification, personal Microsoft account; ~200
-  markets). Note: Individual → Company conversion is not supported; start
+  markets). **Status: account obtained, confirmed 2026-12-27.** Note: Individual → Company conversion is not supported; start
   Individual only if that is the long-term publisher identity.
 - **Packaging:** full-trust packaged desktop app
   (`uap10:TrustLevel="mediumIL"`) built from the existing PyInstaller output
@@ -130,8 +130,10 @@ channel (2026-12-04 MS docs) — MSIX is the lower-effort of its two forms.
 
 ### Concrete Microsoft Store checklist
 
-- [ ] Create free Individual Store developer account (ID verification).
-- [ ] Reserve the app name (needs the rename decision from §1 first).
+- [x] Create free Individual Store developer account (maintainer confirmed 2026-12-27).
+- [ ] Reserve the app name in Partner Center (needs the rename decision from §1 first).
+- [ ] Copy the package identity name, publisher, and publisher display name that
+      Partner Center assigns into the MSIX manifest, replacing the prototype values.
 - [ ] Produce a full-trust MSIX from `dist/DICOMViewerV3/` (manifest + makeappx)
       and verify with the Windows App Certification Kit locally.
       **Plan:** [MSIX packaging prototype](../plans/supporting/MSIX_PACKAGING_PROTOTYPE_PLAN.md)

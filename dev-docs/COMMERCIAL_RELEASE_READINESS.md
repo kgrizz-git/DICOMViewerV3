@@ -1,7 +1,7 @@
 # Commercial Release Readiness — Master Gate
 
 **Status:** Active — the single "can we sell this yet?" checklist
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-27
 **Owner:** product/release
 
 > **Purpose.** One place to see everything that must be true **before charging money** for
@@ -30,9 +30,9 @@
 | 7 | Decide & document business/tier model | 0 | [Tiers §7 Phase A](plans/supporting/PRODUCT_TIERS_AND_LICENSING_ENFORCEMENT_PLAN.md#7-phased-rollout-future-work--unchecked) | 🟡 Leaning freemium |
 | 8 | License-enforcement build (entitlements + signed file) | 0¹ | [Tiers §3–§4](plans/supporting/PRODUCT_TIERS_AND_LICENSING_ENFORCEMENT_PLAN.md#3-enforcement-architecture-single-build--entitlements) | ❌ Not started |
 | 9 | Sales & delivery channel (payment + key delivery) | 0 | [Tiers §4d/§8](plans/supporting/PRODUCT_TIERS_AND_LICENSING_ENFORCEMENT_PLAN.md#4d-optional-later-online-activation--3rd-party-licensing) | ❌ Not started |
-| 10 | Code signing (Win Authenticode + macOS notarization) | 0² | [Code signing guide](info/CODE_SIGNING_AND_NOTARIZATION.md) | 🟡 macOS: enrolled 2026-12-04; Developer ID certificate installed; repository secrets configured 2026-12-18; `build.yml` signs, notarizes, and staples the app and DMG and release builds fail closed without the secrets — verified in rehearsal run 50448618484 and published as first signed beta `v0.5.0-beta.2` (run 50512953655, 2026-12-19; published DMG stapled/accepted; GUI launch smoke passed in the rehearsal). Cache-cold offline first launch remains a tracked manual smoke. Windows signer pending — the Microsoft Store (MSIX, or a listed MSI/EXE installer) is the warning-free channel, see [distribution research](info/RELEASE_DISTRIBUTION_AND_STORE_RESEARCH.md) |
+| 10 | Code signing (Win Authenticode + macOS notarization) | 0² | [Code signing guide](info/CODE_SIGNING_AND_NOTARIZATION.md) | 🟡 macOS: enrolled 2026-12-04; Developer ID certificate installed; repository secrets configured 2026-12-18; `build.yml` signs, notarizes, and staples the app and DMG and release builds fail closed without the secrets — verified in rehearsal run 50448618484 and published as first signed beta `v0.5.0-beta.2` (run 50512953655, 2026-12-19; published DMG stapled/accepted; GUI launch smoke passed in the rehearsal). Cache-cold offline first launch remains a tracked manual smoke. Windows signer pending — the Microsoft Store (MSIX, or a listed MSI/EXE installer) is the warning-free channel; Individual developer account obtained (2026-12-27), nothing submitted yet, see [distribution research](info/RELEASE_DISTRIBUTION_AND_STORE_RESEARCH.md) |
 | 11 | Finalize product name + string consistency | 1 | [§ Naming](#naming) | ❌ Not started — `Adel` (+ subtitle "advanced DICOM viewer") is the current candidate; screened 2026-12-04 (category-clear; EU healthcare + US class-9/42 cautions; compound domain recommended); formal trademark clearance outstanding |
-| 12 | Versioned release pipeline → signed installers | 1 | [Versioned release plan](plans/supporting/VERSIONED_RELEASE_PLAN.md) | 🟡 Release job builds/publishes all 3 platforms on tag push; macOS signing/notarization implemented 2026-12-16, secrets configured 2026-12-18, verified in rehearsal run 50448618484 and published as the first signed beta `v0.5.0-beta.2` (run 50512953655, 2026-12-19); Windows signing pending; Microsoft Store identified as the warning-free Windows channel (MSIX, or a listed MSI/EXE installer — 2026-12-04) |
+| 12 | Versioned release pipeline → signed installers | 1 | [Versioned release plan](plans/supporting/VERSIONED_RELEASE_PLAN.md) | 🟡 Release job builds/publishes all 3 platforms on tag push; macOS signing/notarization implemented 2026-12-16, secrets configured 2026-12-18, verified in rehearsal run 50448618484 and published as the first signed beta `v0.5.0-beta.2` (run 50512953655, 2026-12-19); Windows signing pending; Microsoft Store identified as the warning-free Windows channel (MSIX, or a listed MSI/EXE installer — 2026-12-04); Individual developer account obtained (2026-12-27) |
 | 13 | `THIRD_PARTY_LICENSES.md` generated & bundled | 1 | [Compliance §3a/§5](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#3a-generate-sbom) | 🟡 Generator exists |
 | 14 | Privacy policy | 1 | [Compliance §4c](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#4c-privacy-policy) | ❌ Not started |
 | 15 | About dialog: version/tier/licenses/intended-use | 1 | [Tiers §3b](plans/supporting/PRODUCT_TIERS_AND_LICENSING_ENFORCEMENT_PLAN.md#3b-ui-affordances-no-dead-ends) | ❌ Not started |
@@ -76,7 +76,8 @@ trust in a paid product.
       Qt commercial license. → [Compliance §2](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#phase-2--qt--pyside6-lgpl-compliance-for-commercial-distribution).
 - [ ] **EULA** presented and accepted at install. 🧑‍⚖️ → [Compliance §4a](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#4a-eula-end-user-license-agreement).
 - [x] **Intended-use claim decided (2026-06-13): not for diagnostic use** (research/education/
-      workflow). Still must be **placed** in EULA, README, About dialog, and all marketing.
+      workflow). Placed in the README, user guide, and release notes template (2026-12-27).
+      Still must be **placed** in EULA, About dialog, startup disclaimer, and all marketing.
       → [Compliance §4b](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#4b-medical-use-disclaimer-critical).
 
 ### Monetization mechanics
@@ -102,7 +103,8 @@ trust in a paid product.
       Windows: the **Microsoft Store** is the warning-free channel, via either **MSIX** (Microsoft
       re-signs, free hosting/CDN, no cert needed) or a **listed MSI/EXE installer** (publisher must
       Authenticode-sign with a Trusted-Root-Program CA cert, installer must install silently, you host
-      the file). Outside the Store, direct-download signing via Azure Artifact Signing (~$9.99/mo,
+      the file). The Individual Store developer account exists (2026-12-27); name reservation, privacy
+      policy, and the first submission remain. Outside the Store, direct-download signing via Azure Artifact Signing (~$9.99/mo,
       individuals US/CA only) or an OV cert builds reputation over time instead. → [Code signing & notarization guide](info/CODE_SIGNING_AND_NOTARIZATION.md),
       [distribution research](info/RELEASE_DISTRIBUTION_AND_STORE_RESEARCH.md) (2026-12-04).
 

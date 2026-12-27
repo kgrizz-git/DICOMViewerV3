@@ -1,6 +1,6 @@
 # To-Do Checklist
 
-**Last updated:** 2026-12-24
+**Last updated:** 2026-12-27
 
 ---
 
@@ -424,11 +424,13 @@ Read paths exist for **GSPS** and **KO** on load (`presentation_state_handler`, 
     - [ ] **[P3]** De-duplicate release version resolution in `build.yml` (six near-identical copies across the ZIP/DMG/verify/notarize steps; prefer one authoritative value from `prepare_release` or a job-level env). Flagged in the 2026-12-16 macOS signing review; all copies agree today and a divergence fails loudly via `test -f "$DMG_NAME"`.
     - [ ] **[P2]** **Linux release signing and broader packaging:** the Linux release ships as an unsigned `DICOMViewerV3-<version>-x86_64.AppImage` (see [AppImage guide](info/APPIMAGE_CREATION_GUIDE.md)); Linux has no Gatekeeper/notarization equivalent, so add verifiable provenance/signing — e.g. `SHA256SUMS` plus detached GPG/minisign signature, keyless Sigstore `cosign` via GitHub Actions OIDC, or GitHub build-provenance attestations (`gh attestation verify`) — and document how users verify them; evaluate covering the Windows ZIP and macOS DMG too. Separately evaluate Linux packaging beyond the AppImage: Flatpak (signed remote/OSTree, sandboxing, built-in updates), `.deb`, `.rpm`, or Snap. Linux remains optional per [Commercial Release Readiness](COMMERCIAL_RELEASE_READINESS.md) item 12. Added 2026-12-18.
     - [ ] **[P2]** **Auto-update or update check:** no in-app update check exists (open question #4 in [Versioned release plan](plans/supporting/VERSIONED_RELEASE_PLAN.md#open-questions); Tier 2 in [Commercial Release Readiness](COMMERCIAL_RELEASE_READINESS.md)). Decide the per-platform mechanism (in-app GitHub Releases API check, Sparkle/WinSparkle, AppImageUpdate, Flatpak) and privacy posture (prefer no user or telemetry data leaving the machine), then implement and document the check or update flow. Added 2026-12-18.
-    - [ ] **[P1]** **MSIX packaging prototype** — prove the PyInstaller Windows output packages, installs, and runs as a full-trust MSIX desktop app (the unverified item in the 2026-12-04 distribution research); prerequisite for the warning-free Microsoft Store channel. **Plan:** [MSIX packaging prototype](plans/supporting/MSIX_PACKAGING_PROTOTYPE_PLAN.md)
+    - [ ] **[P1]** **Microsoft Store submission (Windows).** The Individual developer account exists (2026-12-27) and the MSIX prototype installed and ran in CI and on a Windows VM. Remaining: run the Windows App Certification Kit locally (no result is recorded yet), decide the product name and reserve it, put the Partner Center identity in the MSIX manifest, publish a privacy policy, prepare the listing, age rating, and full-trust justification, then submit. **Checklist:** [Prepare for distributed release §3](info/PREPARE_FOR_DISTRIBUTED_RELEASE.md#concrete-microsoft-store-checklist). **Plan:** [MSIX packaging prototype, Phase 3](plans/supporting/MSIX_PACKAGING_PROTOTYPE_PLAN.md)
     - [ ] **[P3]** Add a latest-release badge to `README.md` (`v0.5.0-beta.2` shipped 2026-12-19 as the first signed beta).
 
 **Product / outreach** (post-release track):
 
+- [ ] **[P1]** **Put the full intended-use statement in the app.** The startup disclaimer and About box do not yet have the wording agreed on 2026-06-13 or say the app is not FDA cleared. **Plan:** [Compliance §4b](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#4b-medical-use-disclaimer-critical)
+- [ ] **[P2]** **Donations.** Start with GitHub and direct downloads, then the Microsoft Store. **Plan:** [Donations and distribution channels](plans/DONATIONS_AND_DISTRIBUTION_CHANNELS_PLAN.md)
 - [ ] **[P2]** Announce on LinkedIn and share with people
 - [ ] **[P2]** Build a technical guide ([details](FUTURE_WORK_DETAIL_NOTES.md#technical-guide-scope))
 - [ ] **[P2]** Naming exploration: "DICOM Viewer + ?" ([details](FUTURE_WORK_DETAIL_NOTES.md#product-naming-exploration))

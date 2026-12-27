@@ -1,6 +1,6 @@
 # DICOM Viewer V3 — User guide
 
-**Last updated:** 2026-10-11
+**Last updated:** 2026-12-27
 
 <!-- Absolute GitHub links below must stay in sync with GITHUB_BLOB_BASE in src/utils/doc_urls.py -->
 **Quick orientation:** **Help → Quick Start Guide** (in the app) | **this hub** | [Configuration / Settings](CONFIGURATION.md) | [CHANGELOG](https://github.com/kgrizz-git/DICOMViewerV3/blob/main/CHANGELOG.md) | [Report issues](https://github.com/kgrizz-git/DICOMViewerV3/issues) (GitHub).
@@ -9,7 +9,7 @@ This hub links topic guides for the application. **In the running app**, use **H
 
 ## Safety / disclaimer
 
-**Help → Disclaimer** (also linked from **Help → About**) states that this application is **not intended for diagnostic purposes**. Read that dialog before clinical or research use, and follow your organization's review policies for any exported data.
+**Help → Disclaimer** (also linked from **Help → About**) states that this application is **not intended for diagnostic purposes**. For research, educational, and workflow use only. Not intended for clinical diagnosis or treatment. It has not been cleared or approved by the FDA or any other regulator. Images must be interpreted by qualified professionals using cleared diagnostic devices. Check measurements and automated QA results independently before you rely on them. Follow your organization's review policies for any exported data.
 
 ## Recent files
 
