@@ -92,8 +92,9 @@ This phase needs no store approval, and it uses the Apple membership we already 
 - [ ] Ask Microsoft in writing whether a menu item that opens a GitHub Sponsors or Ko-fi
       page meets policy 10.8.2. The policy asks for the Microsoft payment request API or a
       "secure third-party purchase API" and does not mention plain links.
-- [ ] If yes, enable the link in this channel and declare the third-party purchase API in
-      Partner Center if asked.
+- [ ] If yes, enable the link in this channel. If the approved route uses a secure
+      third-party purchase API, note it in Partner Center during submission. Policy 10.8.2
+      requires this.
 - [ ] If no or unclear, consider a small "Supporter" add-on through the Store purchase API.
       The policy requires that API when the donor receives something digital, such as a
       supporter badge in the About box. First prove that the Store API can be called from
