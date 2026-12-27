@@ -41,8 +41,15 @@ build. Source runs count as `direct`.
 - [ ] Choose the project licence and add `LICENSE`. The repository is public but has no
       licence today, so users have no written permission to use or share the code.
       See [compliance plan §1b](supporting/LICENSE_AND_COMPLIANCE_PLAN.md#1b-project-license-file).
-- [ ] Choose a donation service, such as GitHub Sponsors or Ko-fi. Compare current fees,
-      payout countries, one-time payments, and whether donors need an account.
+- [ ] Set up the donation services. The maintainer already has a PayPal donation link and is
+      considering GitHub Sponsors (2026-12-27). Offering both covers people without a GitHub
+      account. GitHub charges no fee on sponsorships from personal accounts and up to 6% from
+      organizations. It supports one-time and monthly amounts, and needs two-factor sign-in,
+      a payout account, a tax form, and a review that can take a few days.
+      See [GitHub's setup guide](https://docs.github.com/en/sponsors/receiving-sponsorships-through-github-sponsors/setting-up-github-sponsors-for-your-personal-account).
+- [ ] Check that GitHub Sponsors accepts this project under the chosen licence. Its rules say
+      "anyone who contributes to an open source project", and a licence that bans selling is
+      not open source by the usual definition.
 - [ ] Check how the income is taxed. Donations to an individual developer are usually
       taxable income, and they are not tax-deductible for the donor.
 
@@ -95,9 +102,11 @@ confirm it before relying on it.
 ## Decisions needed
 
 1. Donations only, or keep the paid tiers as a later option?
-2. Which donation service and account name?
+2. Which donation links to publish: PayPal, GitHub Sponsors, or both?
 3. Is the Mac App Store worth the extra build?
-4. Which project licence?
+4. Which project licence? The maintainer's preference on 2026-12-27 is to require credit and
+   forbid selling. Candidates: MIT with the Commons Clause (forbids selling, allows use at
+   work) or PolyForm Noncommercial 1.0.0 (also forbids most commercial use).
 
 ## Out of scope
 

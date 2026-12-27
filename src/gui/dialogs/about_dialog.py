@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
 
 from utils.app_icon import app_icon_path
 from utils.config_manager import ConfigManager
+from utils.intended_use import INTENDED_USE_HEADLINE, INTENDED_USE_PARAGRAPHS
 from version import __version__ as APP_VERSION
 
 
@@ -103,6 +104,8 @@ def show_about(
     else:
         link_color = "#2980b9"  # Darker blue for light theme
 
+    intended_use_html = "".join(f"<p>{text}</p>" for text in INTENDED_USE_PARAGRAPHS)
+
     html_content = f"""<html>
 <head>
     <style>
@@ -114,6 +117,8 @@ def show_about(
     <p><b>Version {APP_VERSION}</b></p>
     <p><b>Made by Kevin Grizzard</b><br>
     Available at <a href='https://github.com/kgrizz-git/DICOMViewerV3'>https://github.com/kgrizz-git/DICOMViewerV3</a></p>
+    <h3>{INTENDED_USE_HEADLINE}</h3>
+    {intended_use_html}
     <hr>
     <p>A cross-platform DICOM viewer application.</p>
     <h3>Features:</h3>

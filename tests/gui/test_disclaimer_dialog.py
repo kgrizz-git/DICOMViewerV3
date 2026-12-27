@@ -23,6 +23,7 @@ def test_should_show_respects_accepted_flag(qapp, tmp_path: Path) -> None:
     cm.set_disclaimer_accepted(False)
     dlg = DisclaimerDialog(cm)
     assert dlg.should_show() is True
+    assert "FDA" in dlg.details_label.text()
 
     cm.set_disclaimer_accepted(True)
     dlg2 = DisclaimerDialog(cm)

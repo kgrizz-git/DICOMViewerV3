@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
 )
 
 from utils.config_manager import ConfigManager
+from utils.intended_use import INTENDED_USE_HEADLINE, INTENDED_USE_PARAGRAPHS
 
 
 class DisclaimerDialog(QDialog):
@@ -59,7 +60,7 @@ class DisclaimerDialog(QDialog):
 
         self.setWindowTitle("Disclaimer")
         self.setModal(True)
-        self.resize(500, 200)
+        self.resize(540, 320)
 
         self._create_ui()
 
@@ -68,7 +69,7 @@ class DisclaimerDialog(QDialog):
         layout = QVBoxLayout(self)
 
         # Disclaimer message
-        disclaimer_label = QLabel("DISCLAIMER: This DICOM viewer is not intended for diagnostic purposes.")
+        disclaimer_label = QLabel(f"DISCLAIMER: {INTENDED_USE_HEADLINE}")
         disclaimer_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         disclaimer_label.setWordWrap(True)
         # Make the text bold and larger
@@ -77,6 +78,10 @@ class DisclaimerDialog(QDialog):
         font.setBold(True)
         disclaimer_label.setFont(font)
         layout.addWidget(disclaimer_label)
+
+        self.details_label = QLabel("\n\n".join(INTENDED_USE_PARAGRAPHS))
+        self.details_label.setWordWrap(True)
+        layout.addWidget(self.details_label)
 
         layout.addStretch()
 

@@ -250,6 +250,7 @@ class ConfigManager(
             "window_width_default": None,
             # App
             "disclaimer_accepted": False,
+            "disclaimer_version": 0,
             # QA / pylinac (ACR MRI Large low-contrast detectability; see QaPylinacConfigMixin)
             "acr_mri_low_contrast_method": "Weber",
             "acr_mri_low_contrast_visibility_threshold": 0.001,
