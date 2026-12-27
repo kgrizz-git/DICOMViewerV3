@@ -1,9 +1,9 @@
 # MSIX Packaging Prototype Plan
 
-**Status:** Phase 1 passed in CI (2026-12-06); Phase 2 local VM checks pending
+**Status:** Phase 1 passed in CI (2026-12-06); Phase 2 complete for the tested artifact (2026-12-21); Phase 3 open. The Store Individual account exists (2026-12-27).
 **Priority:** P1
 **TO_DO ref:** Release / Product — "Prepare for distributed release" §3 (Microsoft Store)
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-27
 
 ## Goal
 
@@ -442,7 +442,7 @@ The VM still confirms these interactively, plus the items CI cannot do.
             **and** users ask for it: a one-time "import settings from the zip
             install" action. Not planned otherwise.
 - [ ] Present the follow-up decision to the maintainer (not executed here):
-      Store Individual account (free) + name reservation + privacy policy +
+      Store Individual account (done, 2026-12-27) + name reservation + privacy policy +
       age rating + full-trust justification → first submission.
 
 ## Risks and mitigations
@@ -520,9 +520,9 @@ verified-vs-UNVERIFIED table with URLs and retrieval dates.
 
 ## Open questions
 
-1. Publisher identity: `CN=Prototype` placeholder until a Partner Center
-   account exists — confirm acceptable for the prototype (yes: Store
-   re-signs and Partner Center supplies the real Publisher at submission).
+1. Publisher identity: `CN=Prototype` stays in the prototype. The Partner Center
+   account exists (2026-12-27), so the real identity name, publisher, and publisher
+   display name can replace the placeholders once the app name is reserved.
 2. File associations (`.dcm`/`.ima`/`.dicom`): **deferred**. The manifest
    declares no association because the app does not handle files passed via
    startup/activation arguments. Revisit once that handling exists and is

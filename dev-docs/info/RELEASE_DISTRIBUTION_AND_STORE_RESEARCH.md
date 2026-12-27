@@ -1,6 +1,6 @@
 # Release distribution & trust research — Windows and macOS stores, code signing
 
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-27
 **Status:** Research note — feeds [RELEASING.md](../RELEASING.md),
 [PREPARE_FOR_DISTRIBUTED_RELEASE.md](PREPARE_FOR_DISTRIBUTED_RELEASE.md),
 [BUILDING_EXECUTABLES.md](BUILDING_EXECUTABLES.md) Step 4, and
@@ -192,7 +192,8 @@ Technically possible but a real project, not a checkbox
 - macOS: Developer ID sign + notarize + staple the `.dmg` — the only
   certificate purchase we still need is the **$99/yr Apple Developer Program
   membership, already paid (2026-12-04)**.
-- Windows: either publish via **Microsoft Store** (free Individual account;
+- Windows: either publish via **Microsoft Store** (free Individual account,
+  obtained by 2026-12-27;
   MSIX needs no certificate since Microsoft re-signs; a listed MSI/EXE
   installer is also warning-free at install time but needs our own CA cert),
   or continue the unsigned GitHub Releases zip **with explicit user
