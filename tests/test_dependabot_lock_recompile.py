@@ -26,7 +26,12 @@ def test_workflow_trusts_the_base_compiler_and_dependabot_only() -> None:
     assert "git checkout" not in text
     assert "git fetch" not in text
     assert "application/vnd.github.raw" in text
-    assert "scripts/compile_requirements.py" in text
+    # Both scripts come from the base commit, never from the pull request.
+    assert "BASE_SHA: ${{ github.sha }}" in text
+    assert (
+        'for name in ("scripts/compile_requirements.py", "scripts/check_version_references.py"):\n'
+        "              download(name, base_sha, root / name)"
+    ) in text
     assert "/git/commits/" in text
     assert "--upgrade" not in text
     for name in (
@@ -53,7 +58,7 @@ def test_ci_can_be_dispatched_after_a_token_push() -> None:
 def test_token_stays_out_of_build_env_and_gh_names_the_repo() -> None:
     text = _WORKFLOW.read_text(encoding="utf-8")
     # Package installs and sdist builds must not inherit the write token.
-    assert text.count("env=clean_env") == 2
+    assert text.count("env=clean_env") == 3
     # No checkout, so gh pr/workflow commands need GH_REPO.
     assert "GH_REPO: ${{ github.repository }}" in text
     dispatch = text.index("gh workflow run ci.yml")
