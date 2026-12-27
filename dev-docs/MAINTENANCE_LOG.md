@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-25
+**Last updated:** 2026-12-27
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-27
+
+- **Flaky window-stacking tests on Windows.** Two advisory Windows runs failed 19 and 20 tests in `tests/gui/test_window_stacking.py`, one of them on a docs-only PR. `test_full_window_guards_report_missing_parent_and_failed_grab` re-shows an application-modal `ScreenshotExportDialog` and never closed it, so the dialog went away only when Python happened to free it. Keeping it alive on purpose reproduces the same failures on macOS. That test file now destroys its windows after each test. The stacking tests also remove any modal an earlier test left open, with a warning that names its type.
 
 ## 2026-12-25
 
