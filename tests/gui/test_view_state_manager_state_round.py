@@ -6,10 +6,12 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import numpy as np
+import pytest
 from PySide6.QtCore import QPointF
 
 from core.view_state_inversion import get_persisted_user_inversion
 from gui.view_state_manager import ViewStateManager
+from gui.window_level_controls import WindowLevelControls
 
 
 def _dataset(study: str = "study", series: str = "series", number: int = 2):
@@ -108,6 +110,112 @@ def test_store_initial_view_state_captures_global_fallbacks_only_once() -> None:
     assert manager.series_defaults["series-id"]["scene_center"] == QPointF(10.0, 20.0)
 
 
+def _manager_showing_series_with_defaults() -> ViewStateManager:
+    manager = _manager()
+    manager.set_current_series_identifier("series-id")
+    manager.series_defaults["series-id"] = {
+        "window_center": 40.0,
+        "window_width": 400.0,
+        "use_rescaled_values": True,
+        "window_level_defaults_set": True,
+        "zoom": 1.0,
+    }
+    manager.use_rescaled_values = True
+    return manager
+
+
+@pytest.mark.parametrize("matches_preset", [False, True])
+def test_delayed_initial_state_keeps_an_early_window_level_change(matches_preset: bool) -> None:
+    """The timer after a series is shown must not undo a change made before it fires."""
+    manager = _manager_showing_series_with_defaults()
+    if matches_preset:
+        # The old value matches a preset, which leaves window_level_user_modified False.
+        manager.window_level_presets = [(40.0, 400.0, True, "Default")]
+    manager.handle_window_changed(300.0, 1500.0)
+    assert manager.window_level_user_modified is not matches_preset
+
+    manager.store_initial_view_state()
+
+    assert (manager.current_window_center, manager.current_window_width) == (300.0, 1500.0)
+    manager.window_level_controls.set_window_level.assert_not_called()
+    defaults = manager.series_defaults["series-id"]
+    assert (defaults["window_center"], defaults["window_width"]) == (40.0, 400.0)
+    assert defaults["zoom"] == 1.25
+
+
+def test_delayed_initial_state_keeps_an_early_preset_choice() -> None:
+    manager = _manager_showing_series_with_defaults()
+    manager.apply_window_level_from_context_menu_preset(55.0, 550.0, 2)
+
+    manager.store_initial_view_state()
+
+    assert (manager.current_window_center, manager.current_window_width) == (55.0, 550.0)
+
+
+def test_delayed_initial_state_keeps_an_early_rescale_toggle() -> None:
+    manager = _manager_showing_series_with_defaults()
+    manager.rescale_slope, manager.rescale_intercept = 1.0, -1024.0
+    convert = manager.dicom_processor.convert_window_level_rescaled_to_raw
+    convert.return_value = (1064.0, 400.0)
+    manager.current_dataset = _dataset()
+    manager.dicom_processor.get_pixel_value_range.return_value = (0.0, 2000.0)
+    manager.handle_rescale_toggle(False)
+
+    manager.store_initial_view_state()
+
+    assert (manager.current_window_center, manager.current_window_width) == (1064.0, 400.0)
+
+
+def test_range_change_for_a_new_series_is_not_an_early_user_change(qapp) -> None:
+    """Showing a series clips the previous series' values to the new slider range."""
+    manager = _manager_showing_series_with_defaults()
+    controls = WindowLevelControls()
+    controls.set_ranges((0.0, 60000.0), (1.0, 60000.0))
+    controls.set_window_level(50000.0, 60000.0, block_signals=True)
+    manager.window_level_controls = controls
+    controls.window_changed.connect(manager.handle_window_changed)
+    manager.current_window_center, manager.current_window_width = 40.0, 400.0
+
+    controls.set_ranges((-1000.0, 1000.0), (1.0, 2000.0))
+
+    assert (manager.current_window_center, manager.current_window_width) == (40.0, 400.0)
+    assert manager.window_level_user_modified is False
+    assert manager._wl_changed_since_series_shown is False
+    assert controls.signalsBlocked() is False
+
+
+def test_reset_view_discards_an_early_change_before_the_timer() -> None:
+    manager = _manager_showing_series_with_defaults()
+    dataset = _dataset()
+    manager.current_dataset = dataset
+    manager.dicom_processor.get_pixel_value_range.return_value = (0.0, 2000.0)
+    series_id = manager.get_series_identifier(dataset)
+    manager.series_defaults[series_id] = manager.series_defaults.pop("series-id")
+    manager.set_current_series_identifier(series_id)
+    manager.handle_window_changed(300.0, 1500.0)
+
+    manager.reset_view()
+
+    assert manager._wl_changed_since_series_shown is False
+    manager.store_initial_view_state()
+    assert (manager.current_window_center, manager.current_window_width) == (40.0, 400.0)
+
+
+def test_early_change_does_not_carry_over_to_the_next_series() -> None:
+    manager = _manager_showing_series_with_defaults()
+    manager.handle_window_changed(300.0, 1500.0)
+    manager.series_defaults["next"] = {
+        **manager.series_defaults["series-id"],
+        "window_center": 50.0,
+        "window_width": 500.0,
+    }
+
+    manager.set_current_series_identifier("next")
+    manager.store_initial_view_state()
+
+    assert (manager.current_window_center, manager.current_window_width) == (50.0, 500.0)
+
+
 def test_reset_view_returns_when_no_reset_zoom_is_available() -> None:
     manager = _manager()
     manager.current_dataset = _dataset()
@@ -144,28 +252,113 @@ def test_reset_view_recalculates_missing_window_level_from_series_range() -> Non
     manager.window_level_controls.set_ranges.assert_called_once_with((0.0, 100.0), (1.0, 100.0))
 
 
-def test_reset_view_converts_saved_rescaled_window_level_to_raw() -> None:
+def _manager_with_rescale_turned_off(center: float | None, width: float | None) -> ViewStateManager:
+    """Show a CT series whose defaults are in HU, then switch the display to raw values."""
     manager = _manager()
-    manager.current_dataset = _dataset()
-    manager.use_rescaled_values = False
-    manager.rescale_slope = 2.0
-    manager.rescale_intercept = -10.0
-    sid = manager.get_series_identifier(manager.current_dataset)
-    manager.series_defaults[sid] = {
+    dataset = _dataset()
+    manager.current_dataset = dataset
+    manager.current_study_uid = "study"
+    manager.current_series_uid = "series"
+    manager.current_studies = {"study": {"series": [dataset]}}
+    manager.rescale_slope, manager.rescale_intercept = 1.0, -1024.0
+    manager.series_defaults[manager.get_series_identifier(dataset)] = {
         "zoom": 1.0,
-        "window_center": 20.0,
-        "window_width": 40.0,
+        "window_center": center,
+        "window_width": width,
         "use_rescaled_values": True,
     }
-    manager.dicom_processor.get_pixel_value_range.return_value = (0.0, 100.0)
-    manager.dicom_processor.convert_window_level_rescaled_to_raw.return_value = (15.0, 20.0)
+
+    processor = manager.dicom_processor
+
+    def pixel_range(_data, apply_rescale):
+        return (-1024.0, 976.0) if apply_rescale else (0.0, 2000.0)
+
+    processor.get_pixel_value_range.side_effect = pixel_range
+    processor.get_series_pixel_value_range.side_effect = pixel_range
+    processor.convert_window_level_rescaled_to_raw.side_effect = (
+        lambda wc, ww, slope, intercept: ((wc - intercept) / slope, ww / slope)
+    )
+    manager.use_rescaled_values = True
+    manager.current_window_center, manager.current_window_width = -600.0, 1500.0
+    manager.handle_rescale_toggle(False)
+    assert manager.current_window_center == 424.0
+    return manager
+
+
+def test_reset_view_after_rescale_off_restores_window_level_in_stored_mode() -> None:
+    manager = _manager_with_rescale_turned_off(-600.0, 1500.0)
 
     manager.reset_view(skip_redisplay=True)
 
-    assert (manager.current_window_center, manager.current_window_width) == (15.0, 20.0)
-    manager.dicom_processor.convert_window_level_rescaled_to_raw.assert_called_once_with(
-        20.0, 40.0, 2.0, -10.0
-    )
+    assert manager.use_rescaled_values is True
+    assert (manager.current_window_center, manager.current_window_width) == (-600.0, 1500.0)
+
+
+def test_reset_view_after_rescale_off_restores_control_ranges() -> None:
+    """A raw-value range would clip a negative HU centre."""
+    manager = _manager_with_rescale_turned_off(-600.0, 1500.0)
+
+    manager.reset_view(skip_redisplay=True)
+
+    manager.window_level_controls.set_ranges.assert_called_with((-1024.0, 976.0), (1.0, 2000.0))
+    assert manager.get_series_pixel_range() == (-1024.0, 976.0)
+
+
+def test_reset_view_does_not_report_the_range_change_as_a_user_change(qapp) -> None:
+    """The raw centre 1524 lies above the padded HU range, so set_ranges clips it."""
+    manager = _manager_with_rescale_turned_off(500.0, 2000.0)
+    controls = WindowLevelControls()
+    controls.set_ranges((0.0, 2000.0), (1.0, 2000.0))
+    controls.set_window_level(1524.0, 2000.0, block_signals=True)
+    manager.window_level_controls = controls
+    changes: list[tuple[float, float]] = []
+    controls.window_changed.connect(lambda center, width: changes.append((center, width)))
+
+    manager.reset_view(skip_redisplay=True)
+
+    assert changes == []
+    assert controls.signalsBlocked() is False
+    assert controls.get_window_level() == (500.0, 2000.0)
+
+
+def test_reset_view_before_the_zoom_is_stored_restores_mode_and_window_level() -> None:
+    """Window/level defaults exist from the first display, but zoom waits for the timer."""
+    manager = _manager_with_rescale_turned_off(-600.0, 1500.0)
+    (series_id, defaults), = manager.series_defaults.items()
+    del defaults["zoom"]
+    defaults["window_level_defaults_set"] = True
+    manager.current_series_identifier = series_id
+
+    manager.reset_view()
+    after_reset = (manager.use_rescaled_values, manager.current_window_center)
+    manager.store_initial_view_state()
+    after_timer = (manager.use_rescaled_values, manager.current_window_center)
+
+    assert after_reset == after_timer == (True, -600.0)
+    assert manager.current_window_width == 1500.0
+
+
+def test_reset_view_without_stored_zoom_keeps_the_current_pixel_range() -> None:
+    manager = _manager_with_rescale_turned_off(None, None)
+    assert manager.current_dataset is not None
+    manager.series_defaults[manager.get_series_identifier(manager.current_dataset)] = {
+        "image_inverted": True
+    }
+
+    manager.reset_view(skip_redisplay=True)
+
+    assert manager.use_rescaled_values is False
+    assert manager.get_series_pixel_range() == (0.0, 2000.0)
+
+
+def test_reset_view_after_rescale_off_recalculates_missing_window_level_in_stored_mode() -> None:
+    manager = _manager_with_rescale_turned_off(None, None)
+    manager.dicom_processor.get_window_level_from_dataset.return_value = (40.0, 400.0, True)
+
+    manager.reset_view(skip_redisplay=True)
+
+    assert manager.use_rescaled_values is True
+    assert (manager.current_window_center, manager.current_window_width) == (40.0, 400.0)
 
 
 @patch("core.view_state_handlers.update_zoom_wl_status_from_view_state")

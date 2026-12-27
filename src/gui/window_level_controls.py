@@ -205,7 +205,8 @@ class WindowLevelControls(QWidget):
         Set the value ranges for window center and width.
 
         Applies padding so the controls remain usable even when the pixel
-        value span is small (e.g. PT/BQML data).
+        value span is small (e.g. PT/BQML data). Never emits ``window_changed``; callers set
+        the values for the new range themselves.
 
         Args:
             center_range: (min, max) for window center
@@ -215,8 +216,11 @@ class WindowLevelControls(QWidget):
         self.center_range = center_range
         self.width_range = width_range
 
+        # Clipping the old value to the new range must not count as a user change.
+        was_blocked = self.blockSignals(True)
         self.center_spinbox.setRange(*center_range)
         self.width_spinbox.setRange(*width_range)
+        self.blockSignals(was_blocked)
 
         # Reposition sliders to reflect current values within new ranges
         self._update_slider_ranges()

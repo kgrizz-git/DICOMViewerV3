@@ -8,7 +8,7 @@ Constraint 5 of the user-docs platform plan: publisher ``repo_url`` /
 relative links once did.
 
 PyYAML note: no other test imports ``yaml``; it resolves via the mkdocs
-chain (``import yaml`` verified in the project ``.venv``, 6.0.3) and CI
+chain (``import yaml`` verified in the project ``.venv``, 6.0.4) and CI
 installs ``requirements-dev.txt`` (which pins ``mkdocs``), so a direct
 import is used here instead of a regex fallback.
 """

@@ -51,6 +51,13 @@ def on_reset_all_views(app: Any) -> None:
 
             if idx in app.subwindow_data:
                 data = app.subwindow_data[idx]
+                if data.get("is_mpr") and data.get("mpr_result") is not None:
+                    # display_slice would replace the MPR image with its source slice.
+                    app._mpr_controller.display_mpr_slice(idx, data.get("mpr_slice_index", 0))
+                    image_viewer = app._mpr_controller._get_image_viewer(idx)
+                    if image_viewer is not None:
+                        image_viewer.fit_to_view(center_image=True)
+                    continue
                 dataset = app._get_subwindow_dataset(idx)
                 if dataset is None:
                     dataset = data.get("current_dataset")
@@ -122,6 +129,20 @@ def update_zoom_wl_status_from_view_state(vsm: Any) -> None:
     vsm.main_window.update_zoom_preset_status(
         current_zoom, center, width, unit=unit, is_monochrome1=is_monochrome1
     )
+
+
+def regenerate_series_thumbnail_from_view_state(
+    vsm: Any, center: float, width: float, use_rescaled: bool
+) -> None:
+    """Redraw the current series' navigator thumbnail with the given W/L."""
+    study_uid, series_uid = vsm.current_study_uid, vsm.current_series_uid
+    if not (vsm.series_navigator and study_uid and series_uid):
+        return
+    datasets = vsm.current_studies.get(study_uid, {}).get(series_uid)
+    if datasets:
+        vsm.series_navigator.regenerate_series_thumbnail(
+            study_uid, series_uid, datasets[0], center, width, use_rescaled
+        )
 
 
 def _is_dataset_monochrome1(dataset: Any) -> bool:

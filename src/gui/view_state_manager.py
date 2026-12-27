@@ -90,6 +90,9 @@ class ViewStateManager:
         self.current_window_center: float | None = None
         self.current_window_width: float | None = None
         self.window_level_user_modified = False  # Track if user has manually changed window/level
+        # True once a drag, preset, or rescale toggle changes W/L for the shown series.
+        # window_level_user_modified cannot tell: it stays False when a preset matches.
+        self._wl_changed_since_series_shown = False
 
         # Window/level presets from DICOM tags
         self.window_level_presets: list[tuple[float, float, bool, str | None]] = []
@@ -194,6 +197,7 @@ class ViewStateManager:
               ``current_preset_index``, ``window_level_user_modified``, then
               redisplays the current slice with ``preserve_view=True``.
         """
+        self._wl_changed_since_series_shown = True
         self.current_preset_index = preset_index
         self.window_level_user_modified = False
         self.current_window_center = center
@@ -296,7 +300,7 @@ class ViewStateManager:
         })
 
     def _restore_stored_series_wl_and_refresh(self, scene_center: QPointF | None) -> None:
-        """Restore stored W/L, redisplay, and update zoom/pan without overwriting W/L."""
+        """Restore stored W/L unless the user already changed it, then store zoom/pan."""
         series_id = self.current_series_identifier
         if series_id is None:
             return
@@ -305,30 +309,20 @@ class ViewStateManager:
         stored_ww = series_entry['window_width']
         stored_rescaled = series_entry['use_rescaled_values']
 
-        self.current_window_center = stored_wc
-        self.current_window_width = stored_ww
+        if not self._wl_changed_since_series_shown:
+            self.current_window_center = stored_wc
+            self.current_window_width = stored_ww
 
-        unit = self.rescale_type if (stored_rescaled and self.rescale_type) else None
-        self.window_level_controls.set_window_level(
-            stored_wc, stored_ww, block_signals=True, unit=unit
-        )
+            unit = self.rescale_type if (stored_rescaled and self.rescale_type) else None
+            self.window_level_controls.set_window_level(
+                stored_wc, stored_ww, block_signals=True, unit=unit
+            )
 
-        self._redisplay_current_slice(preserve_view=True)
+            self._redisplay_current_slice(preserve_view=True)
 
-        if (self.series_navigator and self.current_study_uid and self.current_series_uid and
-                self.current_study_uid in self.current_studies and
-                self.current_series_uid in self.current_studies[self.current_study_uid]):
-            series_datasets = self.current_studies[self.current_study_uid][self.current_series_uid]
-            if series_datasets:
-                first_dataset = series_datasets[0]
-                self.series_navigator.regenerate_series_thumbnail(
-                    self.current_study_uid,
-                    self.current_series_uid,
-                    first_dataset,
-                    stored_wc,
-                    stored_ww,
-                    stored_rescaled
-                )
+        from core.view_state_handlers import regenerate_series_thumbnail_from_view_state
+
+        regenerate_series_thumbnail_from_view_state(self, stored_wc, stored_ww, stored_rescaled)
 
         series_entry.update({
             'zoom': self.image_viewer.current_zoom,
@@ -387,32 +381,8 @@ class ViewStateManager:
             None,
         )
 
-    def _convert_reset_wl_for_current_rescale(
-        self,
-        reset_window_center: float,
-        reset_window_width: float,
-        reset_use_rescaled_values: bool,
-    ) -> tuple[float, float]:
-        """Convert stored W/L to match the current rescale display mode."""
-        if reset_use_rescaled_values == self.use_rescaled_values:
-            return reset_window_center, reset_window_width
-
-        if reset_use_rescaled_values and not self.use_rescaled_values:
-            if is_usable_rescale_slope(self.rescale_slope) and self.rescale_intercept is not None:
-                return self.dicom_processor.convert_window_level_rescaled_to_raw(
-                    reset_window_center, reset_window_width,
-                    self.rescale_slope, self.rescale_intercept
-                )
-        elif not reset_use_rescaled_values and self.use_rescaled_values:
-            if is_usable_rescale_slope(self.rescale_slope) and self.rescale_intercept is not None:
-                return self.dicom_processor.convert_window_level_raw_to_rescaled(
-                    reset_window_center, reset_window_width,
-                    self.rescale_slope, self.rescale_intercept
-                )
-        return reset_window_center, reset_window_width
-
-    def _recalculate_missing_reset_wl(self) -> tuple[float | None, float | None]:
-        """Recalculate window/level defaults from current dataset when missing."""
+    def _recalculate_missing_reset_wl(self, use_rescaled: bool) -> tuple[float | None, float | None]:
+        """Recalculate missing window/level defaults in the rescale mode being restored."""
         if not (self.current_studies and self.current_study_uid and self.current_series_uid):
             return None, None
         if (self.current_study_uid not in self.current_studies or
@@ -424,7 +394,6 @@ class ViewStateManager:
             return None, None
 
         dataset = series_datasets[0]
-        use_rescaled = self.use_rescaled_values
 
         try:
             series_pixel_min, series_pixel_max = self.dicom_processor.get_series_pixel_value_range(
@@ -564,6 +533,7 @@ class ViewStateManager:
         reset_window_width: float | None,
     ) -> None:
         """Apply rescale state, control ranges, and window/level after reset."""
+        mode_changed = reset_use_rescaled_values != self.use_rescaled_values
         self.use_rescaled_values = reset_use_rescaled_values
         self.main_window.set_rescale_toggle_state(reset_use_rescaled_values)
         self.image_viewer.set_rescale_toggle_state(reset_use_rescaled_values)
@@ -573,9 +543,13 @@ class ViewStateManager:
                 self.current_dataset, apply_rescale=self.use_rescaled_values
             )
             if pixel_min is not None and pixel_max is not None:
-                center_range, width_range = self._wl_ranges_from_pixel_extrema(
-                    pixel_min, pixel_max
+                # The cached series range belongs to the previous mode after a change.
+                compute_ranges = (
+                    self._compute_rescale_toggle_control_ranges
+                    if mode_changed
+                    else self._wl_ranges_from_pixel_extrema
                 )
+                center_range, width_range = compute_ranges(pixel_min, pixel_max)
                 self.window_level_controls.set_ranges(center_range, width_range)
 
             unit = self.rescale_type if (self.use_rescaled_values and self.rescale_type) else None
@@ -595,36 +569,27 @@ class ViewStateManager:
         if self.current_dataset is None:
             return
 
-        getattr(self.current_dataset, 'Modality', 'Unknown')
-
         series_identifier = self.get_series_identifier(self.current_dataset)
         self.clear_user_window_level(series_identifier)
+        self._wl_changed_since_series_shown = False
 
         reset_zoom, reset_window_center, reset_window_width, reset_use_rescaled_values = (
             self._load_reset_defaults_for_series(series_identifier)
         )
-
-        if (reset_window_center is not None and reset_window_width is not None and
-                reset_use_rescaled_values is not None and
-                reset_use_rescaled_values != self.use_rescaled_values):
-            reset_window_center, reset_window_width = self._convert_reset_wl_for_current_rescale(
-                reset_window_center, reset_window_width, reset_use_rescaled_values
-            )
-
-        if reset_window_center is None or reset_window_width is None:
-            recalc_wc, recalc_ww = self._recalculate_missing_reset_wl()
-            if recalc_wc is not None:
-                reset_window_center = recalc_wc
-            if recalc_ww is not None:
-                reset_window_width = recalc_ww
-
         if reset_use_rescaled_values is None:
+            if reset_zoom is None:  # nothing is stored for this series yet
+                return
             reset_use_rescaled_values = (
                 self.rescale_slope is not None and self.rescale_intercept is not None
             )
 
-        if reset_zoom is None:
-            return
+        # The stored mode is restored too, so the stored W/L applies without conversion.
+        if reset_window_center is None or reset_window_width is None:
+            recalc_wc, recalc_ww = self._recalculate_missing_reset_wl(reset_use_rescaled_values)
+            if recalc_wc is not None:
+                reset_window_center = recalc_wc
+            if recalc_ww is not None:
+                reset_window_width = recalc_ww
 
         self._apply_reset_rescale_and_wl_controls(
             reset_use_rescaled_values, reset_window_center, reset_window_width
@@ -663,17 +628,9 @@ class ViewStateManager:
         self, preset_wc: float, preset_ww: float, preset_is_rescaled: bool
     ) -> tuple[float, float]:
         """Convert preset W/L values to match the current rescale display mode."""
-        if preset_is_rescaled and not self.use_rescaled_values:
-            if is_usable_rescale_slope(self.rescale_slope) and self.rescale_intercept is not None:
-                return self.dicom_processor.convert_window_level_rescaled_to_raw(
-                    preset_wc, preset_ww, self.rescale_slope, self.rescale_intercept
-                )
-        elif not preset_is_rescaled and self.use_rescaled_values:
-            if is_usable_rescale_slope(self.rescale_slope) and self.rescale_intercept is not None:
-                return self.dicom_processor.convert_window_level_raw_to_rescaled(
-                    preset_wc, preset_ww, self.rescale_slope, self.rescale_intercept
-                )
-        return preset_wc, preset_ww
+        return self._convert_dataset_wl_to_use_rescaled(
+            preset_wc, preset_ww, preset_is_rescaled, self.use_rescaled_values
+        )
 
     def _match_window_to_presets(self, match_center: float, match_width: float) -> bool:
         """Return True if W/L matches a loaded preset."""
@@ -705,6 +662,7 @@ class ViewStateManager:
             ts = datetime.now().strftime("%H:%M:%S.%f")
             print(f"[DEBUG-LAYOUT] [{ts}] handle_window_changed: view_state_manager id={id(self)} image_viewer id={id(self.image_viewer)} center={center:.2f} width={width:.2f}")
 
+        self._wl_changed_since_series_shown = True
         match_center, match_width = self._resolve_match_center_width_for_presets(center, width)
 
         if not self.window_level_presets:
@@ -814,6 +772,7 @@ class ViewStateManager:
             checked, current_center, current_width
         )
 
+        self._wl_changed_since_series_shown = True
         self.use_rescaled_values = checked
         self.main_window.set_rescale_toggle_state(checked)
         self.image_viewer.set_rescale_toggle_state(checked)
@@ -1071,6 +1030,8 @@ class ViewStateManager:
         Args:
             identifier: Series identifier string
         """
+        if identifier != self.current_series_identifier:
+            self._wl_changed_since_series_shown = False
         self.current_series_identifier = identifier
 
     def get_series_inversion_state(

@@ -1,6 +1,6 @@
 # To-Do Checklist
 
-**Last updated:** 2026-12-22
+**Last updated:** 2026-12-24
 
 ---
 
@@ -142,7 +142,6 @@ Release blockers (license compliance, versioned executables) live in
 - [ ] **[P1]** **Grype baseline steps 2–3 (release vulnerability gate).** Step 1 (origin-classified Grype evidence) is shipped in the release-SBOM job. The LGPL ffmpeg pin in `scripts/build_lgpl_ffmpeg.py` was bumped from 7.1.5 to **9.1** on 2026-12-15 (PGP-verified digest; local replay clears 207 of the 208 baseline ffmpeg IDs and all 3 Criticals; record the Build Executables `workflow_dispatch` artifact re-check once the branch is pushed — see `MAINTENANCE_LOG.md`). Remaining: move the build's embedded Python from 3.12.10 to the latest 3.12 patch on macOS and Windows; then populate `security/grype-baseline.json` for the remainder (policy-level acceptance plus per-CVE exceptions, severity caps, expiry) and enable the new-Critical/High gate (fail closed on a missing/invalid report; severity escalation is fatal). **Plan:** [GDCM decoder release validation](plans/supporting/GDCM_DECODER_PRODUCTIONIZATION_PLAN.md#grype-baseline-follow-up-steps-23). Added 2026-12-13.
 
 - [ ] **[P1]** **Confirm Dependabot regenerates the uv locks.** On the first Dependabot Python PR after merge, check that it edits the `requirements*.in` file and regenerates the matching hashed `.txt` lock. Check that the PR touches both `.in` and `.txt` and that its hashes are valid. The job does not fail on an in-range bump made only in a `.txt`, so review that by eye; recompile with `scripts/compile_requirements.py` on the PR or add a regeneration workflow if needed. Plan: [OSV triage and locks](plans/completed/OSV_DEPENDENCY_TRIAGE_AND_LOCKS_PLAN.md). Added 2026-10-21.
-- [ ] **[P2]** **Lift the PHI-lane Pillow exception when `presidio-image-redactor` allows Pillow 13.** Pin the new release in `requirements-phi-tools.txt`, remove the Pillow rule from `scripts/audit_phi_tools.py` and the `pip-audit-phi-tools` job step in `ci.yml`, and delete the row in `security/pip-audit-exceptions.md`. Review no later than 2026-12-31. Added 2026-10-21.
 - [ ] **[P1]** **Promote the `osv-scanner (locked dependencies)` CI job to required by 2026-11-30.** It starts advisory (`continue-on-error: true`). After it passes on `main`, remove `continue-on-error` in `ci.yml` and add it to KGRuleset1, following the new-check convention in the `ci.yml` header comment. A softened scanner can hide a stopped scan. Added 2026-10-21.
 - [ ] **[P1]** **Close gaps in shared path redaction.** Found in review 2026-12-20: `redact_text` stops at characters that are legal in filenames (`,` `;` `)` `]` `'`), so the rest of such a filename stays in the text, and it misses drive paths written with `/`. Decide how much trailing prose to over-redact, then add tests.
 - [ ] **[P1]** **Promote the `pytest (py3.12, windows)` CI job to required.** It starts advisory (`continue-on-error: true`). After it passes on `main`, remove `continue-on-error` in `ci.yml` and add it to KGRuleset1, following the new-check process in `CONTRIBUTING.md`.
