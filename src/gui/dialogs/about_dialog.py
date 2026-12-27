@@ -86,6 +86,9 @@ def show_about(
     # Create scrollable text area - use QTextBrowser for anchor link support
     text_edit = QTextBrowser()
     text_edit.setOpenExternalLinks(False)  # Don't open external links in browser
+    # Keep the About text in place. A bundled privacy page is a file URL, and
+    # QTextBrowser would otherwise load it over this dialog when the link is clicked.
+    text_edit.setOpenLinks(False)
     text_edit.setReadOnly(True)
     # Styling inherited from app-level QSS (QDialog → QWidget, QTextBrowser → QTextEdit)
 

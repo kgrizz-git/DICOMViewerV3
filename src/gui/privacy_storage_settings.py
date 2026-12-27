@@ -170,7 +170,9 @@ class PrivacyStorageSettingsPanel(QWidget):
         form = QFormLayout(group)
         disclosure = QLabel(
             "Diagnostics are off by default. When enabled, central redaction is applied; "
-            "storage is capped at 2 MiB and entries expire after 7 days."
+            "storage is capped at 2 MiB, and entries older than 7 days are removed when "
+            "the app starts or a new entry is written. Turning diagnostics off leaves the "
+            "existing log in place."
         )
         disclosure.setWordWrap(True)
         form.addRow(disclosure)

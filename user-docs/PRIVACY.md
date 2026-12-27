@@ -25,11 +25,13 @@ The app keeps working data only on this computer. **Edit → Settings…** shows
 | Settings and remembered folders | Preferences, up to 20 recent inputs, and the last input, export, and report folders. These paths are not encrypted. | Windows: `%APPDATA%\DICOMViewerV3\`. macOS and Linux: `~/.config/DICOMViewerV3/`. The settings file is `dicom_viewer_config.json`. Saved look-up tables are in `custom_luts.json` in the same folder. | Until you change or clear them. |
 | Local study index | Metadata read from studies you choose to index, including patient name, patient ID, descriptions, and file paths. The database is encrypted with SQLCipher. The key is stored in the operating system credential manager, not in the settings file. Indexing is off until you add a study. **After opening files** defaults to **Ask each time**. | The path shown in Settings. The default is under the private storage folder for this app. | Until you remove studies or clear the index. |
 | MPR cache | Reconstructed pixel data, kept only if you turn **Enable persistent MPR cache** on. It is off until you opt in. | The location shown in Settings. | Until you clear it, or turn the cache off. The cache also has a size limit. |
-| Redacted diagnostics | Operation categories and similar structural notes. Redaction is applied before a line is written, so the log is meant to omit patient values, file names, and paths. Diagnostics are off until you turn **Enable redacted diagnostics** on. | The location shown in Settings. | Entries expire after 7 days. The file is also capped at 2 MiB. **Clear diagnostics now** deletes it sooner. |
+| Redacted diagnostics | Operation categories and similar structural notes. Redaction is applied before a line is written, so the log is meant to omit patient values, file names, and paths. Diagnostics are off until you turn **Enable redacted diagnostics** on. | The location shown in Settings. | While diagnostics are on, entries older than 7 days are removed when the app starts or when a new entry is written. The file is also capped at 2 MiB. Turning diagnostics off stops new entries and leaves the existing log in place. **Clear diagnostics now** deletes it. |
 
-**Privacy Mode** only masks names and similar text on screen. It does not encrypt files, anonymize exports, or clear the stores above.
+**Privacy Mode** masks patient-related text on screen. If an export includes overlays, that same masking is applied to the overlay text. It does not encrypt files, remove DICOM metadata or burned-in pixels, or clear the stores above.
 
 While a study is open, the app also keeps images and metadata in memory. That memory is released when you close the study or quit the app.
+
+Cine export and QA analysis can also write temporary image files in the operating system temporary folder. Those files are deleted when the operation finishes. A crash or forced quit can leave them behind.
 
 ## What you choose to export
 
@@ -49,7 +51,7 @@ In **Edit → Settings…** you can:
 
 - Choose whether opened studies are added to the local index, and clear the index with **Clear index now…**.
 - Turn the MPR cache on or off, and clear it with **Clear MPR cache now**.
-- Clear remembered folders with **Clear remembered locations now**. You can also edit the recent list from **File → Recent**.
+- Clear remembered folders with **Clear remembered locations now**. You can also edit the recent list from **File → Edit Recent List…**.
 - Turn redacted diagnostics on or off, and clear them with **Clear diagnostics now**.
 
 **File → Open Study Index…** can remove selected studies from the index. Removing a study from the index does not delete the DICOM files.

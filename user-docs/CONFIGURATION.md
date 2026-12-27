@@ -28,7 +28,7 @@ The **Local study index (encrypted)** group stores metadata about studies you op
 | Control | Meaning |
 |--------|---------|
 | **After opening files** | **Ask each time** (the default) asks after a successful open whether to add the files to the index. **Always add to the index** or **Never add to the index** records your answer, the same as **Always add** or **Never add** in that question. Choose **Ask each time** to be asked again after you have chosen **Always** or **Never**. |
-| **Database file** | Path to the encrypted SQLite database file. **Browse…** chooses a path; **Use default path** clears the field so the app uses its default (typically next to your app config file). |
+| **Database file** | Path to the encrypted SQLite database file. **Browse…** chooses a path; **Use default** clears the field so the app uses its default under the private storage folder. Settings shows the path in use. |
 | Hint text in the dialog | The database is encrypted with **SQLCipher**. The encryption key is stored in the **OS credential manager**, not in the JSON config file. |
 
 **Study index browser:** **File → Open Study Index…** or toolbar **Index**. **Search all text** runs SQLite **FTS5** over indexed header fields (patient name/ID, accession, study and series description, modality, UIDs). It is combined with the per-field filters using **AND** (leave quick search empty to use only those filters). The first time you open an existing pre-FTS index database after upgrading the app, the index migrates automatically (schema v2).

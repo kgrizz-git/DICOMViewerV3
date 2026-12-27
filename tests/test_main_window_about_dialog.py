@@ -62,6 +62,7 @@ def test_show_about_dialog_title_visibility_and_body(qapp, tmp_path):
         assert "disclaimer://" in html
         assert "Privacy policy" in browser.toPlainText()
         assert privacy_policy_url() in html
+        assert browser.openLinks() is False
         assert "Not for diagnostic use" in browser.toPlainText()
         assert "FDA" in browser.toPlainText()
         dialog.accept()
