@@ -24,6 +24,7 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QApplication, QDialog, QTextBrowser
 from qt_widget_scope import widget_scope
 
+from gui.dialogs.about_dialog import privacy_policy_url
 from gui.main_window import MainWindow
 from utils.config_manager import ConfigManager
 from version import __version__ as APP_VERSION
@@ -59,6 +60,8 @@ def test_show_about_dialog_title_visibility_and_body(qapp, tmp_path):
         html = browser.toHtml()
         assert APP_VERSION in html
         assert "disclaimer://" in html
+        assert "Privacy policy" in browser.toPlainText()
+        assert privacy_policy_url() in html
         assert "Not for diagnostic use" in browser.toPlainText()
         assert "FDA" in browser.toPlainText()
         dialog.accept()
@@ -136,4 +139,33 @@ def test_about_https_link_opens_external_url(qapp, tmp_path, monkeypatch):
 
     assert len(opened) == 1
     assert opened[0].toString() == "https://github.com/kgrizz-git/DICOMViewerV3"
+    w.close()
+
+
+@pytest.mark.qt
+def test_about_privacy_policy_link_opens_resolved_url(qapp, tmp_path, monkeypatch):
+    """Privacy policy anchor in About opens the bundled page or the GitHub copy."""
+    w = MainWindow(ConfigManager(config_dir=tmp_path / "config"))
+    opened: list[QUrl] = []
+    expected = privacy_policy_url()
+
+    def spy_open_url(url: QUrl) -> bool:
+        opened.append(url)
+        return True
+
+    monkeypatch.setattr(QDesktopServices, "openUrl", staticmethod(spy_open_url))
+
+    def click_privacy_and_accept() -> None:
+        dialog = _find_about_dialog()
+        assert dialog is not None, "About dialog not found among top-level widgets"
+        browser = dialog.findChild(QTextBrowser)
+        assert browser is not None
+        browser.anchorClicked.emit(QUrl(expected))
+        dialog.accept()
+
+    QTimer.singleShot(0, click_privacy_and_accept)
+    w._show_about()
+
+    assert len(opened) == 1
+    assert opened[0].toString() == expected
     w.close()

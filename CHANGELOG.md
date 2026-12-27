@@ -6,6 +6,9 @@ All notable changes to DICOM Viewer V3 are documented here. The format is based 
 
 ## [Unreleased]
 
+### Added
+- **Privacy policy:** The user guide, the README, and **Help → About** now link to a privacy policy. It states that the app keeps studies and local indexes on your computer and does not send usage or patient data to the developer. **Semantic versioning note: patch** (documentation; no version bump while `0.5.0` is still unreleased).
+
 ### Changed
 - **Clearer disclaimer:** The startup disclaimer and **Help → About** now say in full that the app is for research, educational, and workflow use, is not for clinical diagnosis or treatment, and is not FDA cleared. If you had chosen **Do not show in the future**, the startup disclaimer appears again with the new wording. Select the checkbox again before you accept to keep it hidden on later launches. **Semantic versioning note: patch** (wording change; no version bump while `0.5.0` is still unreleased).
 - **Dependency floors:** The app now uses numpy 2.5.5, SimpleITK 2.5.8, VTK 9.7.2, SQLCipher bindings 0.6.5, imageio 2.38.2, and imageio-ffmpeg 0.8.1. When run from source, cine export uses `IMAGEIO_FFMPEG_EXE` if it points at a real file, then an `ffmpeg` on `PATH`, and otherwise the FFmpeg 9.0 in the imageio-ffmpeg package. Packaged builds still bundle their own LGPL FFmpeg. **Semantic versioning note: no further bump** (still unreleased `0.5.0`; dependency updates, no viewer behavior change).

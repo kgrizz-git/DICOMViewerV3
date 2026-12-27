@@ -30,6 +30,7 @@ This hub links topic guides for the application. **In the running app**, use **H
 | [USER_GUIDE_ANONYMIZATION.md](USER_GUIDE_ANONYMIZATION.md) | DICOM metadata de-identification export: presets, options, what is recorded, and limitations |
 | [USER_GUIDE_QA_PYLINAC.md](USER_GUIDE_QA_PYLINAC.md) | ACR CT / ACR MRI phantom analysis (pylinac), JSON/PDF, compare mode, batch export |
 | [IMAGE_FUSION_TECHNICAL_DOCUMENTATION.md](IMAGE_FUSION_TECHNICAL_DOCUMENTATION.md) | Image fusion (PET/SPECT on CT/MR): options, accuracy, algorithms |
+| [PRIVACY.md](PRIVACY.md) | What the app stores on this computer, what it does not send, and how to clear local data |
 
 **Where menus overlap:** the [Layouts](USER_GUIDE_LAYOUTS.md), [Shortcuts](USER_GUIDE_SHORTCUTS.md), and [Configuration](CONFIGURATION.md) guides share many View-menu actions (panes, slice sync, slice location lines, overlay settings, overlay font sizing, side panes). When a setting is described in one guide, the others link to it instead of repeating the same prose. Open whichever entry point you usually reach for — each one points to the rest.
 

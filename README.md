@@ -84,6 +84,7 @@ constrained for readability; full assets live under
 
 - [User guide](user-docs/USER_GUIDE.md)
 - [Configuration](user-docs/CONFIGURATION.md)
+- [Privacy policy](user-docs/PRIVACY.md)
 - [Change log](CHANGELOG.md)
 
 ## Run from source

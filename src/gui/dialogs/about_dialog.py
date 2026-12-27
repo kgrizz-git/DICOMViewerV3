@@ -2,7 +2,8 @@
 About Dialog
 
 Builds and shows the application About dialog with scrollable HTML content,
-embedded icon, theme-based link styling, and an in-dialog disclaimer link.
+embedded icon, theme-based link styling, an in-dialog disclaimer link, and a
+privacy policy link.
 
 Inputs:
     - Parent widget (typically MainWindow)
@@ -20,6 +21,7 @@ Requirements:
 
 from __future__ import annotations
 
+import html
 from collections.abc import Callable
 
 from PySide6.QtCore import QBuffer, QIODevice, Qt, QUrl
@@ -34,8 +36,19 @@ from PySide6.QtWidgets import (
 
 from utils.app_icon import app_icon_path
 from utils.config_manager import ConfigManager
+from utils.doc_urls import local_doc_url, user_doc_url
 from utils.intended_use import INTENDED_USE_HEADLINE, INTENDED_USE_PARAGRAPHS
 from version import __version__ as APP_VERSION
+
+
+def privacy_policy_url() -> str:
+    """
+    Return the privacy policy URL for this installation.
+
+    Prefers the bundled offline page when the release includes it, and falls
+    back to the GitHub copy of ``user-docs/PRIVACY.md``.
+    """
+    return local_doc_url("PRIVACY.md") or user_doc_url("PRIVACY.md")
 
 
 def _on_disclaimer_link_clicked(
@@ -52,7 +65,7 @@ def _on_disclaimer_link_clicked(
     scheme = url.scheme()
     if scheme == "disclaimer" and on_disclaimer is not None:
         on_disclaimer()
-    elif scheme in ("http", "https"):
+    elif scheme in ("http", "https", "file"):
         QDesktopServices.openUrl(url)
 
 
@@ -105,6 +118,7 @@ def show_about(
         link_color = "#2980b9"  # Darker blue for light theme
 
     intended_use_html = "".join(f"<p>{text}</p>" for text in INTENDED_USE_PARAGRAPHS)
+    privacy_href = html.escape(privacy_policy_url(), quote=True)
 
     html_content = f"""<html>
 <head>
@@ -183,6 +197,7 @@ def show_about(
     </ul>
     <hr>
     <p><a href="disclaimer://show">View Disclaimer</a></p>
+    <p><a href="{privacy_href}">Privacy policy</a></p>
 </body>
 </html>"""
 
