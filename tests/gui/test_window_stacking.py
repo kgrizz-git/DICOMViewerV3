@@ -31,8 +31,9 @@ def _no_foreign_modal(qapp):
     ]
     if leaked:
         names = ", ".join(type(w).__name__ for w in leaked)
-        warnings.warn(f"an earlier test left a modal window open: {names}", stacklevel=1)
+        # Destroy first: the warning raises when warnings are treated as errors.
         destroy_widgets(leaked)
+        warnings.warn(f"an earlier test left a modal window open: {names}", stacklevel=1)
     with widget_scope():
         yield
 
