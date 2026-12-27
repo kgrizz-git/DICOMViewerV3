@@ -213,8 +213,8 @@ A DICOM viewer sold commercially may be considered a **Software as a Medical Dev
 - [ ] Add the intended use statement to:
   - EULA (prominent, above the fold).
   - README (**done 2026-12-27**), and the product website once one exists.
-  - Help → About dialog in the app. The dialog only links to the disclaimer today.
-  - The startup disclaimer. It only says "not intended for diagnostic purposes"; use the full wording above and add that the app is not FDA cleared. Show it again to users who chose "Do not show in the future" when the wording changes.
+  - Help → About dialog in the app (**done 2026-12-27**).
+  - The startup disclaimer (**done 2026-12-27**). It is shown again when `DISCLAIMER_VERSION` in `src/utils/intended_use.py` changes.
   - Exported QA and PDF reports: decide whether to add one short line.
   - User guide and release notes template (**done 2026-12-27**).
   - Store listings and any other marketing. Do not describe the app or its tools as "clinical" or "diagnostic".

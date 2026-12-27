@@ -59,6 +59,8 @@ def test_show_about_dialog_title_visibility_and_body(qapp, tmp_path):
         html = browser.toHtml()
         assert APP_VERSION in html
         assert "disclaimer://" in html
+        assert "Not for diagnostic use" in browser.toPlainText()
+        assert "FDA" in browser.toPlainText()
         dialog.accept()
 
     QTimer.singleShot(0, inspect_and_accept)

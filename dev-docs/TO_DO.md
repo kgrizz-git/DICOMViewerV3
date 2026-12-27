@@ -39,9 +39,11 @@ sections below and in [`ICEBOX.md`](ICEBOX.md).
 3. **[P1] Fusion overlay rescaled values and units** — add a raw-vs-rescaled
    selector for overlay normalization and show units (HU, SUV) in the fusion
    controls. See [Fusion Follow-up](#fusion-follow-up).
-4. **Prepare for distributed release** — rename/fork process + Mac App Store
-   distribution plan + stale-doc updates. See
+4. **Prepare for distributed release, with donation links** — rename/fork process +
+   Mac App Store distribution plan + stale-doc updates. See
    [`PREPARE_FOR_DISTRIBUTED_RELEASE.md`](info/PREPARE_FOR_DISTRIBUTED_RELEASE.md).
+   Add the donation links before the public release, then share the app. See
+   [Product / outreach](#release--product).
 5. **(maintainer exception)** **[P1] Split and extract multi-frame files** — split a multi-frame DICOM
    into single-frame instances, and extract selected frames into a new file
    or files. Needs valid per-frame UIDs and per-frame functional-group
@@ -429,8 +431,8 @@ Read paths exist for **GSPS** and **KO** on load (`presentation_state_handler`, 
 
 **Product / outreach** (post-release track):
 
-- [ ] **[P1]** **Put the full intended-use statement in the app.** The startup disclaimer and About box do not yet have the wording agreed on 2026-06-13 or say the app is not FDA cleared. **Plan:** [Compliance §4b](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#4b-medical-use-disclaimer-critical)
-- [ ] **[P2]** **Donations.** Start with GitHub and direct downloads, then the Microsoft Store. **Plan:** [Donations and distribution channels](plans/DONATIONS_AND_DISTRIBUTION_CHANNELS_PLAN.md)
-- [ ] **[P2]** Announce on LinkedIn and share with people
+- [ ] **[P1]** **Add donation links (with the next public release).** Add the GitHub Sponsor button (`.github/FUNDING.yml`), a README section, a release-notes line, and **Help → Support Development…** in GitHub builds. Waiting on the PayPal link, the license choice, and GitHub Sponsors approval (requested 2026-12-27). PayPal can ship first. **Plan:** [Donations and distribution channels, Phase 1](plans/DONATIONS_AND_DISTRIBUTION_CHANNELS_PLAN.md#phase-1--github-and-direct-downloads-start-here)
+- [ ] **[P2]** **Donations in the Microsoft Store and Mac App Store builds.** **Plan:** [Phases 2 and 3](plans/DONATIONS_AND_DISTRIBUTION_CHANNELS_PLAN.md#phase-2--microsoft-store)
+- [ ] **[P2]** **Announce and share the app** on LinkedIn, medical-physics and DICOM communities, and software directories, after a working public release exists. **Places and ground rules:** [Where to share the app](plans/DONATIONS_AND_DISTRIBUTION_CHANNELS_PLAN.md#where-to-share-the-app)
 - [ ] **[P2]** Build a technical guide ([details](FUTURE_WORK_DETAIL_NOTES.md#technical-guide-scope))
 - [ ] **[P2]** Naming exploration: "DICOM Viewer + ?" ([details](FUTURE_WORK_DETAIL_NOTES.md#product-naming-exploration))
