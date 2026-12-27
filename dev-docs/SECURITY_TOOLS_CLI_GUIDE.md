@@ -61,7 +61,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install-trufflehog-v3.ps1 -Ve
 ### Step 3: Verify versions
 
 ```bash
-uvx semgrep --version  # runs the version installed in Step 1
+uvx semgrep --version  # needs Step 1; otherwise uvx fetches the latest release
 trufflehog --version
 detect-secrets --version
 ```

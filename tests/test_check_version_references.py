@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -56,6 +57,9 @@ def test_repository_is_in_step() -> None:
     "text",
     [
         "numpy==2.5.6",
+        "numpy==2.5.6.post1",
+        "numpy==2.5.7rc1",
+        "numpy==2.5.6.0",
         "numpy>=2.5.5",
         "semgrep==1.178.0",
         "wait for pydicom>=3",
@@ -75,6 +79,7 @@ def test_current_newer_and_unknown_references_pass(repo: Path, text: str) -> Non
     ("text", "fixed"),
     [
         ("`numpy==2.5.4`.", "`numpy==2.5.6`."),
+        ("numpy==2.5.6rc1", "numpy==2.5.6"),
         ("NumPy>=2.5.1,<3", "NumPy>=2.5.5,<3"),
         ("NumPy >= 2.3.0", "NumPy >= 2.5.5"),
         ("a ruff==0.9 b semgrep==1.99.0", "a ruff==0.17.6 b semgrep==1.178.0"),
@@ -89,6 +94,12 @@ def test_stale_references_are_reported_and_fixed(repo: Path, text: str, fixed: s
 
     assert path.read_bytes() == f"first line\n{fixed}\n".encode()
     assert cvr.find_problems(repo) == []
+
+
+def test_versions_are_ordered_by_stage() -> None:
+    versions = ["1.0.dev3", "1.0a1", "1.0b1", "1.0rc1", "1.0rc2", "1.0", "1.0.post1", "1.1"]
+    keys = [cvr._order(version) for version in versions]
+    assert all(older < newer for older, newer in pairwise(keys))
 
 
 def test_dated_records_are_not_scanned(repo: Path) -> None:
