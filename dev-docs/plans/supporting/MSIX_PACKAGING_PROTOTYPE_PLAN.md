@@ -341,7 +341,8 @@ all three platforms. In the installed package, the maintainer confirmed:
 - Cosmetic: the taskbar icon sits on the accent-colour plate, because the
   package has no unplated 44 px assets (tracked in `TO_DO.md`).
 
-Phase 2 is complete for the tested artifact. The **Add Folder to Index** fix
+The Phase 2 VM smoke checks are complete for the tested artifact. Phase 2 stays
+open until a local WACK result is recorded. The **Add Folder to Index** fix
 landed after that artifact and is covered by the built-app `study_index` smoke
 rather than a second MSIX package run. Remaining MSIX work is Phase 3 (signing
 and Store decisions) and the taskbar icon.
