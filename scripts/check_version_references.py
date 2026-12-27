@@ -66,12 +66,14 @@ def _normalize(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
-def _release(version: str) -> tuple[int, ...]:
-    """Return the numeric release for ordering, without trailing zeros."""
-    numbers = [int(part) for part in re.findall(r"[0-9]+", re.split(r"[a-z]", version)[0])]
+def _order(version: str) -> tuple[tuple[int, ...], int, int]:
+    """Return a sort key: numeric release, then dev < a < b < rc < final < post."""
+    release, suffix, number = re.split(r"(dev|a|b|rc|post|$)", version, maxsplit=1)
+    numbers = [int(part) for part in release.rstrip(".").split(".")]
     while len(numbers) > 1 and numbers[-1] == 0:
         numbers.pop()
-    return tuple(numbers)
+    stage = ("dev", "a", "b", "rc", "", "post").index(suffix)
+    return tuple(numbers), stage, int(number or 0)
 
 
 def _read(path: Path) -> str:
@@ -126,7 +128,7 @@ def check_references(root: Path, *, fix: bool = False) -> list[str]:
             op = match["op"] or match["spaced"]
             known = exact if op == "==" else floors
             want = known.get(_normalize(match["name"]))
-            if want is None or _release(match["version"]) >= _release(want):
+            if want is None or _order(match["version"]) >= _order(want):
                 continue
             line = text.count("\n", 0, match.start()) + 1
             if path.suffix == ".md" and _ISO_DATE.search(text.splitlines()[line - 1]):
