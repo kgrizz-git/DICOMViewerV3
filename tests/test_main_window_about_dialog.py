@@ -168,5 +168,5 @@ def test_about_privacy_policy_link_opens_resolved_url(qapp, tmp_path, monkeypatc
     w._show_about()
 
     assert len(opened) == 1
-    assert opened[0].toString() == expected
+    assert opened == [QUrl(expected)]
     w.close()

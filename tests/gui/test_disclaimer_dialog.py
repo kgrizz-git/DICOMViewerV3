@@ -90,12 +90,12 @@ def test_privacy_policy_link_opens_resolved_url(qapp, tmp_path: Path, monkeypatc
     assert expected in dlg.privacy_link.text()
     assert dlg.privacy_link.openExternalLinks() is False
 
-    opened: list[str] = []
+    opened: list[QUrl] = []
 
     def spy_open_url(url: QUrl) -> bool:
-        opened.append(url.toString())
+        opened.append(url)
         return True
 
     monkeypatch.setattr(QDesktopServices, "openUrl", staticmethod(spy_open_url))
     dlg.privacy_link.linkActivated.emit(expected)
-    assert opened == [expected]
+    assert opened == [QUrl(expected)]
