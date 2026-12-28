@@ -189,7 +189,7 @@ assert openpyxl.load_workbook(saved).active["A1"].value == "value"
 image = numpy.arange(12, dtype=numpy.uint16).reshape(3, 4)
 for write, read in (
     (tifffile.imwrite, tifffile.imread),
-    (lambda f, a: imageio.imwrite(f, a, extension=".png"), imageio.imread),
+    (lambda f, a: imageio.imwrite(f, a, format=".png"), imageio.imread),
 ):
     saved = io.BytesIO()
     write(saved, image)

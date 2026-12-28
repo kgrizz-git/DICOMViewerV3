@@ -134,12 +134,17 @@ def test_check_of_a_finished_build(
 
 def test_installed_vtk_has_the_font_where_the_build_expects_it(tmp_path: Path) -> None:
     """Fail here, not at release time, when a VTK update moves or changes the font."""
-    result = vtk_font.blank_font_in_binaries(_installed_libraries(), tmp_path)
-    copies = [
-        Path(source) for _name, source, _kind in result if str(tmp_path) in source
+    installed = _installed_libraries()
+    result = vtk_font.blank_font_in_binaries(installed, tmp_path)
+    changed = [
+        (Path(before[1]), Path(after[1]))
+        for before, after in zip(installed, result, strict=True)
+        if before != after
     ]
-    assert len(copies) == 1
-    assert copies[0].stat().st_size > 1_000_000
+    assert len(changed) == 1
+    original, copy = changed[0]
+    assert copy.parent == tmp_path
+    assert copy.stat().st_size == original.stat().st_size
 
 
 def _installed_libraries() -> list[tuple[str, str, str]]:
