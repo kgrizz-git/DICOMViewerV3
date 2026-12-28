@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-27
+**Last updated:** 2026-12-28
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-28
+
+- **Privacy policy link smoke passed (PR #269).** `Build Executables` run `52227476552` (manual `workflow_dispatch` on `main` `e741f0d`, no publish) succeeded on Windows, macOS, and Linux. In the notarized macOS app, the **Privacy policy** links in the startup disclaimer and in About each opened the bundled `PRIVACY.html`, and the About text stayed in place. From source, scripted clicks on both links requested the GitHub copy without a docs bundle and the local page with one. The policy links in `README.md` and `user-docs/USER_GUIDE.md` point to `PRIVACY.md`. The Windows and Linux packages were built but not clicked through.
 
 ## 2026-12-27
 
