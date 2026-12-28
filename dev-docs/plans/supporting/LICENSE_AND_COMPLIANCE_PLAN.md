@@ -224,7 +224,7 @@ A DICOM viewer sold commercially may be considered a **Software as a Medical Dev
 
 The study index stores patient names, IDs, study dates, and modalities locally. If any version of the product transmits data (even telemetry or analytics) or is used in a jurisdiction with privacy law (HIPAA in the US, GDPR in the EU), a privacy policy is required.
 
-- [x] Confirm the app does not send study or usage data to the developer or any external server (verified in PR #269: no telemetry or study-upload paths). The policy documents user-initiated browser links and cloud-synced folders as the network exceptions.
+- [x] Confirm the app does not send study or usage data to the developer (verified in PR #269: no telemetry or study-upload paths). The policy documents user-initiated browser links and cloud-synced folders as the network exceptions.
 - [x] Draft the privacy policy stating that no study or usage data is sent to the developer, what is stored locally, how long it is kept, and how to clear it. See [`user-docs/PRIVACY.md`](../../../user-docs/PRIVACY.md) (PR #269, 2026-12-27).
 - [x] Link from the app's About dialog (also linked from the startup disclaimer, README, and user guide; the release uses the bundled page when docs are included, otherwise the GitHub copy).
 - [ ] Post on the product website once one exists. Link smoke passed on the notarized macOS build (Windows and Linux were built but not clicked through; see [`MAINTENANCE_LOG.md`](../../MAINTENANCE_LOG.md)).
