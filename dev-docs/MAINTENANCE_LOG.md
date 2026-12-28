@@ -6,6 +6,7 @@ This file records development and repository-maintenance history that is useful 
 
 ## 2026-12-28
 
+- **Release backlog cleanup.** Confirmed `v0.5.0-beta.3` is published (PR #252, Build Executables run `50990846946`, 2026-12-22) and replaces the withdrawn `v0.5.0-beta.1` and `v0.5.0-beta.2`; the old releases are no longer listed. Removed the satisfied "next beta must include the MPR and frozen-resource fixes" and "cut a fixed beta" P0 items from `TO_DO.md`, and pointed the minimum-macOS smoke and latest-release badge item at `v0.5.0-beta.3`.
 - **Privacy policy link smoke passed (PR #269).** `Build Executables` run `52227476552` (manual `workflow_dispatch` on `main` `e741f0d`, no publish) succeeded on Windows, macOS, and Linux. In the notarized macOS app, the **Privacy policy** links in the startup disclaimer and in About each opened the bundled `PRIVACY.html`, and the About text stayed in place. From source, scripted clicks on both links requested the GitHub copy without a docs bundle and the local page with one. The policy links in `README.md` and `user-docs/USER_GUIDE.md` point to `PRIVACY.md`. The Windows and Linux packages were built but not clicked through.
 
 ## 2026-12-27
