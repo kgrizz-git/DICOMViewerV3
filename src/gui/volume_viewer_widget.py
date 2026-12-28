@@ -185,6 +185,8 @@ class VolumeViewerWidget(QWidget):
         # VTK vtkCornerAnnotation / vtkTextActor (even on layer 1) reintroduced
         # glyph texture bleed into the GPU volume pass on Parallels/software GL.
         # Transparent QLabel-on-interactor caused ghosting when text shrank.
+        # VTK text in its default font also shows nothing in the packaged app:
+        # the build blanks that font (scripts/blank_vtk_font.py).
         self._overlay_label = QLabel(self._viewport_container)
         self._overlay_label.setStyleSheet(_OVERLAY_LABEL_STYLE)
         self._overlay_label.setAttribute(

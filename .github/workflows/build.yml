@@ -429,6 +429,10 @@ jobs:
           fi
           cat "$INDEX"
 
+      - name: Verify VTK's Arial font is not bundled
+        shell: bash
+        run: python scripts/blank_vtk_font.py --check dist
+
       - name: Verify offline docs in frozen bundle
         shell: bash
         run: |

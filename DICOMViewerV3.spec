@@ -257,6 +257,13 @@ except LicenseCollectionError as _license_failure:
         raise SystemExit(str(_license_failure)) from None
     print(f"WARNING: do not distribute this build. {_license_failure}", file=sys.stderr)
 
+# Package a copy of VTK's text library without its "Arial" font, whose license bars
+# charging for copies. This comes before Mac signing, and after the license step, which
+# needs the installed library's path.
+from blank_vtk_font import blank_font_in_binaries
+
+a.binaries = blank_font_in_binaries(a.binaries, project_root / "build" / "vtk-without-arial")
+
 from build_lgpl_ffmpeg import pyinstaller_binary_entry, pyinstaller_data_entry
 
 _ffmpeg_exe_name = "ffmpeg.exe" if sys.platform == "win32" else "ffmpeg"
