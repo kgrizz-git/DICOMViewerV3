@@ -121,6 +121,7 @@ Registered in **`src/utils/bundled_fonts.py`**. **Authoritative** license text i
 | **Noto Sans** | Google Noto | `resources/fonts/Noto_Sans/OFL.txt` | **SIL OFL 1.1** |
 | **Noto Serif** | Google Noto | `resources/fonts/Noto_Serif/OFL.txt` | **SIL OFL 1.1** |
 | **Open Sans** | Google Fonts | `resources/fonts/Open_Sans/OFL.txt` | **SIL OFL 1.1** |
+| **Inter** | The Inter Project (Rasmus Andersson), release 4.1 | `resources/fonts/Inter/OFL.txt` | **SIL OFL 1.1** |
 | **Raleway** | Impallari / collaborators | `resources/fonts/Raleway/OFL.txt` | **SIL OFL 1.1** |
 | **Red Hat Text** | Red Hat | `resources/fonts/Red_Hat_Text/OFL.txt` | **SIL OFL 1.1** |
 | **Spectral** | Production Type | `resources/fonts/Spectral/OFL.txt` | **SIL OFL 1.1** |
@@ -153,6 +154,7 @@ See **`dev-docs/info/BUILDING_EXECUTABLES.md`** and **`DICOMViewerV3.spec`**.
 
 | Date | Notes |
 |------|--------|
+| 2026-12-28 | Added **Inter 4.1** (SIL OFL 1.1), ten static TTFs from the official `Inter-4.1.zip` (SHA-256 `9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e`). |
 | 2026-12-28 | Found **Qt Virtual Keyboard** (GPL-3.0 or commercial only) in the published `0.5.0-beta.3` packages for Windows, macOS, and Linux. `DICOMViewerV3.spec` now drops it, and `build.yml` fails if it returns. |
 | 2026-12-28 | Removed the bundled **Liberation Sans 1.05** (GPL-2.0 with an embedding exception). Every remaining bundled font is SIL OFL 1.1 or the Bitstream Vera / DejaVu license. |
 | 2026-12-25 | Refreshed the basis for the December dependency bumps: compared wheel licence metadata for every runtime package whose lock changed since 2026-12-15 (no licence changes). Corrected the **`sqlcipher3`** binding from MIT to **Zlib**, per the `LICENSE` in its wheel. Added the missing **`vtk`**, **`requests`**, **`dnspython`**, and **`defusedxml`** rows. |
