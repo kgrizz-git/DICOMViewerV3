@@ -1,6 +1,6 @@
 # Configuration and preferences
 
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-27
 
 This guide describes **where** to change behavior that is saved between sessions. It complements the **[User guide hub](USER_GUIDE.md)** (workflows and features). For pane, slice-sync, and slice-location-line behavior that overlaps with this guide, see [Multi-window layouts & navigation](USER_GUIDE_LAYOUTS.md); for the keyboard shortcuts that drive these menus, see [Keyboard shortcuts](USER_GUIDE_SHORTCUTS.md).
 
@@ -23,12 +23,12 @@ Both values are saved together when you press **OK**, in the ordinary settings f
 
 ### Local study index (encrypted)
 
-The **Local study index (encrypted)** group stores metadata about studies you open so they can be browsed or searched locally (MVP behavior may evolve—see **Advanced** below).
+The **Local study index (encrypted)** group stores metadata and file paths about studies you open so they can be browsed or searched locally. It does not store the DICOM images (MVP behavior may evolve—see **Advanced** below).
 
 | Control | Meaning |
 |--------|---------|
 | **After opening files** | **Ask each time** (the default) asks after a successful open whether to add the files to the index. **Always add to the index** or **Never add to the index** records your answer, the same as **Always add** or **Never add** in that question. Choose **Ask each time** to be asked again after you have chosen **Always** or **Never**. |
-| **Database file** | Path to the encrypted SQLite database file. **Browse…** chooses a path; **Use default path** clears the field so the app uses its default (typically next to your app config file). |
+| **Database file** | Path to the encrypted SQLite database file. **Browse…** chooses a path; **Use default** clears the field so the app uses its default, normally under the private storage folder. An existing legacy index next to the settings file is kept while no database exists in the new default location; **Use default** does not move it. Settings shows the path in use. |
 | Hint text in the dialog | The database is encrypted with **SQLCipher**. The encryption key is stored in the **OS credential manager**, not in the JSON config file. |
 
 **Study index browser:** **File → Open Study Index…** or toolbar **Index**. **Search all text** runs SQLite **FTS5** over indexed header fields (patient name/ID, accession, study and series description, modality, UIDs). It is combined with the per-field filters using **AND** (leave quick search empty to use only those filters). The first time you open an existing pre-FTS index database after upgrading the app, the index migrates automatically (schema v2).

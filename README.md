@@ -38,8 +38,10 @@ short orientation and **Help → Documentation** opens the full user guide.
 | Export | Images and screenshots, cine video, derived DICOM (including MPR), tags, ROI statistics, and structured reports. |
 | QA (optional) | Automated ACR CT, ACR MRI, and nuclear-medicine phantom workflows powered by [pylinac](https://pylinac.readthedocs.io/). |
 
-Studies opened locally are indexed into an encrypted local study database so
-you can find and reopen them quickly.
+Studies you choose to add are kept in an encrypted local study index so
+you can find and reopen them quickly. The index stores study metadata and
+file paths, not the DICOM images. After opening files, the default is to
+ask each time.
 
 ## Feature gallery
 
@@ -84,6 +86,7 @@ constrained for readability; full assets live under
 
 - [User guide](user-docs/USER_GUIDE.md)
 - [Configuration](user-docs/CONFIGURATION.md)
+- [Privacy policy](user-docs/PRIVACY.md)
 - [Change log](CHANGELOG.md)
 
 ## Run from source

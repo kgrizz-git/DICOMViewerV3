@@ -21,6 +21,7 @@ Used by:
   - ``Help → Documentation`` (``DialogCoordinator.open_user_documentation_in_browser``)
   - ``QuickStartGuideDialog`` (substitutes placeholders in ``quick_start_guide.html``)
   - 3D volume viewer help (``volume_viewer_widget._on_open_documentation``)
+  - Help → About and the startup disclaimer (``privacy_policy_url``)
 
 Inputs: none at runtime (edit constants; local bundle resolved from this file).
 Outputs: full https URLs as strings, or ``file://`` URLs / Paths for the bundle.
@@ -111,3 +112,13 @@ def local_doc_url(filename: str) -> str | None:
     if path is None:
         return None
     return path.as_uri()
+
+
+def privacy_policy_url() -> str:
+    """
+    Return the privacy policy URL for this installation.
+
+    Prefers the bundled offline page when the release includes it, and falls
+    back to the GitHub copy of ``user-docs/PRIVACY.md``.
+    """
+    return local_doc_url("PRIVACY.md") or user_doc_url("PRIVACY.md")
