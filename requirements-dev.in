@@ -17,9 +17,9 @@
 
 -r requirements.in
 
-# Lock compiler for the requirements*.txt files. The version must match the
-# `uv==` pin in .github/workflows/ci.yml and UV_VERSION in
-# scripts/compile_requirements.py (tests/test_compile_requirements.py enforces it).
+# Lock compiler for the requirements*.txt files. This exact pin is the single
+# source of truth: scripts/compile_requirements.py reads it and CI installs it
+# with `python scripts/compile_requirements.py --install-uv`.
 uv==0.13.9
 
 detect-secrets>=1.5.0

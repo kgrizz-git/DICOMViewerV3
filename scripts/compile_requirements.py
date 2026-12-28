@@ -10,9 +10,10 @@ builds, and ``pip-audit`` install and scan. Edit a ``.in`` file, then run::
 
 Design notes:
 
-* The compiler is ``uv pip compile`` at the exact version in ``UV_VERSION``. It
-  must match the ``uv==...`` pin in ``.github/workflows/ci.yml`` and
-  ``requirements-dev.in`` (a unit test enforces this), so local runs and CI
+* The compiler is ``uv pip compile`` at the exact ``uv==...`` pin in
+  ``requirements-dev.in`` (the single source of truth). ``UV_VERSION`` is read
+  from that file, and CI installs the same pin with
+  ``python scripts/compile_requirements.py --install-uv``, so local runs and CI
   produce byte-identical output.
 * ``--universal`` plus ``--python-version 3.12`` is what makes one lock valid on
   win32, darwin, and linux. uv resolves every platform at once and keeps
@@ -49,7 +50,20 @@ import subprocess
 import sys
 from pathlib import Path
 
-UV_VERSION = "0.13.9"
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+_UV_PIN = re.compile(r"^uv==(\d+\.\d+\.\d+)\s*(?:#.*)?$", re.MULTILINE)
+
+
+def read_uv_version(directory: Path = _REPO_ROOT) -> str:
+    """Read the pinned uv version from ``requirements-dev.in``."""
+    path = directory / "requirements-dev.in"
+    match = _UV_PIN.search(path.read_text(encoding="utf-8"))
+    if match is None:
+        raise RuntimeError(f"uv==X.Y.Z pin missing from {path}")
+    return match.group(1)
+
+
+UV_VERSION = read_uv_version()
 PYTHON_VERSION = "3.12"
 
 # Order matters: the app lock constrains the others, and the dev lock also
@@ -196,7 +210,17 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Reject unsafe requirement lines and compile without building sdists.",
     )
+    parser.add_argument(
+        "--install-uv",
+        action="store_true",
+        help="Install the pinned uv version from requirements-dev.in and exit.",
+    )
     args = parser.parse_args(argv)
+    if args.install_uv:
+        return subprocess.run(
+            [sys.executable, "-m", "pip", "install", f"uv=={UV_VERSION}"],
+            check=False,
+        ).returncode
     directory = Path(__file__).resolve().parent.parent
     if args.untrusted_inputs:
         problems = untrusted_input_problems(directory)

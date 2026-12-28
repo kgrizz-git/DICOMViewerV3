@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import re
 import subprocess
+import sys
 from pathlib import Path
 from unittest import mock
 
@@ -80,6 +81,19 @@ def test_parse_uv_version(text: str, expected: str | None) -> None:
     assert cr.parse_uv_version(text) == expected
 
 
+def test_read_uv_version_uses_requirements_dev_pin(tmp_path: Path) -> None:
+    (tmp_path / "requirements-dev.in").write_text(
+        "uv==1.2.3  # single source\n", encoding="utf-8"
+    )
+    assert cr.read_uv_version(tmp_path) == "1.2.3"
+
+
+def test_read_uv_version_requires_a_pin(tmp_path: Path) -> None:
+    (tmp_path / "requirements-dev.in").write_text("pytest>=8\n", encoding="utf-8")
+    with pytest.raises(RuntimeError, match=r"uv==X\.Y\.Z pin missing"):
+        cr.read_uv_version(tmp_path)
+
+
 def test_uv_version_ok_requires_exact_pin() -> None:
     assert cr.uv_version_ok(f"uv {cr.UV_VERSION} (x)")
     assert not cr.uv_version_ok("uv 0.12.10 (x)")
@@ -133,6 +147,14 @@ def test_upgrade_removes_old_locks_only_when_requested(tmp_path: Path) -> None:
     assert not any((tmp_path / f"{s}.txt").exists() for s in cr.LOCK_STEMS)
 
 
+def test_main_install_uv_installs_pinned_version() -> None:
+    with mock.patch.object(cr.subprocess, "run", return_value=_completed()) as run:
+        assert cr.main(["--install-uv"]) == 0
+    cmd = run.call_args.args[0]
+    assert cmd[:4] == [sys.executable, "-m", "pip", "install"]
+    assert cmd[-1] == f"uv=={cr.UV_VERSION}"
+
+
 def test_main_rejects_wrong_uv_version(capsys: pytest.CaptureFixture[str]) -> None:
     with mock.patch.object(cr, "installed_uv_version", return_value="0.1.0"):
         assert cr.main([]) == 1
@@ -156,12 +178,12 @@ def test_main_passes_upgrade_flag() -> None:
 # --- repository consistency -------------------------------------------------
 
 
-def test_uv_pin_matches_ci_and_dev_requirements() -> None:
-    ci = (_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    pins = set(re.findall(r"uv==(\d+\.\d+\.\d+)", ci))
-    assert pins == {cr.UV_VERSION}
+def test_uv_pin_has_one_source_and_ci_installs_it() -> None:
     dev = (_ROOT / "requirements-dev.in").read_text(encoding="utf-8")
     assert re.search(rf"^uv=={re.escape(cr.UV_VERSION)}\b", dev, re.MULTILINE)
+    ci = (_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert re.search(r"uv==\d", ci) is None
+    assert ci.count("python scripts/compile_requirements.py --install-uv") == 4
 
 
 def test_every_lock_has_input_and_uv_header_with_expected_command() -> None:

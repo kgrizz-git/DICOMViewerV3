@@ -195,10 +195,10 @@ jobs:
           for name in (*inputs, inventory):
               download(name, head_sha, root / name)
           original = {name: (root / name).read_bytes() for name in (*locks, inventory)}
-          script = (root / "scripts" / "compile_requirements.py").read_text(encoding="utf-8")
-          match = re.search(r'^UV_VERSION = "(\d+\.\d+\.\d+)"$', script, re.MULTILINE)
+          requirements_dev = (root / "requirements-dev.in").read_text(encoding="utf-8")
+          match = re.search(r"^uv==(\d+\.\d+\.\d+)\s*(?:#.*)?$", requirements_dev, re.MULTILINE)
           if match is None:
-              raise SystemExit("UV_VERSION pin missing from the base compiler")
+              raise SystemExit("uv== pin missing from requirements-dev.in")
           # Package installs and sdist builds (SDIST_ONLY) run third-party
           # code. Keep the write token out of their environment; only gh()
           # and download() need tokens.

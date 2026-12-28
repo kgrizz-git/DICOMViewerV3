@@ -34,6 +34,8 @@ def test_workflow_trusts_the_base_compiler_and_dependabot_only() -> None:
     ) in text
     assert "/git/commits/" in text
     assert "--upgrade" not in text
+    assert "uv== pin missing from requirements-dev.in" in text
+    assert "UV_VERSION pin missing from the base compiler" not in text
     for name in (
         "requirements.in",
         "requirements-dev.in",
