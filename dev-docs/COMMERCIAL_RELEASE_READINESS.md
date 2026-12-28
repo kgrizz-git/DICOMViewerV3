@@ -24,7 +24,7 @@
 | 1 | Replace GPL `pylibjpeg-libjpeg` + verify decode | 0 | [GDCM release validation plan](plans/supporting/GDCM_DECODER_PRODUCTIONIZATION_PLAN.md) | 🟡 `python-gdcm==3.2.6` now replaces the GPL requirement and policy exception; DCMTK+dcm4che confirm `.50` color and valid `.51` output. Exact successful `.51` native diagnostic is allowlisted with a subprocess/hash test. Pending: clean frozen builds/corpus smokes on all targets and final GDCM asset-notice review |
 | 2 | Verify/replace FFmpeg (`imageio-ffmpeg`) license | 0 | [Compliance §0b](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#0b-ffmpeg-via-imageio-ffmpeg--likely-lgpl-only-but-verify-verify-before-treating-as-blocker) | 🟡 LGPL frozen builds passed the audit on Windows, macOS, and Linux (run 39093453422, 2026-10-18). Signing and a launched `_MEIPASS` check remain |
 | 3 | Replace Liberation Sans font with OFL/Apache font | 0 | [Compliance §3b](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#3b-per-component-checklist-post-phase-0) | ❌ Not started |
-| 4 | Choose project license + add `LICENSE` | 0 | [Compliance §1](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#1b-project-license-file) | ❌ Not started |
+| 4 | Choose project license + add `LICENSE` | 0 | [Compliance §1](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#1b-project-license-file) | ✅ Done 2026-12-28: MIT with the Commons Clause |
 | 5 | Qt/PySide6 LGPL compliance (or Qt commercial) | 0 | [Compliance §2](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#phase-2--qt--pyside6-lgpl-compliance-for-commercial-distribution) | ❌ Not started |
 | 6 | EULA + non-diagnostic intended-use statement | 0 | [Compliance §4a/§4b](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#4a-eula-end-user-license-agreement) | 🟡 Intended-use decided (2026-06-13) |
 | 7 | Decide & document business/tier model | 0 | [Tiers §7 Phase A](plans/supporting/PRODUCT_TIERS_AND_LICENSING_ENFORCEMENT_PLAN.md#7-phased-rollout-future-work--unchecked) | 🟡 Leaning freemium |
@@ -70,7 +70,7 @@ trust in a paid product.
       this; re-run in the *release* venv after the swaps). → [Compliance §3](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#phase-3--dependency-compliance-audit).
 
 ### Your product's license & legal artifacts
-- [ ] **Choose the project license** (proprietary vs dual) and add a `LICENSE` file.
+- [x] **Choose the project license** and add a `LICENSE` file. Done 2026-12-28: MIT with the Commons Clause.
       → [Compliance §1](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#1b-project-license-file).
 - [ ] **Qt/PySide6 LGPL compliance**: ship Qt notices + a relink path (dynamic link), or buy a
       Qt commercial license. → [Compliance §2](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#phase-2--qt--pyside6-lgpl-compliance-for-commercial-distribution).

@@ -23,7 +23,7 @@ CT dose family) **ContentSequence** walks only — **not** for clinical validati
 
 ## License
 
-- **Tooling / structure:** project **MIT** (or the repo’s root license) applies to the **generator script**
+- **Tooling / structure:** the repository's root [`LICENSE`](../../../LICENSE) applies to the **generator script**
   and test code.
 - **DICOM attribute names and UID values** are specified in the **DICOM Standard** (NEMA). Use of
   standard UIDs and template codes for interoperability is **not** a separate encumbrance on these

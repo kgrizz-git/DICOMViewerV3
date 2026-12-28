@@ -12,6 +12,7 @@
     ".githooks/pre-push": "c9aa2435064b2245a91c0d00e2c6316eb9311d5e5d512e301e6d8b8f6818da8d",
     ".python-version": "5b703ca38d3fd391f3e889f7ba893f94b921ff9e7b7e5d8d6622d5f7daca7049",
     "AppDir/DICOMViewerV3.png": "fa8c775adafddafdcd9194a6904bd1d15cd2def16550203cdf609f0933254c27",
+    "LICENSE": "b1097a20e3cc2ff0e0f159496447b14abdff57cf4c3b050c34f0d2e00826691c",
     "data/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "dev-docs/perf-baselines/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "resources/cursors/magnifier.png": "648cf28945e62a725046bf0477372e5a5b92509596511482fec71c3d5bd8313a",

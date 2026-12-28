@@ -1,6 +1,6 @@
 # Release Checklist
 
-**Last updated:** 2026-12-20
+**Last updated:** 2026-12-28
 
 Use this gate list for every tagged release. Commands, tag creation, the
 SonarQube pre-push gate, and asset rotation stay in
@@ -20,12 +20,13 @@ that procedure. The GitHub release body starts from
 - [ ] [BUNDLED_PACKAGES_AND_FONTS_LICENSES.md](info/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md)
       has a current **Last updated** date and basis version.
 - [ ] Attribution files are settled:
-      `LICENSE` and a generated `THIRD_PARTY_LICENSES.md` are **not yet in the
-      repository** ([License & Library Compliance Plan](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md)
-      Phase 1/3a). Until they exist, release archives carry the tracked
+      the root `LICENSE` ships in every archive. A generated
+      `THIRD_PARTY_LICENSES.md` is **not yet in the repository**
+      ([License & Library Compliance Plan](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md)
+      Phase 3a). Until it exists, release archives carry the tracked
       [BUNDLED_PACKAGES_AND_FONTS_LICENSES.md](info/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md)
-      notice and omit `LICENSE`. Do not present that as a commercially cleared
-      release; the blocker stays open.
+      notice. Do not present that as a commercially cleared release; the blocker
+      stays open.
 - [ ] All tests pass locally and in CI, and the pre-push SonarQube gate passes
       for the exact release commit ([RELEASING.md](RELEASING.md) step 6).
 - [ ] Manual smoke test on at least one platform: open a folder, view images,
@@ -46,8 +47,7 @@ that procedure. The GitHub release body starts from
       (tag `v0.5.0-rc1` gives `DICOMViewerV3-0.5.0-rc1-Windows.zip`).
 - [ ] Each archive contains `CHANGELOG.md` and a third-party notice
       (`THIRD_PARTY_LICENSES.md` when generated, otherwise
-      `BUNDLED_PACKAGES_AND_FONTS_LICENSES.md`). `LICENSE` is also present once
-      the license decision adds it.
+      `BUNDLED_PACKAGES_AND_FONTS_LICENSES.md`), and `LICENSE`.
 - [ ] Each platform's `release-sbom-<os>` artifact exists and is path-free;
       the SBOMs, `python-gdcm-wheel-<os>.json`, and
       `THIRD_PARTY_LICENSES-<os>.md` are attached to the release, and the Grype

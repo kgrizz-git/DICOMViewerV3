@@ -1,7 +1,7 @@
 # Donations and distribution channels plan
 
 **Created:** 2026-12-27
-**Last updated:** 2026-12-27
+**Last updated:** 2026-12-28
 **Status:** Not started. The phases below need the decisions at the end.
 **Priority:** P2
 **TO_DO ref:** Release / Product — donations
@@ -38,9 +38,8 @@ build. Source runs count as `direct`.
 
 ## Phase 0 — Prerequisites
 
-- [ ] Choose the project licence and add `LICENSE`. The repository is public but has no
-      licence today, so users have no written permission to use or share the code.
-      See [compliance plan §1b](supporting/LICENSE_AND_COMPLIANCE_PLAN.md#1b-project-license-file).
+- [x] Choose the project licence and add `LICENSE`. Done 2026-12-28: MIT with the Commons
+      Clause. See [compliance plan §1b](supporting/LICENSE_AND_COMPLIANCE_PLAN.md#1b-project-license-file).
 - [ ] Set up the donation services. The maintainer already has a PayPal donation link and is
       requested GitHub Sponsors approval on 2026-12-27, which is pending with GitHub. Offering
       both covers people without a GitHub account. GitHub charges no fee on sponsorships from personal accounts and up to 6% from
@@ -156,9 +155,8 @@ confirm it before relying on it.
 1. Donations only, or keep the paid tiers as a later option?
 2. The exact PayPal link to publish. The plan is to offer PayPal and GitHub Sponsors together.
 3. Is the Mac App Store worth the extra build?
-4. Which project licence? The maintainer's preference on 2026-12-27 is to require credit and
-   forbid selling. Candidates: MIT with the Commons Clause (forbids selling, allows use at
-   work) or PolyForm Noncommercial 1.0.0 (also forbids most commercial use).
+4. ~~Which project licence?~~ Decided 2026-12-28: MIT with the Commons Clause. It requires
+   credit, forbids selling, and allows use at work.
 
 ## Out of scope
 

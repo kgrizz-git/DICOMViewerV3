@@ -9,10 +9,8 @@ Windows zip, macOS DMG, and Linux AppImage receives:
 * ``THIRD_PARTY_LICENSES.md`` when the release-only file has been generated.
   That file is gitignored, so a normal CI checkout falls back to the tracked
   ``dev-docs/info/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md`` inventory.
-* ``LICENSE`` (or ``LICENSE.txt`` / ``LICENSE.md``) when the repository has a
-  project license. It does not exist yet; the license decision is tracked in
-  ``dev-docs/plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md``. Staging still
-  succeeds without it and reports the omission.
+* ``LICENSE`` (or ``LICENSE.txt`` / ``LICENSE.md``), the project license.
+  Staging still succeeds without it and reports the omission.
 
 Usage (from the repository root)::
 

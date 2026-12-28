@@ -122,6 +122,8 @@ The choice of project license is downstream of the business model. Common models
 
 ### 1b. Project license file
 
+- [x] **Done 2026-12-28:** `LICENSE` is the MIT License with the Commons Clause (license condition v1.0). It allows free use, changes, and sharing, requires the copyright notice to be kept, and does not let recipients sell the software. The options below are kept for reference. The copyright holder can still offer other terms, including a paid license.
+
 - [ ] If **proprietary:** Add a `LICENSE` file stating "All Rights Reserved. No license is granted to use, copy, modify, or distribute this software without a written commercial license agreement." Do **not** choose an OSI license.
 - [ ] If **dual license (GPL + commercial):** Add `LICENSE` with GPL-3.0 text; add `LICENSE-COMMERCIAL.md` describing the commercial license terms (or link to where customers purchase it).
 - [ ] If **MIT/Apache (open):** Add `LICENSE` with chosen text.
@@ -233,7 +235,7 @@ The study index stores patient names, IDs, study dates, and modalities locally. 
 
 ## Phase 5 — Attribution artifacts in distribution
 
-- [ ] **`LICENSE`** — project license (Phase 1b).
+- [x] **`LICENSE`** — project license (Phase 1b). Shipped in every release archive by `scripts/stage_release_documents.py`.
 - [ ] **`THIRD_PARTY_LICENSES.md`** — generated SBOM with license texts.
 - [ ] **`EULA.txt`** or presented at install time (Phase 4a).
 - [ ] **Help → About dialog:** Copyright notice, version, "Open Source Licenses" button, intended use statement.
@@ -262,7 +264,8 @@ The study index stores patient names, IDs, study dates, and modalities locally. 
 | Qt: LGPL compliance vs commercial license | | |
 | Liberation Sans: keep (verify exception) or replace with OFL font | | |
 | Intended use claim (SaMD classification) | **Not for diagnostic use** (research/education/workflow; avoids FDA/CE SaMD) — all tiers | 2026-06-13 |
-| Copyright holder (name / entity) | | |
+| Project license | **MIT with the Commons Clause** (source-available; recipients may not sell) | 2026-12-28 |
+| Copyright holder (name / entity) | Kevin Grizzard | 2026-12-28 |
 
 ---
 

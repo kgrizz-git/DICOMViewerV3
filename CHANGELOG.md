@@ -7,6 +7,7 @@ All notable changes to DICOM Viewer V3 are documented here. The format is based 
 ## [Unreleased]
 
 ### Added
+- **Project license:** DICOM Viewer V3 now has a [LICENSE](LICENSE): the MIT License with the Commons Clause. You can use, change, and share the app for free, including at work, but you cannot sell it. The copyright notice must stay with every copy. This makes the project source-available, not open source. The README and **Help → About** show the license, and every download includes it. **Semantic versioning note: patch** (license and documentation; no version bump while `0.5.0` is still unreleased).
 - **Privacy policy:** The user guide, the README, the startup disclaimer, and **Help → About** now link to a privacy policy. It states that the app does not send usage or patient data to the developer. The About link opens that page without replacing the About text. The policy says the encrypted study index stores metadata and file paths, not DICOM images. It also says the optional MPR cache and an exported study-index CSV are not encrypted, and that backups, synced folders, and the operating system can still copy local files. **Semantic versioning note: patch** (documentation and a disclaimer link; no version bump while `0.5.0` is still unreleased).
 
 ### Changed
