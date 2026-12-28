@@ -195,6 +195,7 @@ jobs:
           for name in (*inputs, inventory):
               download(name, head_sha, root / name)
           original = {name: (root / name).read_bytes() for name in (*locks, inventory)}
+          # The base compiler reads the uv pin from this downloaded head input.
           requirements_dev = (root / "requirements-dev.in").read_text(encoding="utf-8")
           match = re.search(r"^uv==(\d+\.\d+\.\d+)\s*(?:#.*)?$", requirements_dev, re.MULTILINE)
           if match is None:

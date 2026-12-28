@@ -122,9 +122,11 @@ on this repository only, and its client ID and private key go in both the
 Actions and the Dependabot secrets as `DEPENDABOT_LOCKS_APP_CLIENT_ID` and
 `DEPENDABOT_LOCKS_APP_PRIVATE_KEY`. Without them the push does not start the
 required checks, and the pull request must be closed and reopened. It uses the scripts
-from the pull request base, so a uv pin bump in `requirements-dev.in`
-still needs `UV_VERSION` and the `ci.yml` pin updated in the same change.
-It runs only for pull requests that Dependabot opened from a `dependabot/pip/`
+from the pull request base; those scripts read the uv pin from `requirements-dev.in`,
+so a uv bump only changes that file (and its recompiled lock), not `ci.yml` or a
+separate compiler constant. CI installs the pin with
+`python scripts/compile_requirements.py --install-uv`. It runs only for pull requests
+that Dependabot opened from a `dependabot/pip/`
 branch in this repository, and compiles with `--untrusted-inputs`, which
 rejects index, URL, path, and editable lines and refuses to build source
 distributions other than those in `SDIST_ONLY`. A new dependency that ships
