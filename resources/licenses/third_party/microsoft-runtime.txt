@@ -1,0 +1,9 @@
+Microsoft C and C++ runtime
+===========================
+
+The Windows app includes Microsoft's Visual C++ runtime and Universal C
+Runtime libraries (vcruntime140, msvcp140, ucrtbase and api-ms-win files).
+Copyright (c) Microsoft Corporation. All rights reserved. They are
+redistributed unmodified under the terms for distributable code in the
+Microsoft Visual Studio license: https://visualstudio.microsoft.com/license-
+terms/.

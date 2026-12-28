@@ -1,6 +1,46 @@
 {
   "purpose": "Reviewed text or spreadsheet exceptions. File exceptions apply only to listed rule categories while their file SHA-256 remains unchanged; occurrence exceptions bind a listed rule to one exact line at one repository path.",
   "files": {
+    "resources/licenses/third_party/argue-quaac.txt": {
+      "sha256": "e049a3dccc0fdd3ade77e851c7e7d6977c808905ee06951fb2ee4555dbd96c01",
+      "allowed_rules": ["patient-name-in-content"]
+    },
+    "resources/licenses/third_party/gdcm.txt": {
+      "sha256": "2dc9ddb35c7c7067570a24f4a04325432cb01fe345531ad80930d032edf52c95",
+      "allowed_rules": ["patient-name-in-content", "public-network address"]
+    },
+    "resources/licenses/third_party/itk.txt": {
+      "sha256": "a39048a995324501fae679a20a94cde824358b6d2f238a36d2dbae7add4a9f03",
+      "allowed_rules": ["patient-name-in-content"]
+    },
+    "resources/licenses/third_party/matplotlib.txt": {
+      "sha256": "e61057af262c23569d9d1e7050725a9478716dfb448d301b53ca47f79035145b",
+      "allowed_rules": ["patient-name-in-content"]
+    },
+    "resources/licenses/third_party/openjpeg.txt": {
+      "sha256": "28a130e991e424d56f9f451bfa16cfa4b919b7f21620a76184d6a11ca2a34a9a",
+      "allowed_rules": ["patient-name-in-content"]
+    },
+    "resources/licenses/third_party/openssl.txt": {
+      "sha256": "d98422a78c183a256873d1c1341f3b01b36bebac318ea069d456ec15790dc050",
+      "allowed_rules": ["patient-name-in-content"]
+    },
+    "resources/licenses/third_party/pyinstaller.txt": {
+      "sha256": "a04cf32b15d7f0909a1762fb50c62e2aed4e369fbfe731364099af48bc2076e5",
+      "allowed_rules": ["patient-name-in-content"]
+    },
+    "resources/licenses/third_party/python.txt": {
+      "sha256": "80e73681d96f6372d4e80591d25595c632aa5c73ef26e1f573ba17191cf470b7",
+      "allowed_rules": ["patient-name-in-content"]
+    },
+    "resources/licenses/third_party/qt-third-party.txt": {
+      "sha256": "9627f04303da85946a4dc067eae43a51a25b702d828e7d5c7a00492b74f7c64f",
+      "allowed_rules": ["patient-name-in-content"]
+    },
+    "resources/licenses/third_party/vtk.txt": {
+      "sha256": "267f6233769633884acbca403768be49cc1b33f1c20918ef77ea760122915f57",
+      "allowed_rules": ["patient-name-in-content"]
+    },
     "security/approved-media-sha256.json": {
       "sha256": "b956723231870775af9b5b83e7db260dea26b83580fc03b5c065ba1797e731be",
       "allowed_rules": ["patient-name-in-content"]

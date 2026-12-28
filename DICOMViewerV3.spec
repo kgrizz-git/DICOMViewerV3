@@ -195,7 +195,7 @@ a = Analysis(
     hooksconfig={},
     runtime_hooks=[],
     excludes=(
-        # Matplotlib, PIL, and readline exclude names live in scripts/pyinstaller_exclude_lists.py
+        # The other exclude names live in scripts/pyinstaller_exclude_lists.py
         # (single source; audited by tests/test_pyinstaller_exclude_audit.py).
         [
             # Test packages (never needed at runtime; verified not imported from src/).
@@ -239,6 +239,21 @@ a.binaries = [
 # Drop the GPL-only Qt Virtual Keyboard: its input plugin, libraries, and macOS frameworks.
 a.datas = [entry for entry in a.datas if not is_qt_virtual_keyboard_entry(entry)]
 a.binaries = [entry for entry in a.binaries if not is_qt_virtual_keyboard_entry(entry)]
+
+# Add a license text for every packaged component. CI builds stop if one is missing;
+# a local environment can hold extra packages, so there it is only a warning.
+from collect_bundled_licenses import LicenseCollectionError, collect_license_entries
+
+try:
+    a.datas += collect_license_entries(
+        [*a.pure, *a.binaries, *a.datas],
+        repo_root=project_root,
+        work_dir=project_root / "build" / "third-party-licenses",
+    )
+except LicenseCollectionError as _license_failure:
+    if os.environ.get("CI"):
+        raise SystemExit(str(_license_failure)) from None
+    print(f"WARNING: do not distribute this build. {_license_failure}", file=sys.stderr)
 
 from build_lgpl_ffmpeg import pyinstaller_binary_entry, pyinstaller_data_entry
 
