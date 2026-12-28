@@ -1,11 +1,11 @@
 # pyinstaller_exclude_lists.py
 #
 # Single source of truth for PyInstaller `Analysis.excludes` entries that are
-# easy to get wrong (PIL Tk helpers, matplotlib backends / writers), and for the
-# collected Qt files the spec drops after analysis (Qt Virtual Keyboard).
+# easy to get wrong (PIL Tk helpers, matplotlib backends / writers, readline), and
+# for the collected Qt files the spec drops after analysis (Qt Virtual Keyboard).
 # Imported by DICOMViewerV3.spec (scripts/ is on sys.path) and audited by
 # tests/test_pyinstaller_exclude_audit.py against src/ (and tests/) imports
-# (matplotlib backends, PIL Tk helpers).
+# (matplotlib backends, PIL Tk helpers, readline).
 
 """Shared PyInstaller exclude module name lists for DICOMViewerV3.spec."""
 
@@ -36,6 +36,12 @@ MATPLOTLIB_BACKEND_AND_WRITER_EXCLUDES: tuple[str, ...] = (
     "matplotlib.backends.backend_pgf",
     "matplotlib.backends.backend_cairo",
 )
+
+# Python's optional ``readline`` module edits lines in a text terminal, which a windowed
+# app never shows. On Linux it links GNU Readline (GPL-3.0), and PyInstaller copies that
+# library from the build machine. Nothing else in the app links it, and the standard
+# library modules that import it (cmd, code, pdb, rlcompleter, site) work without it.
+READLINE_EXCLUDES: tuple[str, ...] = ("readline",)
 
 # Qt Virtual Keyboard is GPL-3.0 or commercial only, unlike the LGPL Qt modules the app
 # uses. PyInstaller's PySide6.QtGui hook collects every ``platforminputcontexts`` plugin,

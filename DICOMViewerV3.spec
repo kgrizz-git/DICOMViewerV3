@@ -33,6 +33,7 @@ sys.path.insert(0, str(spec_root / "scripts"))
 from pyinstaller_exclude_lists import (
     MATPLOTLIB_BACKEND_AND_WRITER_EXCLUDES,
     PIL_TK_RELATED_EXCLUDES,
+    READLINE_EXCLUDES,
     is_qt_virtual_keyboard_entry,
 )
 from src.version import __version__ as _app_version
@@ -194,7 +195,7 @@ a = Analysis(
     hooksconfig={},
     runtime_hooks=[],
     excludes=(
-        # Matplotlib + PIL exclude names live in scripts/pyinstaller_exclude_lists.py
+        # Matplotlib, PIL, and readline exclude names live in scripts/pyinstaller_exclude_lists.py
         # (single source; audited by tests/test_pyinstaller_exclude_audit.py).
         [
             # Test packages (never needed at runtime; verified not imported from src/).
@@ -212,6 +213,7 @@ a = Analysis(
         ]
         + list(PIL_TK_RELATED_EXCLUDES)
         + list(MATPLOTLIB_BACKEND_AND_WRITER_EXCLUDES)
+        + list(READLINE_EXCLUDES)
     ),
     win_no_prefer_redirects=False,
     win_private_assemblies=False,

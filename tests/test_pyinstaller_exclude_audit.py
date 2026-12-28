@@ -1,6 +1,6 @@
 # test_pyinstaller_exclude_audit.py
 #
-# Guards matplotlib backend/writer excludes and PIL Tk helper excludes: fails if
+# Guards matplotlib backend/writer, PIL Tk helper, and readline excludes: fails if
 # application (or test) code imports a stripped module.
 #
 # Limits: AST import analysis only — does not scan site-packages (pylinac, etc.)
@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import ast
+import subprocess
 import sys
 from pathlib import Path
 
@@ -25,6 +26,7 @@ if str(_SCRIPTS) not in sys.path:
 from pyinstaller_exclude_lists import (
     MATPLOTLIB_BACKEND_AND_WRITER_EXCLUDES,
     PIL_TK_RELATED_EXCLUDES,
+    READLINE_EXCLUDES,
     is_qt_virtual_keyboard_entry,
 )
 
@@ -91,6 +93,42 @@ def test_pil_tk_helpers_not_imported(root_name: str) -> None:
             for exc in bad:
                 offenders.append(f"{path.relative_to(_ROOT)}: imports {mod!r} (excluded {exc!r})")
     assert not offenders, "Excluded PIL Tk helper modules imported:\n" + "\n".join(offenders)
+
+
+@pytest.mark.parametrize("root_name", ["src", "tests"])
+def test_readline_not_imported(root_name: str) -> None:
+    """Frozen app excludes readline (GNU Readline on Linux); fail if src/tests import it."""
+    root = _ROOT / root_name
+    assert root.is_dir(), f"missing {root}"
+    offenders = [
+        f"{path.relative_to(_ROOT)}: imports {mod!r}"
+        for path in _python_files_under(root)
+        for mod in _collect_import_module_names(
+            ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        )
+        if _import_conflicts_excludes(mod, READLINE_EXCLUDES)
+    ]
+    assert not offenders, "Excluded readline module imported:\n" + "\n".join(offenders)
+
+
+def test_stdlib_terminal_modules_load_without_readline() -> None:
+    """The bundled modules that can use readline must still load when it is missing."""
+    code = (
+        "import sys; sys.modules['readline'] = None; "
+        "import cmd, code, pdb, rlcompleter; "
+        "code.InteractiveConsole(); pdb.Pdb()"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_spec_excludes_readline() -> None:
+    """The spec passes the shared readline exclude to PyInstaller."""
+    spec = (_ROOT / "DICOMViewerV3.spec").read_text(encoding="utf-8")
+    assert READLINE_EXCLUDES == ("readline",)
+    assert "+ list(READLINE_EXCLUDES)" in spec
 
 
 def test_histogram_uses_qtagg_backend_only() -> None:

@@ -107,6 +107,7 @@ Direct pins from **`requirements.txt`** (versions are minimums or exact pins as 
 |-----------|--------|-------------------|--------|
 | **FFmpeg** CLI | **Frozen:** `scripts/build_lgpl_ffmpeg.py` → PyInstaller `ffmpeg/` (`sys._MEIPASS/ffmpeg/`). **Dev:** optional GPL binary from **imageio-ffmpeg** wheel or user `PATH` / **`IMAGEIO_FFMPEG_EXE`** | **LGPL** (frozen static CLI) / **GPL** (dev wheel) | Frozen tree includes `COPYING.LGPLv2.1`, optional `COPYING.LGPLv3`, `ffmpeg-lgpl-build-manifest.txt`, and the executable. Packager notice: **`resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md`**. CI fails if `imageio_ffmpeg/binaries/ffmpeg*` remains under `dist/`. |
 | **Qt Virtual Keyboard** | Collected from the PySide6 wheels by PyInstaller's `platforminputcontexts` plugin rule | **GPL-3.0** or commercial | **Not shipped.** The app never uses it. `DICOMViewerV3.spec` drops it, and `build.yml` checks `dist/`. |
+| **GNU Readline** | Linux build machine, through Python's optional `readline` module | **GPL-3.0** | **Not shipped.** The app never uses it. `DICOMViewerV3.spec` excludes the module, and `build.yml` checks `dist/`. |
 | **GDCM** (via **python-gdcm**) | Native libraries collected from the `python-gdcm` wheel pinned in `requirements.txt` | Inspect the release wheel and collected files | Required for classic JPEG decoding. The current PyInstaller spec collects `_gdcm` dynamic libraries and data without hard-coded platform paths; the final frozen-artifact/SBOM review remains required. |
 
 ---
@@ -155,6 +156,7 @@ See **`dev-docs/info/BUILDING_EXECUTABLES.md`** and **`DICOMViewerV3.spec`**.
 | Date | Notes |
 |------|--------|
 | 2026-12-28 | Added **Inter 4.1** (SIL OFL 1.1), ten static TTFs from the official `Inter-4.1.zip` (SHA-256 `9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e`). |
+| 2026-12-28 | Found **GNU Readline 8.3** (GPL-3.0) in the published `0.5.0-beta.3` Linux AppImage, not in the Windows or macOS packages. `DICOMViewerV3.spec` now excludes Python's `readline` module, and `build.yml` fails if it returns. |
 | 2026-12-28 | Found **Qt Virtual Keyboard** (GPL-3.0 or commercial only) in the published `0.5.0-beta.3` packages for Windows, macOS, and Linux. `DICOMViewerV3.spec` now drops it, and `build.yml` fails if it returns. |
 | 2026-12-28 | Removed the bundled **Liberation Sans 1.05** (GPL-2.0 with an embedding exception). Every remaining bundled font is SIL OFL 1.1 or the Bitstream Vera / DejaVu license. |
 | 2026-12-25 | Refreshed the basis for the December dependency bumps: compared wheel licence metadata for every runtime package whose lock changed since 2026-12-15 (no licence changes). Corrected the **`sqlcipher3`** binding from MIT to **Zlib**, per the `LICENSE` in its wheel. Added the missing **`vtk`**, **`requests`**, **`dnspython`**, and **`defusedxml`** rows. |

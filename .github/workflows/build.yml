@@ -405,6 +405,18 @@ jobs:
           fi
           echo "No Qt Virtual Keyboard files under dist/"
 
+      - name: Verify GNU Readline is not bundled
+        shell: bash
+        run: |
+          # GPL-3.0 on Linux; DICOMViewerV3.spec excludes the readline module.
+          FOUND="$(find dist -iname '*readline*' -print)"
+          if [ -n "${FOUND}" ]; then
+            echo "Error: readline files are present under dist/:" >&2
+            echo "${FOUND}" >&2
+            exit 1
+          fi
+          echo "No readline files under dist/"
+
       - name: Verify offline docs in frozen bundle
         shell: bash
         run: |
