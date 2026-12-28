@@ -1,7 +1,7 @@
 # Commercial Release Readiness — Master Gate
 
 **Status:** Active — the single "can we sell this yet?" checklist
-**Last updated:** 2026-12-27
+**Last updated:** 2026-12-28
 **Owner:** product/release
 
 > **Purpose.** One place to see everything that must be true **before charging money** for
@@ -34,7 +34,7 @@
 | 11 | Finalize product name + string consistency | 1 | [§ Naming](#naming) | ❌ Not started — `Adel` (+ subtitle "advanced DICOM viewer") is the current candidate; screened 2026-12-04 (category-clear; EU healthcare + US class-9/42 cautions; compound domain recommended); formal trademark clearance outstanding |
 | 12 | Versioned release pipeline → signed installers | 1 | [Versioned release plan](plans/supporting/VERSIONED_RELEASE_PLAN.md) | 🟡 Release job builds/publishes all 3 platforms on tag push; macOS signing/notarization implemented 2026-12-16, secrets configured 2026-12-18, verified in rehearsal run 50448618484 and published as the first signed beta `v0.5.0-beta.2` (run 50512953655, 2026-12-19); Windows signing pending; Microsoft Store identified as the warning-free Windows channel (MSIX, or a listed MSI/EXE installer — 2026-12-04); Individual developer account obtained (2026-12-27) |
 | 13 | `THIRD_PARTY_LICENSES.md` generated & bundled | 1 | [Compliance §3a/§5](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#3a-generate-sbom) | 🟡 Generator exists |
-| 14 | Privacy policy | 1 | [Compliance §4c](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#4c-privacy-policy) | ✅ Done (PR #269): [`user-docs/PRIVACY.md`](../user-docs/PRIVACY.md) states that no study or usage data is sent to the developer and covers local stores, retention, exports, network use, and user controls; linked from README, user guide, startup disclaimer, and Help → About. Release-build bundled-link smoke is tracked in [`TO_DO.md`](TO_DO.md) → Manual Smoke Checks |
+| 14 | Privacy policy | 1 | [Compliance §4c](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#4c-privacy-policy) | ✅ Done (PR #269): [`user-docs/PRIVACY.md`](../user-docs/PRIVACY.md) states that no study or usage data is sent to the developer and covers local stores, retention, exports, network use, and user controls; linked from README, user guide, startup disclaimer, and Help → About. Link smoke passed on the notarized macOS build; Windows and Linux were built but not clicked through ([`MAINTENANCE_LOG.md`](MAINTENANCE_LOG.md)) |
 | 15 | About dialog: version/tier/licenses/intended-use | 1 | [Tiers §3b](plans/supporting/PRODUCT_TIERS_AND_LICENSING_ENFORCEMENT_PLAN.md#3b-ui-affordances-no-dead-ends) | ❌ Not started |
 | 16 | `pip-audit` clean or dispositioned | 1 | [Compliance §3c](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#3c-pip-audit-for-cves) | ❌ Not started |
 | 17 | Cross-platform release QA pass | 1 | [Versioned release plan](plans/supporting/VERSIONED_RELEASE_PLAN.md) | ❌ Not started |
@@ -135,7 +135,7 @@ trust in a paid product.
       planned.** → [`Prepare for distributed release`](info/PREPARE_FOR_DISTRIBUTED_RELEASE.md) §2.
 - [ ] **Generate & bundle `THIRD_PARTY_LICENSES.md`** in the release artifact (generator exists;
       run in release venv after dependency swaps). → [Compliance §3a/§5](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#3a-generate-sbom).
-- [x] **Privacy policy** stating no data leaves the machine; link from About. → [Compliance §4c](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#4c-privacy-policy). [`user-docs/PRIVACY.md`](../user-docs/PRIVACY.md) added in PR #269 and linked from README, user guide, startup disclaimer, and Help → About. Release-build bundled-link smoke remains in [`TO_DO.md`](TO_DO.md) → Manual Smoke Checks; post the policy on the product website when one exists.
+- [x] **Privacy policy** stating no data leaves the machine; link from About. → [Compliance §4c](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#4c-privacy-policy). [`user-docs/PRIVACY.md`](../user-docs/PRIVACY.md) added in PR #269 and linked from README, user guide, startup disclaimer, and Help → About. Link smoke passed on the notarized macOS build (Windows and Linux were built but not clicked through; see [`MAINTENANCE_LOG.md`](MAINTENANCE_LOG.md)); post the policy on the product website when one exists.
 - [ ] **About dialog**: product name, version, tier + license status, "Open-source licenses"
       button, intended-use statement, copyright. → [Tiers §3b](plans/supporting/PRODUCT_TIERS_AND_LICENSING_ENFORCEMENT_PLAN.md#3b-ui-affordances-no-dead-ends).
 - [ ] **`pip-audit`** clean or each CVE dispositioned. → [Compliance §3c](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md#3c-pip-audit-for-cves).

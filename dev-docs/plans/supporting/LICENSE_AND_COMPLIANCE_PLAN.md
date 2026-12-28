@@ -227,7 +227,7 @@ The study index stores patient names, IDs, study dates, and modalities locally. 
 - [x] Confirm the app does not transmit any data to external servers (verified in PR #269; no telemetry or study upload paths, and network access only occurs for user-clicked links or GitHub docs).
 - [x] Draft the privacy policy stating no data leaves the local machine, what is stored locally, how long it is kept, and how to clear it. See [`user-docs/PRIVACY.md`](../../../user-docs/PRIVACY.md) (PR #269, 2026-12-27).
 - [x] Link from the app's About dialog (also linked from the startup disclaimer, README, and user guide; the release uses the bundled page when docs are included, otherwise the GitHub copy).
-- [ ] Post on the product website once one exists. Release-build bundled-link smoke is tracked in [`TO_DO.md`](../../TO_DO.md) → Manual Smoke Checks.
+- [ ] Post on the product website once one exists. Link smoke passed on the notarized macOS build (Windows and Linux were built but not clicked through; see [`MAINTENANCE_LOG.md`](../../MAINTENANCE_LOG.md)).
 
 ---
 
