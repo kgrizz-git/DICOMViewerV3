@@ -45,7 +45,7 @@ The app does not contact a server to open or display a study.
 
 Opening a study from a network drive or a cloud-synced folder uses the access that folder already has. The app still does not upload the study to the developer.
 
-A network request happens only when you ask for one. **Help → Documentation** opens the bundled guide when the release includes it. Otherwise it opens the guide on GitHub. Links in **Help → About**, the disclaimer, and **Help → Quick Start Guide** can also open the privacy policy or GitHub in your browser. Those sites receive the usual information a website receives when you visit, such as your IP address. Their own privacy policies apply. The app does not attach study data to those visits.
+A network request happens only when you ask for one. **Help → Documentation** opens the bundled guide when the release includes it. Otherwise it opens the guide on GitHub. Links in **Help → About** and the disclaimer can also open the privacy policy or GitHub in your browser. **Help → Quick Start Guide** opens user-guide pages on GitHub in your browser. Those sites receive the usual information a website receives when you visit, such as your IP address. Their own privacy policies apply. The app does not attach study data to those visits.
 
 If you report a problem on [GitHub Issues](https://github.com/kgrizz-git/DICOMViewerV3/issues), GitHub receives whatever you type or attach. That message is information you choose to submit. The app does not send it. Do not include patient data.
 
