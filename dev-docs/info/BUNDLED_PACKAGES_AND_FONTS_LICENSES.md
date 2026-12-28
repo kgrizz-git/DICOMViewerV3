@@ -2,7 +2,7 @@
 
 **Purpose:** Living checklist of **third-party Python packages**, **vendored native binaries**, and **shipped fonts** that may appear in a **PyInstaller** (or source) distribution of DICOM Viewer V3, with pointers to **authoritative license text**.  
 **Status:** Maintainer reference — **not** legal advice; product owners remain responsible for compliance, attribution, and source-offer obligations where licenses require them.  
-**Last updated:** 2026-12-25
+**Last updated:** 2026-12-28
 
 ---
 
@@ -24,18 +24,16 @@
   requirements. `python-gdcm` is selected for JPEG Baseline / Extended / Lossless; its
   package metadata declares Apache-2.0. The final frozen-bundle inventory must still capture the
   licenses and notices of the GDCM native libraries and their bundled dependencies.
-- **Liberation Sans** — **GPL-2.0** font binaries with an **embedding exception** for documents; still handle **font redistribution** compliance (on-disk **`License.txt`** / **`COPYING`**).
 
-**Bottom line:** **Commercial** shipping is compatible with much of this stack once frozen builds ship the **LGPL** FFmpeg CLI (not the wheel’s GPL binary) and Qt/Liberation Sans obligations are met. See `COMMERCIAL_RELEASE_READINESS.md`.
+**Bottom line:** **Commercial** shipping is compatible with much of this stack once frozen builds ship the **LGPL** FFmpeg CLI (not the wheel’s GPL binary) and Qt obligations are met. See `COMMERCIAL_RELEASE_READINESS.md`.
 
 Rough ordering in the table is by **copyleft strength and common redistribution duties**, not a legal ranking—confirm with counsel for your distribution model.
 
 | Priority | Component | License (summary) | Why it stands out |
 |----------|-----------|-------------------|-------------------|
 | **1** | **FFmpeg** (frozen: `build/ffmpeg-lgpl/`; dev: **`imageio-ffmpeg`** wheel) | **LGPL** (frozen CLI) / **GPL** (dev wheel only) | Frozen releases ship `ffmpeg/` with `COPYING.LGPLv2.1` (+ `COPYING.LGPLv3` when configured), manifest, and packager notice; regenerate **`THIRD_PARTY_LICENSES.md`** at release. See **`resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md`**, **`AGENTS.md`**, **CHANGELOG**. |
-| **2** | **Liberation Sans** (`resources/fonts/liberation_sans/`) | **GPL-2.0** + **Red Hat font embedding exceptions** | Font binaries are **GPL-2.0**-licensed with **specific exceptions** for documents using the font—still requires **compliance for redistributing the font files** (read **`License.txt`** / **`COPYING`** in that folder). |
-| **3** | **Qt** via **`PySide6`** | **LGPL-3.0-only** *or* **GPL-2.0/3.0** (upstream’s OR choice; commercial Qt license is a separate purchase) | Large GUI/native dependency. **LGPL** is **weaker copyleft than GPL** for many app-distribution patterns but still imposes **ongoing compliance** (notices, object code / relinking rules as applicable—see Qt Company LGPL materials). |
-| **4** | **`python-gdcm` / GDCM native libraries** | **Apache-2.0** package metadata; inspect the collected release asset | Replaces the GPL JPEG plugin. The exact wheel and its native-library notices must be included in the release SBOM and attribution review. |
+| **2** | **Qt** via **`PySide6`** | **LGPL-3.0-only** *or* **GPL-2.0/3.0** (upstream’s OR choice; commercial Qt license is a separate purchase) | Large GUI/native dependency. **LGPL** is **weaker copyleft than GPL** for many app-distribution patterns but still imposes **ongoing compliance** (notices, object code / relinking rules as applicable—see Qt Company LGPL materials). |
+| **3** | **`python-gdcm` / GDCM native libraries** | **Apache-2.0** package metadata; inspect the collected release asset | Replaces the GPL JPEG plugin. The exact wheel and its native-library notices must be included in the release SBOM and attribution review. |
 
 **Everything else** in the direct **`requirements.txt`** surface for this app is generally **permissive** (**MIT**, **BSD**, **Apache-2.0**, **MIT-CMU**, **SIL OFL 1.1** for most bundled fonts)—still requires **attribution** where the license says so.
 
@@ -122,7 +120,6 @@ Registered in **`src/utils/bundled_fonts.py`**. **Authoritative** license text i
 | **Noto Sans** | Google Noto | `resources/fonts/Noto_Sans/OFL.txt` | **SIL OFL 1.1** |
 | **Noto Serif** | Google Noto | `resources/fonts/Noto_Serif/OFL.txt` | **SIL OFL 1.1** |
 | **Open Sans** | Google Fonts | `resources/fonts/Open_Sans/OFL.txt` | **SIL OFL 1.1** |
-| **Liberation Sans** | Red Hat Liberation | `resources/fonts/liberation_sans/License.txt`, `COPYING` | **GPL-2.0** + **font embedding exceptions** (read full text) |
 | **Raleway** | Impallari / collaborators | `resources/fonts/Raleway/OFL.txt` | **SIL OFL 1.1** |
 | **Red Hat Text** | Red Hat | `resources/fonts/Red_Hat_Text/OFL.txt` | **SIL OFL 1.1** |
 | **Spectral** | Production Type | `resources/fonts/Spectral/OFL.txt` | **SIL OFL 1.1** |
@@ -155,6 +152,7 @@ See **`dev-docs/info/BUILDING_EXECUTABLES.md`** and **`DICOMViewerV3.spec`**.
 
 | Date | Notes |
 |------|--------|
+| 2026-12-28 | Removed the bundled **Liberation Sans 1.05** (GPL-2.0 with an embedding exception). Every remaining bundled font is SIL OFL 1.1 or the Bitstream Vera / DejaVu license. |
 | 2026-12-25 | Refreshed the basis for the December dependency bumps: compared wheel licence metadata for every runtime package whose lock changed since 2026-12-15 (no licence changes). Corrected the **`sqlcipher3`** binding from MIT to **Zlib**, per the `LICENSE` in its wheel. Added the missing **`vtk`**, **`requests`**, **`dnspython`**, and **`defusedxml`** rows. |
 | 2026-12-24 | Verified `imageio-ffmpeg` 0.8.1 wheel FFmpeg 9.0 (macOS arm64) is still a GPL build (`--enable-gpl`, libx264); it stays stripped from frozen builds. |
 | 2026-12-19 | Updated the basis version to **`0.5.0-beta.2`** for the first signed pre-release; no dependency or license change since 2026-12-15. |

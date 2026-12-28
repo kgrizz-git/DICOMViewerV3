@@ -9,6 +9,7 @@ from unittest.mock import patch
 from PySide6.QtGui import QFont
 
 from utils.bundled_fonts import (
+    BUNDLED_FONTS,
     DEFAULT_FONT_FAMILY,
     get_bundled_ttf_path,
     get_font_families,
@@ -38,6 +39,19 @@ def test_get_font_families_and_variants() -> None:
     # Unknown family fallback
     unknown_variants = get_font_variants("NonExistentFamily123")
     assert unknown_variants == get_font_variants(DEFAULT_FONT_FAMILY)
+
+
+def test_registry_matches_bundled_font_files() -> None:
+    """Every registered font exists, and no GPL Liberation font is bundled."""
+    fonts_dir = Path(__file__).resolve().parents[2] / "resources" / "fonts"
+    missing = [
+        relative
+        for variants in BUNDLED_FONTS.values()
+        for relative in variants.values()
+        if not (fonts_dir / relative).is_file()
+    ]
+    assert missing == []
+    assert not [path for path in fonts_dir.rglob("*") if "liberation" in path.name.lower()]
 
 
 def test_resolve_font_fallbacks() -> None:
