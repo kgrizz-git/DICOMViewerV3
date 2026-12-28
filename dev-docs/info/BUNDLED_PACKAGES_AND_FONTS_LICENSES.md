@@ -108,7 +108,25 @@ Direct pins from **`requirements.txt`** (versions are minimums or exact pins as 
 | **FFmpeg** CLI | **Frozen:** `scripts/build_lgpl_ffmpeg.py` → PyInstaller `ffmpeg/` (`sys._MEIPASS/ffmpeg/`). **Dev:** optional GPL binary from **imageio-ffmpeg** wheel or user `PATH` / **`IMAGEIO_FFMPEG_EXE`** | **LGPL** (frozen static CLI) / **GPL** (dev wheel) | Frozen tree includes `COPYING.LGPLv2.1`, optional `COPYING.LGPLv3`, `ffmpeg-lgpl-build-manifest.txt`, and the executable. Packager notice: **`resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md`**. CI fails if `imageio_ffmpeg/binaries/ffmpeg*` remains under `dist/`. |
 | **Qt Virtual Keyboard** | Collected from the PySide6 wheels by PyInstaller's `platforminputcontexts` plugin rule | **GPL-3.0** or commercial | **Not shipped.** The app never uses it. `DICOMViewerV3.spec` drops it, and `build.yml` checks `dist/`. |
 | **GNU Readline** | Linux build machine, through Python's optional `readline` module | **GPL-3.0** | **Not shipped.** The app never uses it. `DICOMViewerV3.spec` excludes the module, and `build.yml` checks `dist/`. |
+| **URW Gothic L** (VTK's built-in "Arial") | Four font files inside `vtkRenderingFreeType` in the VTK wheels | **Aladdin Free Public License** (bars charging for copies) | **Not shipped.** VTK's 3D code links the library, so the library stays. `scripts/blank_vtk_font.py` zeroes the font in the build's copy, and `build.yml` checks `dist/`. VTK text in its default font shows nothing in a packaged app, so labels use Qt. The library's other two fonts, Courier 10 Pitch and Bitstream Charter, have permissive licenses. |
+| **Ubuntu system libraries** (Linux AppImage) | The Linux build machine | Mostly **LGPL**, MIT, and BSD | PyInstaller copies GTK, GLib, Cairo, X11, and others. The build adds each package's copyright file and the licenses it refers to, and `INDEX.txt` says where the source is. |
+| **Microsoft C and C++ runtime** (Windows) | Python, the PySide6 wheels, and the build machine | Microsoft redistributable terms | See `resources/licenses/third_party/microsoft-runtime.txt`. |
+| **OpenSSL** | Python, cryptography, sqlcipher3, and GDCM | **Apache-2.0** (3.x); **OpenSSL and SSLeay licenses** (1.1.1k in the Linux GDCM wheel) | The 1.1.1k license asks for credit lines. They are in `resources/licenses/third_party/openssl.txt`. |
 | **GDCM** (via **python-gdcm**) | Native libraries collected from the `python-gdcm` wheel pinned in `requirements.txt` | Inspect the release wheel and collected files | Required for classic JPEG decoding. The current PyInstaller spec collects `_gdcm` dynamic libraries and data without hard-coded platform paths; the final frozen-artifact/SBOM review remains required. |
+
+---
+
+## License texts in the packaged app
+
+Every packaged component needs a license text inside the app, under `resources/licenses/third_party/`.
+
+- **Tracked texts** cover what a package's own files leave out, such as Qt, VTK's inner libraries, and Python. Each file names its sources. See the [README](../../resources/licenses/third_party/README.md) there.
+- **Collected texts** come from the build environment. `scripts/collect_bundled_licenses.py` traces each file that PyInstaller packages to a Python package, Python itself, or an Ubuntu package, and copies its texts. It writes `INDEX.txt`, which lists every component and version.
+- **The check:** a CI build stops if a file can't be traced, a component has no text, or a Python package isn't pinned in `requirements.txt`. A local build prints a warning instead.
+
+The build installs its own tools next to the app's requirements, so PyInstaller also packages optional imports it finds there. `BUILD_ONLY_PACKAGE_EXCLUDES` in `scripts/pyinstaller_exclude_lists.py` keeps the known ones out. For a new one, add it to that list, or to `requirements.in` if the app needs it.
+
+**Limit:** the check works by package and file. It can't see new code inside a library, so review the tracked text when VTK, SimpleITK, GDCM, or Qt is updated.
 
 ---
 
@@ -156,6 +174,7 @@ See **`dev-docs/info/BUILDING_EXECUTABLES.md`** and **`DICOMViewerV3.spec`**.
 | Date | Notes |
 |------|--------|
 | 2026-12-28 | Added **Inter 4.1** (SIL OFL 1.1), ten static TTFs from the official `Inter-4.1.zip` (SHA-256 `9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e`). |
+| 2026-12-28 | Checked every file in the published `0.5.0-beta.3` packages. Added the missing license texts and a build step that requires one for each component, excluded eight packages that only the build needs, and removed VTK's built-in **URW Gothic L** font (Aladdin license) from the build. |
 | 2026-12-28 | Found **GNU Readline 8.3** (GPL-3.0) in the published `0.5.0-beta.3` Linux AppImage, not in the Windows or macOS packages. `DICOMViewerV3.spec` now excludes Python's `readline` module, and `build.yml` fails if it returns. |
 | 2026-12-28 | Found **Qt Virtual Keyboard** (GPL-3.0 or commercial only) in the published `0.5.0-beta.3` packages for Windows, macOS, and Linux. `DICOMViewerV3.spec` now drops it, and `build.yml` fails if it returns. |
 | 2026-12-28 | Removed the bundled **Liberation Sans 1.05** (GPL-2.0 with an embedding exception). Every remaining bundled font is SIL OFL 1.1 or the Bitstream Vera / DejaVu license. |

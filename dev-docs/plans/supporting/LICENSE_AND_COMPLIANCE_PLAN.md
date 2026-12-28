@@ -144,7 +144,7 @@ PySide6 is **LGPL-3.0**. This license is compatible with closed-source commercia
 
 In practice for a PyInstaller desktop app this means:
 
-- [ ] Include LGPL-3.0 license text and Qt copyright notices in the distribution.
+- [x] Include LGPL-3.0 license text and Qt copyright notices in the distribution. Added 2026-12-28 in `resources/licenses/third_party/`; confirm them in the next build.
 - [ ] Allow users to relink the app against a different version of Qt. Two common ways:
   - **Provide object files** so a sophisticated user could relink your app against their own Qt build.
   - **Provide source** for the parts of your app that interface with Qt (not necessarily all of your proprietary code — just the Qt-interfacing layer). Counsel can advise on the minimum.
@@ -177,7 +177,7 @@ In practice for a PyInstaller desktop app this means:
 
 ### 3b. Per-component checklist (post Phase 0)
 
-- [ ] **MIT / BSD / Apache / SIL OFL deps:** Include license text in `THIRD_PARTY_LICENSES.md`. Attribution in About dialog satisfies most.
+- [x] **MIT / BSD / Apache / SIL OFL deps:** Since 2026-12-28 the build puts each component's text in the app and stops if one is missing (`scripts/collect_bundled_licenses.py`). `THIRD_PARTY_LICENSES.md` stays a separate release document. Attribution in About dialog satisfies most.
 - [ ] **LGPL-3.0 (PySide6):** See Phase 2 above.
 - [ ] **LGPL FFmpeg (if confirmed):** Include license text; provide notice; include source offer or configure flags from the build.
 - [x] **Liberation Sans (GPL-2.0 + embedding exception):** removed on 2026-12-28. A saved Liberation Sans choice now shows in IBM Plex Sans, the default.

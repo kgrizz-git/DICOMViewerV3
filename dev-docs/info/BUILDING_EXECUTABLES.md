@@ -122,6 +122,13 @@ A full local `pyinstaller DICOMViewerV3.spec --clean --noconfirm` remains the de
 
 Packager notice (tarball URL, digest, configure line): **`resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md`**. Regenerate **`THIRD_PARTY_LICENSES.md`** at release (`python scripts/generate_third_party_licenses.py --release`); it is gitignored.
 
+### License texts and the VTK font
+
+`DICOMViewerV3.spec` runs two steps after the analysis:
+
+- **License texts:** `scripts/collect_bundled_licenses.py` adds a license text for every packaged component. If the build stops with "License texts are incomplete", each line names a component and what to do. See [the inventory](BUNDLED_PACKAGES_AND_FONTS_LICENSES.md#license-texts-in-the-packaged-app). Outside CI this is only a warning; don't distribute such a build.
+- **VTK font:** `scripts/blank_vtk_font.py` packages a copy of VTK's text library without its "Arial" font. If the build stops with "Expected 4 files of VTK's Arial font", a VTK update changed the font data; check the new version before you change the script. To check a finished build, run `python scripts/blank_vtk_font.py --check dist`.
+
 ### For macOS
 
 1. Navigate to the project root directory

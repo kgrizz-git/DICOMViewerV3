@@ -48,6 +48,8 @@ that procedure. The GitHub release body starts from
 - [ ] Each archive contains `CHANGELOG.md` and a third-party notice
       (`THIRD_PARTY_LICENSES.md` when generated, otherwise
       `BUNDLED_PACKAGES_AND_FONTS_LICENSES.md`), and `LICENSE`.
+- [ ] The app folder has `resources/licenses/third_party/INDEX.txt`, and the tracked
+      texts there still fit the VTK, SimpleITK, GDCM, and Qt versions.
 - [ ] Each platform's `release-sbom-<os>` artifact exists and is path-free;
       the SBOMs, `python-gdcm-wheel-<os>.json`, and
       `THIRD_PARTY_LICENSES-<os>.md` are attached to the release, and the Grype
