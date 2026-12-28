@@ -1,7 +1,8 @@
 # pyinstaller_exclude_lists.py
 #
 # Single source of truth for PyInstaller `Analysis.excludes` entries that are
-# easy to get wrong (PIL Tk helpers, matplotlib backends / writers).
+# easy to get wrong (PIL Tk helpers, matplotlib backends / writers), and for the
+# collected Qt files the spec drops after analysis (Qt Virtual Keyboard).
 # Imported by DICOMViewerV3.spec (scripts/ is on sys.path) and audited by
 # tests/test_pyinstaller_exclude_audit.py against src/ (and tests/) imports
 # (matplotlib backends, PIL Tk helpers).
@@ -35,3 +36,15 @@ MATPLOTLIB_BACKEND_AND_WRITER_EXCLUDES: tuple[str, ...] = (
     "matplotlib.backends.backend_pgf",
     "matplotlib.backends.backend_cairo",
 )
+
+# Qt Virtual Keyboard is GPL-3.0 or commercial only, unlike the LGPL Qt modules the app
+# uses. PyInstaller's PySide6.QtGui hook collects every ``platforminputcontexts`` plugin,
+# and one of them pulls in the keyboard libraries. The app never enables it. A module
+# exclude cannot stop this, because no Python import is involved, so the spec filters the
+# collected files by name.
+QT_VIRTUAL_KEYBOARD_NAME = "virtualkeyboard"
+
+
+def is_qt_virtual_keyboard_entry(entry: tuple[str, ...]) -> bool:
+    """Return whether a PyInstaller ``(bundle_name, source, typecode)`` entry is the keyboard."""
+    return QT_VIRTUAL_KEYBOARD_NAME in entry[0].lower()

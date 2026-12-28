@@ -33,6 +33,7 @@ sys.path.insert(0, str(spec_root / "scripts"))
 from pyinstaller_exclude_lists import (
     MATPLOTLIB_BACKEND_AND_WRITER_EXCLUDES,
     PIL_TK_RELATED_EXCLUDES,
+    is_qt_virtual_keyboard_entry,
 )
 from src.version import __version__ as _app_version
 
@@ -232,6 +233,10 @@ a.datas = [entry for entry in a.datas if not _entry_mentions_imageio_ffmpeg_bina
 a.binaries = [
     entry for entry in a.binaries if not _entry_mentions_imageio_ffmpeg_binaries(entry)
 ]
+
+# Drop the GPL-only Qt Virtual Keyboard: its input plugin, libraries, and macOS frameworks.
+a.datas = [entry for entry in a.datas if not is_qt_virtual_keyboard_entry(entry)]
+a.binaries = [entry for entry in a.binaries if not is_qt_virtual_keyboard_entry(entry)]
 
 from build_lgpl_ffmpeg import pyinstaller_binary_entry, pyinstaller_data_entry
 

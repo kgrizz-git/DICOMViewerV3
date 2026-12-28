@@ -393,6 +393,18 @@ jobs:
             --encoders-file "${ENCODERS_FILE}" \
             --muxers-file "${MUXERS_FILE}"
 
+      - name: Verify Qt Virtual Keyboard is not bundled
+        shell: bash
+        run: |
+          # GPL-3.0 or commercial only; DICOMViewerV3.spec drops it.
+          FOUND="$(find dist -iname '*virtualkeyboard*' -print)"
+          if [ -n "${FOUND}" ]; then
+            echo "Error: Qt Virtual Keyboard files are present under dist/:" >&2
+            echo "${FOUND}" >&2
+            exit 1
+          fi
+          echo "No Qt Virtual Keyboard files under dist/"
+
       - name: Verify offline docs in frozen bundle
         shell: bash
         run: |

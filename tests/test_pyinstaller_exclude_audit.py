@@ -25,6 +25,7 @@ if str(_SCRIPTS) not in sys.path:
 from pyinstaller_exclude_lists import (
     MATPLOTLIB_BACKEND_AND_WRITER_EXCLUDES,
     PIL_TK_RELATED_EXCLUDES,
+    is_qt_virtual_keyboard_entry,
 )
 
 
@@ -99,3 +100,46 @@ def test_histogram_uses_qtagg_backend_only() -> None:
     assert "backend_qtagg" in text
     assert "backend_qt5agg" not in text
     assert "backend_qt4agg" not in text
+
+
+# Names as they appeared in the published 0.5.0-beta.3 packages.
+@pytest.mark.parametrize(
+    "bundle_name",
+    [
+        r"PySide6\Qt6VirtualKeyboard.dll",
+        r"PySide6\plugins\platforminputcontexts\qtvirtualkeyboardplugin.dll",
+        "PySide6/Qt/lib/libQt6VirtualKeyboard.so.6",
+        "libQt6VirtualKeyboardQml.so.6",
+        "PySide6/Qt/plugins/platforminputcontexts/libqtvirtualkeyboardplugin.so",
+        "PySide6/Qt/lib/QtVirtualKeyboard.framework/Versions/A/QtVirtualKeyboard",
+        "QtVirtualKeyboardQml",
+        "PySide6/Qt/plugins/platforminputcontexts/libqtvirtualkeyboardplugin.dylib",
+    ],
+)
+def test_qt_virtual_keyboard_files_are_dropped(bundle_name: str) -> None:
+    """The keyboard is GPL-3.0 or commercial only, so no build may contain it."""
+    assert is_qt_virtual_keyboard_entry((bundle_name, "source", "BINARY"))
+
+
+@pytest.mark.parametrize(
+    "bundle_name",
+    [
+        "PySide6/Qt/plugins/platforminputcontexts/libibusplatforminputcontextplugin.so",
+        "PySide6/Qt/plugins/platforms/libqxcb.so",
+        r"PySide6\Qt6Gui.dll",
+        "PySide6/Qt/lib/QtWidgets.framework/Versions/A/QtWidgets",
+    ],
+)
+def test_other_qt_files_are_kept(bundle_name: str) -> None:
+    """Only the keyboard goes; other input and platform plugins stay."""
+    assert not is_qt_virtual_keyboard_entry((bundle_name, "source", "BINARY"))
+
+
+def test_spec_filters_virtual_keyboard_from_binaries_and_datas() -> None:
+    """The spec applies the filter to both collected lists."""
+    spec = (_ROOT / "DICOMViewerV3.spec").read_text(encoding="utf-8")
+    for name in ("binaries", "datas"):
+        assert (
+            f"a.{name} = [entry for entry in a.{name} if not is_qt_virtual_keyboard_entry(entry)]"
+            in spec
+        )
