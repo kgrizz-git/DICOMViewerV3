@@ -31,6 +31,7 @@ spec_root = Path(SPECPATH if 'SPECPATH' in dir() else os.getcwd())
 sys.path.insert(0, str(spec_root))
 sys.path.insert(0, str(spec_root / "scripts"))
 from pyinstaller_exclude_lists import (
+    BUILD_ONLY_PACKAGE_EXCLUDES,
     MATPLOTLIB_BACKEND_AND_WRITER_EXCLUDES,
     PIL_TK_RELATED_EXCLUDES,
     READLINE_EXCLUDES,
@@ -214,6 +215,7 @@ a = Analysis(
         + list(PIL_TK_RELATED_EXCLUDES)
         + list(MATPLOTLIB_BACKEND_AND_WRITER_EXCLUDES)
         + list(READLINE_EXCLUDES)
+        + list(BUILD_ONLY_PACKAGE_EXCLUDES)
     ),
     win_no_prefer_redirects=False,
     win_private_assemblies=False,

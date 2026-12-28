@@ -1,7 +1,7 @@
 # test_pyinstaller_exclude_audit.py
 #
-# Guards matplotlib backend/writer, PIL Tk helper, and readline excludes: fails if
-# application (or test) code imports a stripped module.
+# Guards matplotlib backend/writer, PIL Tk helper, readline, and build-only package
+# excludes: fails if application (or test) code imports a stripped module.
 #
 # Limits: AST import analysis only — does not scan site-packages (pylinac, etc.)
 # or dynamic imports (importlib, string backend names to matplotlib.use()).
@@ -23,7 +23,9 @@ _SCRIPTS = _ROOT / "scripts"
 if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
 
+from collect_bundled_licenses import normalize_name, pinned_packages
 from pyinstaller_exclude_lists import (
+    BUILD_ONLY_PACKAGE_EXCLUDES,
     MATPLOTLIB_BACKEND_AND_WRITER_EXCLUDES,
     PIL_TK_RELATED_EXCLUDES,
     READLINE_EXCLUDES,
@@ -129,6 +131,89 @@ def test_spec_excludes_readline() -> None:
     spec = (_ROOT / "DICOMViewerV3.spec").read_text(encoding="utf-8")
     assert READLINE_EXCLUDES == ("readline",)
     assert "+ list(READLINE_EXCLUDES)" in spec
+
+
+@pytest.mark.parametrize("root_name", ["src", "tests"])
+def test_build_only_packages_not_imported(root_name: str) -> None:
+    """The frozen app leaves these packages out; fail if src/tests import one."""
+    offenders = [
+        f"{path.relative_to(_ROOT)}: imports {mod!r}"
+        for path in _python_files_under(_ROOT / root_name)
+        for mod in _collect_import_module_names(
+            ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        )
+        if _import_conflicts_excludes(mod, BUILD_ONLY_PACKAGE_EXCLUDES)
+    ]
+    assert not offenders, "Build-only package imported:\n" + "\n".join(offenders)
+
+
+def test_build_only_packages_are_not_app_requirements() -> None:
+    """A package that the app starts to need must leave the exclude list."""
+    pinned = pinned_packages(_ROOT / "requirements.txt")
+    assert "numpy" in pinned
+    assert not pinned & {normalize_name(name) for name in BUILD_ONLY_PACKAGE_EXCLUDES}
+
+
+def test_libraries_work_without_build_only_packages() -> None:
+    """The libraries with an optional import of an excluded package work without it."""
+    code = f"""
+import io
+import sys
+
+for name in {BUILD_ONLY_PACKAGE_EXCLUDES!r}:
+    sys.modules[name] = None  # Importing it now raises ImportError, as in the app.
+
+if sys.platform == "linux":
+    import cffi
+import fontTools.ttLib
+import imageio
+import numpy
+import openpyxl
+import pydicom
+import pygments.formatters
+import pygments.lexers
+import pylinac
+import pyparsing
+import pytest
+import requests
+import tabulate
+import tifffile
+
+book = openpyxl.Workbook()
+book.active["A1"] = "value"
+saved = io.BytesIO()
+book.save(saved)
+saved.seek(0)
+assert openpyxl.load_workbook(saved).active["A1"].value == "value"
+
+image = numpy.arange(12, dtype=numpy.uint16).reshape(3, 4)
+for write, read in (
+    (tifffile.imwrite, tifffile.imread),
+    (lambda f, a: imageio.imwrite(f, a, extension=".png"), imageio.imread),
+):
+    saved = io.BytesIO()
+    write(saved, image)
+    saved.seek(0)
+    assert (read(saved) == image).all()
+
+assert "1" in tabulate.tabulate([[1, 2]], headers=["a", "b"])
+assert "1" in pygments.highlight(
+    b"a = 1", pygments.lexers.PythonLexer(), pygments.formatters.NullFormatter()
+)
+response = requests.Response()
+response._content = "caf\\u00e9".encode()
+assert response.text
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_spec_excludes_build_only_packages() -> None:
+    """The spec passes the shared list to PyInstaller."""
+    spec = (_ROOT / "DICOMViewerV3.spec").read_text(encoding="utf-8")
+    assert "+ list(BUILD_ONLY_PACKAGE_EXCLUDES)" in spec
 
 
 def test_histogram_uses_qtagg_backend_only() -> None:
