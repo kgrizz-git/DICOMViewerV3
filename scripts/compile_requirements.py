@@ -11,8 +11,8 @@ builds, and ``pip-audit`` install and scan. Edit a ``.in`` file, then run::
 Design notes:
 
 * The compiler is ``uv pip compile`` at the exact ``uv==...`` pin in
-  ``requirements-dev.in`` (the single source of truth). ``UV_VERSION`` is read
-  from that file, and CI installs the same pin with
+  ``requirements-dev.in`` (the single source of truth). ``UV_VERSION`` is
+  derived lazily from that file, and CI installs the same pin with
   ``python scripts/compile_requirements.py --install-uv``, so local runs and CI
   produce byte-identical output.
 * ``--universal`` plus ``--python-version 3.12`` is what makes one lock valid on
@@ -65,7 +65,13 @@ def read_uv_version(directory: Path = _REPO_ROOT) -> str:
     return match.group(1)
 
 
-UV_VERSION = read_uv_version()
+def __getattr__(name: str) -> str:
+    """Expose ``UV_VERSION`` lazily for existing callers."""
+    if name == "UV_VERSION":
+        return read_uv_version()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
 PYTHON_VERSION = "3.12"
 
 # Order matters: the app lock constrains the others, and the dev lock also
@@ -171,7 +177,7 @@ def parse_uv_version(output: str) -> str | None:
 
 def uv_version_ok(output: str) -> bool:
     """Return whether ``uv --version`` output reports the pinned version."""
-    return parse_uv_version(output) == UV_VERSION
+    return parse_uv_version(output) == read_uv_version()
 
 
 def installed_uv_version(uv: str = "uv") -> str | None:
@@ -226,11 +232,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--uv-version",
         type=_uv_version_argument,
-        default=UV_VERSION,
+        default=None,
         help="Require this uv version instead of the requirements-dev.in pin.",
     )
     args = parser.parse_args(argv)
-    expected_uv = args.uv_version
+    expected_uv = args.uv_version or read_uv_version()
     if args.install_uv:
         # The version is validated X.Y.Z digits and passed as an argv list
         # without a shell, so no command injection is possible.

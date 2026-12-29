@@ -44,7 +44,12 @@ def test_workflow_trusts_the_base_compiler_and_dependabot_only() -> None:
     assert (
         're.search(r"^uv==(\\d+\\.\\d+\\.\\d+)\\s*(?:#.*)?$", base_requirements, re.MULTILINE)'
     ) in text
-    assert 'uv_pin = match.group(1)' in text
+    assert re.findall(r"^\s*uv_pin\s*=\s*(.+)$", text, re.MULTILINE) == [
+        "match.group(1)"
+    ]
+    assignment = text.index("uv_pin = match.group(1)")
+    assert assignment < text.index('f"uv=={uv_pin}"')
+    assert assignment < text.index('"--uv-version",')
     assert '["python", "-m", "pip", "install", f"uv=={uv_pin}"]' in text
     assert re.search(r'"--uv-version",\s+uv_pin,', text)
     assert "uv== pin missing from base requirements-dev.in" in text

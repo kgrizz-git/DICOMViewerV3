@@ -94,6 +94,21 @@ def test_read_uv_version_requires_a_pin(tmp_path: Path) -> None:
         cr.read_uv_version(tmp_path)
 
 
+def test_module_import_does_not_read_requirements_dev_in(tmp_path: Path) -> None:
+    script = tmp_path / "scripts" / "compile_requirements.py"
+    script.parent.mkdir()
+    script.write_text(
+        (_ROOT / "scripts" / "compile_requirements.py").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    spec = importlib.util.spec_from_file_location("compile_requirements_no_pin", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    with pytest.raises(FileNotFoundError):
+        _ = module.UV_VERSION
+
+
 def test_module_uv_version_is_derived_from_requirements_dev_in(tmp_path: Path) -> None:
     script = tmp_path / "scripts" / "compile_requirements.py"
     script.parent.mkdir()
