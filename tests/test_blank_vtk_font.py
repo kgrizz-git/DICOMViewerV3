@@ -84,7 +84,7 @@ def test_build_packages_a_changed_copy_and_keeps_the_installed_file(
     result = vtk_font.blank_font_in_binaries(entries, tmp_path / "work")
     assert result[1:] == entries[1:]
     name, source, kind = result[0]
-    assert (name, kind) == entries[0][::2]
+    assert entries[0][::2] == (name, kind)
     assert source != entries[0][1]
     assert b"URWGothicL" not in Path(source).read_bytes()
     assert Path(entries[0][1]).read_bytes() == data
@@ -92,10 +92,9 @@ def test_build_packages_a_changed_copy_and_keeps_the_installed_file(
 
 @pytest.mark.parametrize("faces", [[], _FACES[:3], [*_FACES, "URWGothicL-New"]])
 def test_other_font_counts_stop_the_build(tmp_path: Path, faces: list[str]) -> None:
+    entries = _entries(tmp_path, _library(faces))
     with pytest.raises(VtkFontError, match="Expected 4 files"):
-        vtk_font.blank_font_in_binaries(
-            _entries(tmp_path, _library(faces)), tmp_path / "work"
-        )
+        vtk_font.blank_font_in_binaries(entries, tmp_path / "work")
 
 
 def test_missing_library_stops_the_build(tmp_path: Path) -> None:

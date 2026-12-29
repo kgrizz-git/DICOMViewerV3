@@ -22,7 +22,7 @@
       "allowed_rules": ["patient-name-in-content"]
     },
     "resources/licenses/third_party/openssl.txt": {
-      "sha256": "d98422a78c183a256873d1c1341f3b01b36bebac318ea069d456ec15790dc050",
+      "sha256": "16bbf52cf29acbaeb851269e9c0d21bd02cfcf45aad13557c8292e156be033c6",
       "allowed_rules": ["patient-name-in-content"]
     },
     "resources/licenses/third_party/pyinstaller.txt": {
@@ -34,7 +34,7 @@
       "allowed_rules": ["patient-name-in-content"]
     },
     "resources/licenses/third_party/qt-third-party.txt": {
-      "sha256": "9627f04303da85946a4dc067eae43a51a25b702d828e7d5c7a00492b74f7c64f",
+      "sha256": "a0c7109fbe4747b5d8619f4185655e30caeefc712b2818c0a7524abdd084b4da",
       "allowed_rules": ["patient-name-in-content"]
     },
     "resources/licenses/third_party/vtk.txt": {
@@ -42,7 +42,7 @@
       "allowed_rules": ["patient-name-in-content"]
     },
     "security/approved-media-sha256.json": {
-      "sha256": "b956723231870775af9b5b83e7db260dea26b83580fc03b5c065ba1797e731be",
+      "sha256": "a8e5c582a56931f3966eb26789d5c52196acd93360b7a497e4592adc7688ceeb",
       "allowed_rules": ["patient-name-in-content"]
     },
     "src/utils/privacy/structural_event_schema_v1.json": {
