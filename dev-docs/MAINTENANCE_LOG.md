@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-28
+**Last updated:** 2026-12-29
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-29
+
+- **Dependabot uv pin guard and workflow test hardening.** `dependabot-recompile-locks.yml` now reads the head `requirements-dev.in` pin as text and refuses to recompile when it differs from the trusted base pin, so lock generation and CI's `check_requirements_lock.py` always use the same uv version; Dependabot ignores `uv`, and `DEVELOPER_SETUP.md` documents the manual install/recompile steps for compiler bumps. Hardened the tests to assert install runs before compile, to parse `ci.yml` and require executable `--install-uv` commands in the four expected jobs, and refreshed the DOC-20/DOC-21 review states.
 
 ## 2026-12-28
 

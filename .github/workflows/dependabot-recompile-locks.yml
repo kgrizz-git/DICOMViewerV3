@@ -203,6 +203,17 @@ jobs:
           if match is None:
               raise SystemExit("uv== pin missing from base requirements-dev.in")
           uv_pin = match.group(1)
+          # This job can only run the trusted base compiler. Refuse to compile
+          # when the pull request changes the uv pin: lock generation and CI's
+          # check_requirements_lock.py must use the same uv version.
+          head_requirements = (root / "requirements-dev.in").read_text(encoding="utf-8")
+          head_match = re.search(r"^uv==(\d+\.\d+\.\d+)\s*(?:#.*)?$", head_requirements, re.MULTILINE)
+          if head_match is None:
+              raise SystemExit("uv== pin missing from requirements-dev.in")
+          if head_match.group(1) != uv_pin:
+              raise SystemExit(
+                  "uv compiler pin changed; install the new compiler and recompile locks manually"
+              )
           # Package installs and sdist builds (SDIST_ONLY) run third-party
           # code. Keep the write token out of their environment; only gh()
           # and download() need tokens.

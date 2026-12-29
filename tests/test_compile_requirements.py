@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 import pytest
+import yaml
 
 _ROOT = Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location(
@@ -230,7 +231,31 @@ def test_uv_pin_has_one_source_and_ci_installs_it() -> None:
     assert re.search(rf"^uv=={re.escape(cr.UV_VERSION)}\b", dev, re.MULTILINE)
     ci = (_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert re.search(r"uv==\d", ci) is None
-    assert ci.count("python scripts/compile_requirements.py --install-uv") == 4
+    workflow = yaml.safe_load(ci)
+    install_jobs: set[str] = set()
+    install_steps = 0
+    for job_name, job in workflow["jobs"].items():
+        for step in job.get("steps", []):
+            script = str(step.get("run", ""))
+            code = "\n".join(
+                line
+                for line in script.splitlines()
+                if not line.lstrip().startswith("#")
+            )
+            if re.search(
+                r"^\s*python scripts/compile_requirements\.py --install-uv\s*$",
+                code,
+                re.MULTILINE,
+            ):
+                install_jobs.add(job_name)
+                install_steps += 1
+    assert install_jobs == {
+        "tests",
+        "tests-windows",
+        "tests-macos",
+        "requirements-lock",
+    }
+    assert install_steps == 4
 
 
 def test_every_lock_has_input_and_uv_header_with_expected_command() -> None:
