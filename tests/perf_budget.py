@@ -7,11 +7,14 @@ seconds on a loaded machine. These helpers compare two sizes inside one
 process instead, using CPU time so that waiting for a busy machine does not
 count. Alternating the two measurements keeps a load spike from landing on only
 one of them, and keeping the fastest observation of each discards a one-off
-stall without hiding a regression that slows every run.
+stall without hiding a regression that slows every run. Cyclic GC is suspended
+during each sample so allocation-triggered collections are not measured as
+algorithm cost.
 """
 
 from __future__ import annotations
 
+import gc
 import math
 import time
 from collections.abc import Callable
@@ -22,15 +25,27 @@ _MIN_SAMPLE_SECONDS = 0.2
 
 
 def _cpu_seconds_per_call(func: Callable[[], object]) -> float:
-    """Run ``func`` until the sample is long enough; return CPU time per call."""
-    calls = 0
-    start = time.process_time()
-    while True:
-        func()
-        calls += 1
-        elapsed = time.process_time() - start
-        if elapsed >= _MIN_SAMPLE_SECONDS:
-            return elapsed / calls
+    """Run ``func`` until the sample is long enough; return CPU time per call.
+
+    Cyclic GC is paused for the sample. Collections triggered by allocation
+    counts rather than by the workload add superlinear CPU spikes to larger Qt
+    trees and made the Windows scaling gate flaky.
+    """
+    gc_was_enabled = gc.isenabled()
+    if gc_was_enabled:
+        gc.disable()
+    try:
+        calls = 0
+        start = time.process_time()
+        while True:
+            func()
+            calls += 1
+            elapsed = time.process_time() - start
+            if elapsed >= _MIN_SAMPLE_SECONDS:
+                return elapsed / calls
+    finally:
+        if gc_was_enabled:
+            gc.enable()
 
 
 def fastest_pair(
