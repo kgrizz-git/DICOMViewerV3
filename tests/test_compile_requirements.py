@@ -94,6 +94,21 @@ def test_read_uv_version_requires_a_pin(tmp_path: Path) -> None:
         cr.read_uv_version(tmp_path)
 
 
+def test_module_uv_version_is_derived_from_requirements_dev_in(tmp_path: Path) -> None:
+    script = tmp_path / "scripts" / "compile_requirements.py"
+    script.parent.mkdir()
+    script.write_text(
+        (_ROOT / "scripts" / "compile_requirements.py").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    (tmp_path / "requirements-dev.in").write_text("uv==9.8.7\n", encoding="utf-8")
+    spec = importlib.util.spec_from_file_location("compile_requirements_changed_pin", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.UV_VERSION == "9.8.7"
+
+
 def test_uv_version_ok_requires_exact_pin() -> None:
     assert cr.uv_version_ok(f"uv {cr.UV_VERSION} (x)")
     assert not cr.uv_version_ok("uv 0.12.10 (x)")
@@ -159,6 +174,23 @@ def test_main_rejects_wrong_uv_version(capsys: pytest.CaptureFixture[str]) -> No
     with mock.patch.object(cr, "installed_uv_version", return_value="0.1.0"):
         assert cr.main([]) == 1
     assert cr.UV_VERSION in capsys.readouterr().err
+
+
+def test_main_accepts_trusted_uv_version_override() -> None:
+    with (
+        mock.patch.object(cr, "installed_uv_version", return_value="1.2.3"),
+        mock.patch.object(cr, "compile_all", return_value=0) as compile_all,
+    ):
+        assert cr.main(["--uv-version", "1.2.3"]) == 0
+    compile_all.assert_called_once()
+
+
+def test_main_rejects_mismatched_uv_version_override(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with mock.patch.object(cr, "installed_uv_version", return_value="1.2.3"):
+        assert cr.main(["--uv-version", "1.2.4"]) == 1
+    assert "Need uv==1.2.4" in capsys.readouterr().err
 
 
 def test_main_rejects_missing_uv() -> None:

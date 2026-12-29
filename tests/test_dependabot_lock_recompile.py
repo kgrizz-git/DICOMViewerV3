@@ -6,6 +6,7 @@ constraints that keep it from executing a pull request's own code.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parent.parent
@@ -34,7 +35,19 @@ def test_workflow_trusts_the_base_compiler_and_dependabot_only() -> None:
     ) in text
     assert "/git/commits/" in text
     assert "--upgrade" not in text
-    assert "uv== pin missing from requirements-dev.in" in text
+    assert (
+        'download("requirements-dev.in", base_sha, root / "base-requirements-dev.in")'
+    ) in text
+    assert (
+        'base_requirements = (root / "base-requirements-dev.in").read_text(encoding="utf-8")'
+    ) in text
+    assert (
+        're.search(r"^uv==(\\d+\\.\\d+\\.\\d+)\\s*(?:#.*)?$", base_requirements, re.MULTILINE)'
+    ) in text
+    assert 'uv_pin = match.group(1)' in text
+    assert '["python", "-m", "pip", "install", f"uv=={uv_pin}"]' in text
+    assert re.search(r'"--uv-version",\s+uv_pin,', text)
+    assert "uv== pin missing from base requirements-dev.in" in text
     assert "UV_VERSION pin missing from the base compiler" not in text
     for name in (
         "requirements.in",

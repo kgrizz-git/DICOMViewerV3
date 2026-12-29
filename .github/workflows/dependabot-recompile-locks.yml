@@ -192,14 +192,17 @@ jobs:
 
           for name in ("scripts/compile_requirements.py", "scripts/check_version_references.py"):
               download(name, base_sha, root / name)
+          download("requirements-dev.in", base_sha, root / "base-requirements-dev.in")
           for name in (*inputs, inventory):
               download(name, head_sha, root / name)
           original = {name: (root / name).read_bytes() for name in (*locks, inventory)}
-          # The base compiler reads the uv pin from this downloaded head input.
-          requirements_dev = (root / "requirements-dev.in").read_text(encoding="utf-8")
-          match = re.search(r"^uv==(\d+\.\d+\.\d+)\s*(?:#.*)?$", requirements_dev, re.MULTILINE)
+          # Never install a compiler version selected by the pull request:
+          # read the trusted base pin and require its base compiler to use it.
+          base_requirements = (root / "base-requirements-dev.in").read_text(encoding="utf-8")
+          match = re.search(r"^uv==(\d+\.\d+\.\d+)\s*(?:#.*)?$", base_requirements, re.MULTILINE)
           if match is None:
-              raise SystemExit("uv== pin missing from requirements-dev.in")
+              raise SystemExit("uv== pin missing from base requirements-dev.in")
+          uv_pin = match.group(1)
           # Package installs and sdist builds (SDIST_ONLY) run third-party
           # code. Keep the write token out of their environment; only gh()
           # and download() need tokens.
@@ -207,7 +210,7 @@ jobs:
               k: v for k, v in os.environ.items() if k not in ("GH_TOKEN", "GITHUB_TOKEN", "PUSH_TOKEN")
           }
           subprocess.run(
-              ["python", "-m", "pip", "install", f"uv=={match.group(1)}"],
+              ["python", "-m", "pip", "install", f"uv=={uv_pin}"],
               check=True,
               env=clean_env,
           )
@@ -215,7 +218,13 @@ jobs:
           # compiles without building arbitrary sdists, so the pull request's
           # requirement files cannot run code with this job's token.
           subprocess.run(
-              ["python", "scripts/compile_requirements.py", "--untrusted-inputs"],
+              [
+                  "python",
+                  "scripts/compile_requirements.py",
+                  "--untrusted-inputs",
+                  "--uv-version",
+                  uv_pin,
+              ],
               cwd=root,
               check=True,
               env=clean_env,

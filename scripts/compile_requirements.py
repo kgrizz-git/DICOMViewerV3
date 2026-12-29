@@ -39,6 +39,8 @@ Design notes:
   build (run code from) an arbitrary source distribution. ``SDIST_ONLY`` lists
   the PyPI packages that ship no wheel and may still be built. The lock header
   keeps the normal command, so the output is byte-identical to a normal run.
+  ``--uv-version`` lets that workflow require the trusted base-commit uv pin
+  instead of a pin selected by the pull request.
 """
 
 from __future__ import annotations
@@ -200,6 +202,12 @@ def compile_all(
     return 0
 
 
+def _uv_version_argument(value: str) -> str:
+    if not re.fullmatch(r"\d+\.\d+\.\d+", value):
+        raise argparse.ArgumentTypeError("uv version must be X.Y.Z")
+    return value
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     parser.add_argument(
@@ -215,10 +223,20 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Install the pinned uv version from requirements-dev.in and exit.",
     )
+    parser.add_argument(
+        "--uv-version",
+        type=_uv_version_argument,
+        default=UV_VERSION,
+        help="Require this uv version instead of the requirements-dev.in pin.",
+    )
     args = parser.parse_args(argv)
+    expected_uv = args.uv_version
     if args.install_uv:
+        # The version is validated X.Y.Z digits and passed as an argv list
+        # without a shell, so no command injection is possible.
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
         return subprocess.run(
-            [sys.executable, "-m", "pip", "install", f"uv=={UV_VERSION}"],
+            [sys.executable, "-m", "pip", "install", f"uv=={expected_uv}"],
             check=False,
         ).returncode
     directory = Path(__file__).resolve().parent.parent
@@ -231,10 +249,10 @@ def main(argv: list[str] | None = None) -> int:
             return 1
     uv = shutil.which("uv") or "uv"
     found = installed_uv_version(uv)
-    if found != UV_VERSION:
+    if found != expected_uv:
         print(
-            f"Need uv=={UV_VERSION} (found {found or 'none'}). "
-            f'Install it with: python -m pip install "uv=={UV_VERSION}"',
+            f"Need uv=={expected_uv} (found {found or 'none'}). "
+            f'Install it with: python -m pip install "uv=={expected_uv}"',
             file=sys.stderr,
         )
         return 1
