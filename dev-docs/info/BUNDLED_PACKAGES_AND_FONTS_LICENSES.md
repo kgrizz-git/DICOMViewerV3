@@ -174,7 +174,7 @@ See **`dev-docs/info/BUILDING_EXECUTABLES.md`** and **`DICOMViewerV3.spec`**.
 | Date | Notes |
 |------|--------|
 | 2026-12-28 | Added **Inter 4.1** (SIL OFL 1.1), ten static TTFs from the official `Inter-4.1.zip` (SHA-256 `9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e`). |
-| 2026-12-28 | Checked every file in the published `0.5.0-beta.3` packages. Added the missing license texts and a build step that requires one for each component, excluded eight packages that only the build needs, and removed VTK's built-in **URW Gothic L** font (Aladdin license) from the build. |
+| 2026-12-28 | Checked every file in the published `0.5.0-beta.3` packages. Added the missing license texts and a build step that requires one for each component, excluded nine packages that only the build needs (tzdata on Windows only), and removed VTK's built-in **URW Gothic L** font (Aladdin license) from the build. |
 | 2026-12-28 | Found **GNU Readline 8.3** (GPL-3.0) in the published `0.5.0-beta.3` Linux AppImage, not in the Windows or macOS packages. `DICOMViewerV3.spec` now excludes Python's `readline` module, and `build.yml` fails if it returns. |
 | 2026-12-28 | Found **Qt Virtual Keyboard** (GPL-3.0 or commercial only) in the published `0.5.0-beta.3` packages for Windows, macOS, and Linux. `DICOMViewerV3.spec` now drops it, and `build.yml` fails if it returns. |
 | 2026-12-28 | Removed the bundled **Liberation Sans 1.05** (GPL-2.0 with an embedding exception). Every remaining bundled font is SIL OFL 1.1 or the Bitstream Vera / DejaVu license. |

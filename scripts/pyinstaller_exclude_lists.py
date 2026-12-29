@@ -48,8 +48,9 @@ READLINE_EXCLUDES: tuple[str, ...] = ("readline",)
 # or the runner. PyInstaller packages them because a library the app uses has an optional
 # import of each: openpyxl, tifffile, and fontTools (lxml), requests and Pygments
 # (chardet), pyparsing's diagram module (jinja2, markupsafe), tabulate (wcwidth), pytest
-# (argcomplete, tomli), and cffi (setuptools). All of them work without, as they do in an
-# environment installed from requirements.txt alone.
+# (argcomplete, tomli), and cffi (setuptools). On Windows, zoneinfo brings in tzdata, the
+# list of named time zones; the viewer uses none. All of them work without, as they do in
+# an environment installed from requirements.txt alone.
 BUILD_ONLY_PACKAGE_EXCLUDES: tuple[str, ...] = (
     "_distutils_hack",
     "argcomplete",
@@ -60,6 +61,7 @@ BUILD_ONLY_PACKAGE_EXCLUDES: tuple[str, ...] = (
     "pkg_resources",
     "setuptools",
     "tomli",
+    "tzdata",
     "wcwidth",
 )
 
