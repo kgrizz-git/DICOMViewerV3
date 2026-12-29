@@ -59,8 +59,18 @@ def test_workflow_trusts_the_base_compiler_and_dependabot_only() -> None:
         're.search(r"^uv==(\\d+\\.\\d+\\.\\d+)\\s*(?:#.*)?$", head_requirements, re.MULTILINE)'
     ) in text
     assert "head_match is None" in text
+    missing_head_pin = text.index(
+        'raise SystemExit("uv== pin missing from requirements-dev.in")'
+    )
+    assert missing_head_pin < text.index('f"uv=={uv_pin}"')
     assert "head_match.group(1) != uv_pin" in text
-    assert "uv== pin missing from requirements-dev.in" in text
+    pin_change = re.search(
+        r'raise SystemExit\(\s*'
+        r'"uv compiler pin changed; install the new compiler and recompile locks manually"\s*'
+        r"\)",
+        text,
+    )
+    assert pin_change is not None
     assert '["python", "-m", "pip", "install", f"uv=={uv_pin}"]' in text
     assert re.search(r'"--uv-version",\s+uv_pin,', text)
     assert "uv== pin missing from base requirements-dev.in" in text
@@ -75,7 +85,8 @@ def test_workflow_trusts_the_base_compiler_and_dependabot_only() -> None:
     assert install is not None
     assert compile_call is not None
     mismatch = text.index("head_match.group(1) != uv_pin")
-    assert mismatch < install.start() < compile_call.start()
+    assert mismatch < pin_change.start() < install.start() < compile_call.start()
+    assert missing_head_pin < install.start()
     for name in (
         "requirements.in",
         "requirements-dev.in",
