@@ -1,13 +1,16 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-29
+**Last updated:** 2026-12-30
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-30
+
+- **Stabilize scaling gates against cyclic GC.** `test_widget_population_perf_gate_enhanced_multiframe` failed on the Windows runner at 8.42x CPU time for 4x work (limit 6.8x). Allocation-triggered cyclic GC inflated the larger Qt tree disproportionately, so `tests/perf_budget.py` now suspends GC during each timing sample under `_GC_STATE_LOCK`, re-disables GC after each callback, and restores the exact entry state in `finally` (even if a callback toggles GC). Added `tests/test_perf_budget.py` covering suspension, exact restoration, callback toggles, error paths, and cross-thread serialization, plus an autouse fixture that restores process GC state; noted the behavior in `TESTING_GUIDANCE.md`.
 
 ## 2026-12-29
 
 - **Dependabot uv pin guard and workflow test hardening.** `dependabot-recompile-locks.yml` now reads the head `requirements-dev.in` pin as text and refuses to recompile when it differs from the trusted base pin, so lock generation and CI's `check_requirements_lock.py` always use the same uv version; Dependabot ignores `uv`, and `DEVELOPER_SETUP.md` documents the manual install/recompile steps for compiler bumps. Hardened the tests to assert install runs before compile, to parse `ci.yml` and require executable `--install-uv` commands in the four expected jobs, and refreshed the DOC-20/DOC-21 review states.
-- **Stabilize scaling gates against cyclic GC.** `test_widget_population_perf_gate_enhanced_multiframe` failed on the Windows runner at 8.42x CPU time for 4x work (limit 6.8x). Allocation-triggered cyclic GC inflated the larger Qt tree disproportionately, so `tests/perf_budget.py` now suspends GC during each timing sample and restores its previous state afterward; added `tests/test_perf_budget.py` and noted the behavior in `TESTING_GUIDANCE.md`.
 
 ## 2026-12-28
 
