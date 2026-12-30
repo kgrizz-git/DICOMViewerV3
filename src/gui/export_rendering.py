@@ -73,16 +73,12 @@ def _load_font_with_fallback(size: int, variant: str = DEFAULT_FONT_VARIANT,
         # System fonts – bold variants first when requested
         *([
             os.path.join(_win_fonts, "arialbd.ttf"),
-            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-            "/usr/share/fonts/liberation-sans/LiberationSans-Bold.ttf",
             "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
             "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
             "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
         ] if _is_bold else []),
         # System fonts – regular paths (Debian/Ubuntu, Fedora, Arch, openSUSE)
         os.path.join(_win_fonts, "arial.ttf"),
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-        "/usr/share/fonts/liberation-sans/LiberationSans-Regular.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         "/usr/share/fonts/TTF/DejaVuSans.ttf",
         "/usr/share/fonts/dejavu/DejaVuSans.ttf",

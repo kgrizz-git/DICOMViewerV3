@@ -1,6 +1,6 @@
 # Release Notes Template
 
-**Last updated:** 2026-12-27
+**Last updated:** 2026-12-28
 
 Copy this file into the GitHub Release body and replace each bracket
 placeholder with its release-specific value. Replace every `X.Y.Z` with the
@@ -49,8 +49,7 @@ Not cleared or approved by the FDA or any other regulator.
 
 Each archive includes `CHANGELOG.md` and a third-party notice
 (`THIRD_PARTY_LICENSES.md` when generated, otherwise
-`BUNDLED_PACKAGES_AND_FONTS_LICENSES.md`). `LICENSE` is included once the
-project license decision lands.
+`BUNDLED_PACKAGES_AND_FONTS_LICENSES.md`), and `LICENSE`.
 
 ### System Requirements
 
@@ -59,4 +58,4 @@ project license decision lands.
 
 ### License
 
-[License name or "License decision pending"] — see the bundled notice files.
+Source-available under the MIT License with the Commons Clause: free to use, change, and share, but not to sell. See `LICENSE`. Bundled third-party components keep their own licenses — see the bundled notice files.

@@ -1,6 +1,6 @@
 # Release checklist (semantic versioning)
 
-**Last updated:** 2026-12-07
+**Last updated:** 2026-12-28
 
 Use this checklist when cutting a new release so version, changelog, and Git tags stay in sync. The app version is defined in **`src/version.py`** (`__version__`); **`CHANGELOG.md`** repeats it in the **Current version** line at the top for readability—keep those two in sync whenever you bump the version.
 
@@ -83,10 +83,8 @@ macOS DMG, and Linux AppImage contains `CHANGELOG.md`, plus:
   (the file is gitignored), otherwise the tracked
   [`BUNDLED_PACKAGES_AND_FONTS_LICENSES.md`](info/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md)
   inventory.
-- `LICENSE` when the repository has one. It does not exist yet; the decision is
-  tracked in the [License & Library Compliance Plan](plans/supporting/LICENSE_AND_COMPLIANCE_PLAN.md),
-  so current archives omit it and the release checklist keeps that blocker
-  visible.
+- `LICENSE`, the project license: MIT with the Commons Clause. Staging fails
+  without it. Describe the project as "source-available", not "open source".
 
 ## Quick reference
 

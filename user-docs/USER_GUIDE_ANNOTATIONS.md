@@ -1,6 +1,6 @@
 # Measurements & annotations
 
-**Last updated:** 2026-09-05
+**Last updated:** 2026-12-30
 
 The viewer provides ROIs, measurements, and annotations you draw directly on an image, plus per-ROI statistics. Tools are on the **main toolbar**; each has a single-key shortcut and they are **mutually exclusive** — picking one leaves the others off until you switch back to **Pan** or **Select**.
 
@@ -54,7 +54,7 @@ Units follow the viewer's **Raw / Rescaled** mode and the dataset's `RescaleType
 
 ## Appearance
 
-**View → Annotation Options…** sets default **font size, line thickness, and color** independently for **ROIs**, **measurements**, and **text annotations**. Defaults are intentionally compact (line thickness ~3, font ~12) and your changes are remembered.
+**View → Annotation Options…** sets the default **font, variant, font size, and color** independently for **ROIs**, **measurements**, and **text annotations**, and the **line thickness** for ROIs and measurements. The fonts come with the app, and **IBM Plex Sans** is the default. Defaults are intentionally compact (line thickness ~3, font ~12) and your changes are remembered.
 
 > Annotations are app-native overlays. They are **not** written into exported DICOM pixel data and are **not** exported as DICOM GSPS yet (GSPS export is planned). Use **Export Screenshots** or **Export ROI Statistics** to capture them.
 

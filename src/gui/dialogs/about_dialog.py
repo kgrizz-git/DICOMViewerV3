@@ -2,8 +2,8 @@
 About Dialog
 
 Builds and shows the application About dialog with scrollable HTML content,
-embedded icon, theme-based link styling, an in-dialog disclaimer link, and a
-privacy policy link.
+embedded icon, theme-based link styling, the copyright and license notice, an
+in-dialog disclaimer link, and a privacy policy link.
 
 Inputs:
     - Parent widget (typically MainWindow)
@@ -36,7 +36,7 @@ from PySide6.QtWidgets import (
 
 from utils.app_icon import app_icon_path
 from utils.config_manager import ConfigManager
-from utils.doc_urls import privacy_policy_url
+from utils.doc_urls import privacy_policy_url, repo_blob_url
 from utils.intended_use import INTENDED_USE_HEADLINE, INTENDED_USE_PARAGRAPHS
 from version import __version__ as APP_VERSION
 
@@ -112,6 +112,7 @@ def show_about(
 
     intended_use_html = "".join(f"<p>{text}</p>" for text in INTENDED_USE_PARAGRAPHS)
     privacy_href = html.escape(privacy_policy_url(), quote=True)
+    license_href = html.escape(repo_blob_url("LICENSE"), quote=True)
 
     html_content = f"""<html>
 <head>
@@ -124,6 +125,9 @@ def show_about(
     <p><b>Version {APP_VERSION}</b></p>
     <p><b>Made by Kevin Grizzard</b><br>
     Available at <a href='https://github.com/kgrizz-git/DICOMViewerV3'>https://github.com/kgrizz-git/DICOMViewerV3</a></p>
+    <p>Copyright &copy; 2026 Kevin Grizzard. Source-available under the
+    <a href="{license_href}">MIT License with the Commons Clause</a>. Free to use and share, not to sell.<br>
+    Uses Qt under the GNU LGPL version 3. Other bundled components keep their own licenses.</p>
     <h3>{INTENDED_USE_HEADLINE}</h3>
     {intended_use_html}
     <hr>

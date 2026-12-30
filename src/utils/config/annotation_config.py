@@ -83,7 +83,9 @@ class AnnotationConfigMixin:
 
     def get_text_annotation_font_family(self) -> str:
         """Get text annotation font family name."""
-        return self._config().get("text_annotation_font_family", "IBM Plex Sans")
+        saved = self._config().get("text_annotation_font_family", "IBM Plex Sans")
+        # A saved font may no longer be bundled; resolve_font maps it to the default.
+        return resolve_font(saved)[0]
 
     def set_text_annotation_font_family(self, family: str) -> None:
         """Set text annotation font family name."""

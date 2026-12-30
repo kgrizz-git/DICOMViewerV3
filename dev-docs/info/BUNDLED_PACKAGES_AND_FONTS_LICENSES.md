@@ -2,7 +2,7 @@
 
 **Purpose:** Living checklist of **third-party Python packages**, **vendored native binaries**, and **shipped fonts** that may appear in a **PyInstaller** (or source) distribution of DICOM Viewer V3, with pointers to **authoritative license text**.  
 **Status:** Maintainer reference — **not** legal advice; product owners remain responsible for compliance, attribution, and source-offer obligations where licenses require them.  
-**Last updated:** 2026-12-25
+**Last updated:** 2026-12-30
 
 ---
 
@@ -24,18 +24,16 @@
   requirements. `python-gdcm` is selected for JPEG Baseline / Extended / Lossless; its
   package metadata declares Apache-2.0. The final frozen-bundle inventory must still capture the
   licenses and notices of the GDCM native libraries and their bundled dependencies.
-- **Liberation Sans** — **GPL-2.0** font binaries with an **embedding exception** for documents; still handle **font redistribution** compliance (on-disk **`License.txt`** / **`COPYING`**).
 
-**Bottom line:** **Commercial** shipping is compatible with much of this stack once frozen builds ship the **LGPL** FFmpeg CLI (not the wheel’s GPL binary) and Qt/Liberation Sans obligations are met. See `COMMERCIAL_RELEASE_READINESS.md`.
+**Bottom line:** **Commercial** shipping is compatible with much of this stack once frozen builds ship the **LGPL** FFmpeg CLI (not the wheel’s GPL binary) and Qt obligations are met. See `COMMERCIAL_RELEASE_READINESS.md`.
 
 Rough ordering in the table is by **copyleft strength and common redistribution duties**, not a legal ranking—confirm with counsel for your distribution model.
 
 | Priority | Component | License (summary) | Why it stands out |
 |----------|-----------|-------------------|-------------------|
 | **1** | **FFmpeg** (frozen: `build/ffmpeg-lgpl/`; dev: **`imageio-ffmpeg`** wheel) | **LGPL** (frozen CLI) / **GPL** (dev wheel only) | Frozen releases ship `ffmpeg/` with `COPYING.LGPLv2.1` (+ `COPYING.LGPLv3` when configured), manifest, and packager notice; regenerate **`THIRD_PARTY_LICENSES.md`** at release. See **`resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md`**, **`AGENTS.md`**, **CHANGELOG**. |
-| **2** | **Liberation Sans** (`resources/fonts/liberation_sans/`) | **GPL-2.0** + **Red Hat font embedding exceptions** | Font binaries are **GPL-2.0**-licensed with **specific exceptions** for documents using the font—still requires **compliance for redistributing the font files** (read **`License.txt`** / **`COPYING`** in that folder). |
-| **3** | **Qt** via **`PySide6`** | **LGPL-3.0-only** *or* **GPL-2.0/3.0** (upstream’s OR choice; commercial Qt license is a separate purchase) | Large GUI/native dependency. **LGPL** is **weaker copyleft than GPL** for many app-distribution patterns but still imposes **ongoing compliance** (notices, object code / relinking rules as applicable—see Qt Company LGPL materials). |
-| **4** | **`python-gdcm` / GDCM native libraries** | **Apache-2.0** package metadata; inspect the collected release asset | Replaces the GPL JPEG plugin. The exact wheel and its native-library notices must be included in the release SBOM and attribution review. |
+| **2** | **Qt** via **`PySide6`** | **LGPL-3.0-only** *or* **GPL-2.0/3.0** (upstream’s OR choice; commercial Qt license is a separate purchase) | Large GUI/native dependency. **LGPL** is **weaker copyleft than GPL** for many app-distribution patterns but still imposes **ongoing compliance** (notices, object code / relinking rules as applicable—see Qt Company LGPL materials). |
+| **3** | **`python-gdcm` / GDCM native libraries** | **Apache-2.0** package metadata; inspect the collected release asset | Replaces the GPL JPEG plugin. The exact wheel and its native-library notices must be included in the release SBOM and attribution review. |
 
 **Everything else** in the direct **`requirements.txt`** surface for this app is generally **permissive** (**MIT**, **BSD**, **Apache-2.0**, **MIT-CMU**, **SIL OFL 1.1** for most bundled fonts)—still requires **attribution** where the license says so.
 
@@ -108,7 +106,29 @@ Direct pins from **`requirements.txt`** (versions are minimums or exact pins as 
 | Component | Source | License (summary) | Notes |
 |-----------|--------|-------------------|--------|
 | **FFmpeg** CLI | **Frozen:** `scripts/build_lgpl_ffmpeg.py` → PyInstaller `ffmpeg/` (`sys._MEIPASS/ffmpeg/`). **Dev:** optional GPL binary from **imageio-ffmpeg** wheel or user `PATH` / **`IMAGEIO_FFMPEG_EXE`** | **LGPL** (frozen static CLI) / **GPL** (dev wheel) | Frozen tree includes `COPYING.LGPLv2.1`, optional `COPYING.LGPLv3`, `ffmpeg-lgpl-build-manifest.txt`, and the executable. Packager notice: **`resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md`**. CI fails if `imageio_ffmpeg/binaries/ffmpeg*` remains under `dist/`. |
+| **Qt Virtual Keyboard** | Collected from the PySide6 wheels by PyInstaller's `platforminputcontexts` plugin rule | **GPL-3.0** or commercial | **Not shipped.** The app never uses it. `DICOMViewerV3.spec` drops it, and `build.yml` checks `dist/`. |
+| **GNU Readline** | Linux build machine, through Python's optional `readline` module | **GPL-3.0** | **Not shipped.** The app never uses it. `DICOMViewerV3.spec` excludes the module, and `build.yml` checks `dist/`. |
+| **URW Gothic L** (VTK's built-in "Arial") | Four font files inside `vtkRenderingFreeType` in the VTK wheels | **Aladdin Free Public License** (bars charging for copies) | **Not shipped.** VTK's 3D code links the library, so the library stays. `scripts/blank_vtk_font.py` zeroes the font in the build's copy, and `build.yml` checks `dist/`. VTK text in its default font shows nothing in a packaged app, so labels use Qt. The library's other two fonts, Courier 10 Pitch and Bitstream Charter, have permissive licenses. |
+| **Ubuntu system libraries** (Linux AppImage) | The Linux build machine | Mostly **LGPL**, MIT, and BSD | PyInstaller copies GTK, GLib, Cairo, X11, and others. The build adds each package's copyright file and the licenses it refers to, and `INDEX.txt` says where the source is. |
+| **Microsoft C and C++ runtime** (Windows) | Python, the PySide6 wheels, and the build machine | Microsoft redistributable terms | See `resources/licenses/third_party/microsoft-runtime.txt`. |
+| **OpenSSL** | Python, cryptography, sqlcipher3, and GDCM | **Apache-2.0** (3.x); **OpenSSL and SSLeay licenses** (1.1.1k in the Linux GDCM wheel) | The 1.1.1k license asks for credit lines. They are in `resources/licenses/third_party/openssl.txt`. |
 | **GDCM** (via **python-gdcm**) | Native libraries collected from the `python-gdcm` wheel pinned in `requirements.txt` | Inspect the release wheel and collected files | Required for classic JPEG decoding. The current PyInstaller spec collects `_gdcm` dynamic libraries and data without hard-coded platform paths; the final frozen-artifact/SBOM review remains required. |
+
+---
+
+## License texts in the packaged app
+
+Every packaged component needs a license text inside the app, under `resources/licenses/third_party/`.
+
+- **Tracked texts** cover what a package's own files leave out, such as Qt, VTK's inner libraries, and Python. Each file names its sources. See the [README](../../resources/licenses/third_party/README.md) there.
+- **Collected texts** come from the build environment. `scripts/collect_bundled_licenses.py` traces each file that PyInstaller packages to a Python package, Python itself, or an Ubuntu package, and copies its texts. It writes `INDEX.txt`, which lists each of these components and its version.
+- **The check:** a CI build stops if a file can't be traced, a component has no text, an Ubuntu notice refers to a license that isn't installed, or a Python package isn't pinned in `requirements.txt`. A local build prints a warning instead. PyInstaller and `pyinstaller-hooks-contrib` are build tools, so the check skips their files; `pyinstaller.txt` and `pyinstaller-hooks-contrib.txt` are always included for them.
+
+The build installs its own tools next to the app's requirements, so PyInstaller also packages optional imports it finds there. `BUILD_ONLY_PACKAGE_EXCLUDES` in `scripts/pyinstaller_exclude_lists.py` keeps the known ones out. For a new one, add it to that list, or to `requirements.in` if the app needs it.
+
+**Not covered:** the check skips files from this repository, such as the fonts in `resources/fonts/`, and FFmpeg, which the spec adds afterwards. Their licenses are kept beside them. Review them yourself when a font or FFmpeg changes.
+
+**Limit:** the check works by package and file. It can't see new code inside a library, so review the tracked text when VTK, SimpleITK, GDCM, or Qt is updated.
 
 ---
 
@@ -122,7 +142,7 @@ Registered in **`src/utils/bundled_fonts.py`**. **Authoritative** license text i
 | **Noto Sans** | Google Noto | `resources/fonts/Noto_Sans/OFL.txt` | **SIL OFL 1.1** |
 | **Noto Serif** | Google Noto | `resources/fonts/Noto_Serif/OFL.txt` | **SIL OFL 1.1** |
 | **Open Sans** | Google Fonts | `resources/fonts/Open_Sans/OFL.txt` | **SIL OFL 1.1** |
-| **Liberation Sans** | Red Hat Liberation | `resources/fonts/liberation_sans/License.txt`, `COPYING` | **GPL-2.0** + **font embedding exceptions** (read full text) |
+| **Inter** | The Inter Project (Rasmus Andersson), release 4.1 | `resources/fonts/Inter/OFL.txt` | **SIL OFL 1.1** |
 | **Raleway** | Impallari / collaborators | `resources/fonts/Raleway/OFL.txt` | **SIL OFL 1.1** |
 | **Red Hat Text** | Red Hat | `resources/fonts/Red_Hat_Text/OFL.txt` | **SIL OFL 1.1** |
 | **Spectral** | Production Type | `resources/fonts/Spectral/OFL.txt` | **SIL OFL 1.1** |
@@ -155,6 +175,11 @@ See **`dev-docs/info/BUILDING_EXECUTABLES.md`** and **`DICOMViewerV3.spec`**.
 
 | Date | Notes |
 |------|--------|
+| 2026-12-28 | Added **Inter 4.1** (SIL OFL 1.1), ten static TTFs from the official `Inter-4.1.zip` (SHA-256 `9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e`). |
+| 2026-12-28 | Checked every file in the published `0.5.0-beta.3` packages. Added the missing license texts and a build step that requires one for each component, excluded nine packages that only the build needs (tzdata on Windows only), and removed VTK's built-in **URW Gothic L** font (Aladdin license) from the build. |
+| 2026-12-28 | Found **GNU Readline 8.3** (GPL-3.0) in the published `0.5.0-beta.3` Linux AppImage, not in the Windows or macOS packages. `DICOMViewerV3.spec` now excludes Python's `readline` module, and `build.yml` fails if it returns. |
+| 2026-12-28 | Found **Qt Virtual Keyboard** (GPL-3.0 or commercial only) in the published `0.5.0-beta.3` packages for Windows, macOS, and Linux. `DICOMViewerV3.spec` now drops it, and `build.yml` fails if it returns. |
+| 2026-12-28 | Removed the bundled **Liberation Sans 1.05** (GPL-2.0 with an embedding exception). Every remaining bundled font is SIL OFL 1.1 or the Bitstream Vera / DejaVu license. |
 | 2026-12-25 | Refreshed the basis for the December dependency bumps: compared wheel licence metadata for every runtime package whose lock changed since 2026-12-15 (no licence changes). Corrected the **`sqlcipher3`** binding from MIT to **Zlib**, per the `LICENSE` in its wheel. Added the missing **`vtk`**, **`requests`**, **`dnspython`**, and **`defusedxml`** rows. |
 | 2026-12-24 | Verified `imageio-ffmpeg` 0.8.1 wheel FFmpeg 9.0 (macOS arm64) is still a GPL build (`--enable-gpl`, libx264); it stays stripped from frozen builds. |
 | 2026-12-19 | Updated the basis version to **`0.5.0-beta.2`** for the first signed pre-release; no dependency or license change since 2026-12-15. |

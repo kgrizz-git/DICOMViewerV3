@@ -23,20 +23,22 @@ def _make_repo(tmp_path: Path) -> Path:
     (repo / "dev-docs" / "info" / "BUNDLED_PACKAGES_AND_FONTS_LICENSES.md").write_text(
         "# Bundled licenses\n", encoding="utf-8"
     )
+    (repo / "LICENSE").write_text("License\n", encoding="utf-8")
     return repo
 
 
-def test_stages_changelog_and_tracked_notice_without_license(tmp_path: Path) -> None:
+def test_stages_changelog_tracked_notice_and_license(tmp_path: Path) -> None:
     repo = _make_repo(tmp_path)
     dest = tmp_path / "stage"
     staged = srd.stage_release_documents(dest, repo)
     assert staged.copied == (
         "CHANGELOG.md",
         "BUNDLED_PACKAGES_AND_FONTS_LICENSES.md",
+        "LICENSE",
     )
-    assert staged.license_missing is True
     assert (dest / "CHANGELOG.md").is_file()
     assert (dest / "BUNDLED_PACKAGES_AND_FONTS_LICENSES.md").is_file()
+    assert (dest / "LICENSE").read_text(encoding="utf-8") == "License\n"
 
 
 def test_prefers_generated_third_party_licenses(tmp_path: Path) -> None:
@@ -44,18 +46,8 @@ def test_prefers_generated_third_party_licenses(tmp_path: Path) -> None:
     (repo / "THIRD_PARTY_LICENSES.md").write_text("# Generated\n", encoding="utf-8")
     dest = tmp_path / "stage"
     staged = srd.stage_release_documents(dest, repo)
-    assert staged.copied == ("CHANGELOG.md", "THIRD_PARTY_LICENSES.md")
+    assert staged.copied == ("CHANGELOG.md", "THIRD_PARTY_LICENSES.md", "LICENSE")
     assert not (dest / "BUNDLED_PACKAGES_AND_FONTS_LICENSES.md").exists()
-
-
-def test_copies_license_when_present(tmp_path: Path) -> None:
-    repo = _make_repo(tmp_path)
-    (repo / "LICENSE").write_text("License\n", encoding="utf-8")
-    dest = tmp_path / "stage"
-    staged = srd.stage_release_documents(dest, repo)
-    assert staged.copied[-1] == "LICENSE"
-    assert staged.license_missing is False
-    assert (dest / "LICENSE").read_text(encoding="utf-8") == "License\n"
 
 
 def test_requires_changelog(tmp_path: Path) -> None:
@@ -70,6 +62,15 @@ def test_requires_a_third_party_notice(tmp_path: Path) -> None:
     (repo / "dev-docs" / "info" / "BUNDLED_PACKAGES_AND_FONTS_LICENSES.md").unlink()
     with pytest.raises(srd.ReleaseDocumentError):
         srd.stage_release_documents(tmp_path / "stage", repo)
+
+
+def test_requires_the_project_license(tmp_path: Path) -> None:
+    repo = _make_repo(tmp_path)
+    (repo / "LICENSE").unlink()
+    dest = tmp_path / "stage"
+    with pytest.raises(srd.ReleaseDocumentError, match="LICENSE is missing"):
+        srd.stage_release_documents(dest, repo)
+    assert not dest.exists()
 
 
 def test_cli_stages_documents(tmp_path: Path) -> None:
@@ -96,9 +97,9 @@ def test_cli_stages_documents(tmp_path: Path) -> None:
 @pytest.mark.parametrize("name", ["LICENSE.txt", "LICENSE.md"])
 def test_copies_alternate_license_names(tmp_path: Path, name: str) -> None:
     repo = _make_repo(tmp_path)
+    (repo / "LICENSE").unlink()
     (repo / name).write_text("License\n", encoding="utf-8")
     dest = tmp_path / "stage"
     staged = srd.stage_release_documents(dest, repo)
     assert staged.copied[-1] == name
-    assert staged.license_missing is False
     assert (dest / name).is_file()

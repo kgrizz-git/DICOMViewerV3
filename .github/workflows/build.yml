@@ -393,6 +393,46 @@ jobs:
             --encoders-file "${ENCODERS_FILE}" \
             --muxers-file "${MUXERS_FILE}"
 
+      - name: Verify Qt Virtual Keyboard is not bundled
+        shell: bash
+        run: |
+          # GPL-3.0 or commercial only; DICOMViewerV3.spec drops it.
+          FOUND="$(find dist -iname '*virtualkeyboard*' -print)"
+          if [ -n "${FOUND}" ]; then
+            echo "Error: Qt Virtual Keyboard files are present under dist/:" >&2
+            echo "${FOUND}" >&2
+            exit 1
+          fi
+          echo "No Qt Virtual Keyboard files under dist/"
+
+      - name: Verify GNU Readline is not bundled
+        shell: bash
+        run: |
+          # GPL-3.0 on Linux; DICOMViewerV3.spec excludes the readline module.
+          FOUND="$(find dist -iname '*readline*' -print)"
+          if [ -n "${FOUND}" ]; then
+            echo "Error: readline files are present under dist/:" >&2
+            echo "${FOUND}" >&2
+            exit 1
+          fi
+          echo "No readline files under dist/"
+
+      - name: Verify third-party license texts are bundled
+        shell: bash
+        run: |
+          # The spec stops the build if a component has no text. This checks that the
+          # collected folder reached the app.
+          INDEX="$(find dist -path '*resources/licenses/third_party/INDEX.txt' -print -quit)"
+          if [ -z "$INDEX" ]; then
+            echo "Error: resources/licenses/third_party/INDEX.txt is missing from the frozen output" >&2
+            exit 1
+          fi
+          cat "$INDEX"
+
+      - name: Verify VTK's Arial font is not bundled
+        shell: bash
+        run: python scripts/blank_vtk_font.py --check dist
+
       - name: Verify offline docs in frozen bundle
         shell: bash
         run: |
@@ -1079,7 +1119,7 @@ jobs:
 
       - name: Create Release (Windows, tag push or manual publish)
         if: (startsWith(github.ref, 'refs/tags/') || inputs.publish_to_release == true) && matrix.os == 'windows-latest'
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           files: |
             DICOMViewerV3-*-Windows.zip
@@ -1100,7 +1140,7 @@ jobs:
 
       - name: Create Release (macOS DMG, tag push or manual publish)
         if: (startsWith(github.ref, 'refs/tags/') || inputs.publish_to_release == true) && matrix.os == 'macos-latest'
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           files: |
             DICOMViewerV3-*-macOS.dmg
@@ -1121,7 +1161,7 @@ jobs:
 
       - name: Create Release (Linux AppImage, tag push or manual publish)
         if: (startsWith(github.ref, 'refs/tags/') || inputs.publish_to_release == true) && matrix.os == 'ubuntu-latest'
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           files: |
             DICOMViewerV3-*-x86_64.AppImage

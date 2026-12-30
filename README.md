@@ -105,3 +105,13 @@ architecture lives in [ARCHITECTURE.md](ARCHITECTURE.md), and the full
 developer documentation index is [dev-docs/README.md](dev-docs/README.md).
 Source is under `src/`, user guides under `user-docs/`, contributor docs and
 plans under `dev-docs/`.
+
+## License
+
+DICOM Viewer V3 is **source-available** under the [MIT License with the Commons Clause](LICENSE). It is not open source, because the license does not let anyone else sell it.
+
+- **You may** use it for free, including at work, and you may read, change, and share the code.
+- **You may not** sell it, or charge for a product or service whose value comes entirely or substantially from it. That includes paid hosting and paid support.
+- **Keep the credit.** Every copy, changed or not, must include the [LICENSE](LICENSE) file with its copyright notice.
+
+This is a summary, and the LICENSE file is what applies. The libraries, fonts, and icons that come with the app stay under their own licenses, and the Commons Clause does not cover them. See the [third-party license list](dev-docs/info/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md).
