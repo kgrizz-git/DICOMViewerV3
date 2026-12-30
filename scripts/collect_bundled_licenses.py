@@ -288,7 +288,7 @@ def _is_python_file(path: str, root: str) -> bool:
         return False
     if _key(root) not in _SHARED_PREFIXES:
         return True
-    return any(_PYTHON_PART.fullmatch(part) for part in PurePosixPath(path).parts)
+    return any(_PYTHON_PART.fullmatch(part) for part in path.split(os.sep))
 
 
 def _in_site_packages(path: str) -> bool:
