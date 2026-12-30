@@ -1,6 +1,6 @@
 # Agent harness
 
-**Last updated:** 2026-12-26
+**Last updated:** 2026-12-28
 **Reference:** [OpenAI — Harness engineering](https://openai.com/index/harness-engineering/) (environment design, progressive disclosure, mechanical checks).
 
 This project uses a **human-led, agent-assisted** workflow—not a fully agent-generated codebase. The harness below makes repository knowledge legible and verifiable for Cursor/Codex-style agents.
@@ -287,8 +287,10 @@ KGRuleset1.
 `requirements-dev.txt`, `requirements-build.txt` and `requirements-docs.txt` are hash-pinned locks compiled from them by
 `python scripts/compile_requirements.py` (`--upgrade` re-resolves to the newest
 versions). The compiler is `uv pip compile --universal --python-version 3.12`
-at the exact version in `UV_VERSION`, so one lock serves win32, darwin and
-linux. `pip-compile` was rejected because it resolves for the host only, so a
+at the exact `uv==` pin in `requirements-dev.in` (`scripts/compile_requirements.py`
+reads it into `UV_VERSION`; CI installs the same pin with
+`python scripts/compile_requirements.py --install-uv`), so one lock serves win32,
+darwin and linux. `pip-compile` was rejected because it resolves for the host only, so a
 Linux lock drops the Windows and macOS only packages (for example `colorama`,
 `pywin32-ctypes`, `pefile`, `macholib`). Dev and build are compiled with
 `-c requirements.txt` so all agree on the application versions. The docs lock

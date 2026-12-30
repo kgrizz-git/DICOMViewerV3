@@ -65,6 +65,7 @@
     "src/core/dicom_editor.py::update_tag": 17,
     "src/core/dicom_loader.py::load_directory": 27,
     "src/core/dicom_loader.py::load_files": 21,
+    "src/core/dicom_organizer.py::_organize_files_into_batch": 23,
     "src/core/dicom_organizer.py::get_multiframe_display_context": 17,
     "src/core/dicom_parser.py::get_all_tags._consume_elem": 24,
     "src/core/dicom_parser.py::get_frame_rate_from_dicom": 22,

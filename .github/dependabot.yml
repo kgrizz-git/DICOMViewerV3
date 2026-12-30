@@ -21,6 +21,11 @@ updates:
       include: "scope"
     pull-request-branch-name:
       separator: "/"
+    ignore:
+      # The privileged recompile workflow only runs the trusted base compiler,
+      # so uv pin changes have a manual install/recompile step (see
+      # dev-docs/DEVELOPER_SETUP.md).
+      - dependency-name: "uv"
     groups:
       # Bundle routine patch/minor bumps into one monthly PR; majors (e.g. a
       # pydicom 2->3 jump) still open individually since they need review.

@@ -39,6 +39,11 @@ from core.multiframe_handler import (
 from utils.dicom_utils import get_composite_series_key
 from utils.perf_timer import perf_mark, perf_timer
 
+_OrganizeBatchResult = tuple[
+    dict[str, dict[str, list[Dataset]]], dict[tuple[str, str, int], str],
+    dict[str, list[Dataset]], dict[str, list[Dataset]],
+]
+
 
 @dataclass
 class MergeResult:
@@ -179,12 +184,7 @@ class DICOMOrganizer:
         self,
         datasets: list[Dataset],
         file_paths_input: list[str] | None = None,
-    ) -> tuple[
-        dict[str, dict[str, list[Dataset]]],
-        dict[tuple[str, str, int], str],
-        dict[str, list[Dataset]],
-        dict[str, list[Dataset]],
-    ]:
+    ) -> _OrganizeBatchResult:
         """Organize a batch without modifying instance state. Returns (batch_studies, batch_file_paths, batch_ps, batch_ko)."""
         batch_studies: dict[str, dict[str, list[Dataset]]] = {}
         batch_file_paths: dict[tuple[str, str, int], str] = {}
