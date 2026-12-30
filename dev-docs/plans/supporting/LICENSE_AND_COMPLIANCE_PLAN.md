@@ -16,7 +16,7 @@
 
 ## Prior work
 
-- **Dependency inventory:** `dev-docs/info/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md` — detailed assessment (last updated 2026-07-29). `pylibjpeg-libjpeg` (GPL-3.0) has been removed from the runtime requirements in favor of `python-gdcm==3.2.6`; the final frozen GDCM native-asset inventory remains required. Other key problem components are PySide6 (LGPL-3.0), FFmpeg via `imageio-ffmpeg` (LGPL or GPL build-dependent), and Liberation Sans font (GPL-2.0 + embedding exception). For the detailed decoder replacement assessment, see [`PYLIBJPEG_ALTERNATIVES_AND_DICOM_DECODER_STRATEGY.md`](../../info/PYLIBJPEG_ALTERNATIVES_AND_DICOM_DECODER_STRATEGY.md).
+- **Dependency inventory:** `dev-docs/info/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md` — detailed assessment (last updated 2026-07-29). `pylibjpeg-libjpeg` (GPL-3.0) has been removed from the runtime requirements in favor of `python-gdcm==3.2.6`; the final frozen GDCM native-asset inventory remains required. Other key problem components are PySide6 (LGPL-3.0), and FFmpeg via `imageio-ffmpeg` (LGPL or GPL build-dependent). For the detailed decoder replacement assessment, see [`PYLIBJPEG_ALTERNATIVES_AND_DICOM_DECODER_STRATEGY.md`](../../info/PYLIBJPEG_ALTERNATIVES_AND_DICOM_DECODER_STRATEGY.md).
 - **SemVer guide:** `dev-docs/info/SEMANTIC_VERSIONING_GUIDE.md`.
 - **Releases guide:** `dev-docs/info/GITHUB_RELEASES_AND_VERSIONING.md`.
 
@@ -122,6 +122,8 @@ The choice of project license is downstream of the business model. Common models
 
 ### 1b. Project license file
 
+- [x] **Done 2026-12-28:** `LICENSE` is the MIT License with the Commons Clause (license condition v1.0). It allows free use, changes, and sharing, requires the copyright notice to be kept, and does not let recipients sell the software. The options below are kept for reference. The copyright holder can still offer other terms, including a paid license.
+
 - [ ] If **proprietary:** Add a `LICENSE` file stating "All Rights Reserved. No license is granted to use, copy, modify, or distribute this software without a written commercial license agreement." Do **not** choose an OSI license.
 - [ ] If **dual license (GPL + commercial):** Add `LICENSE` with GPL-3.0 text; add `LICENSE-COMMERCIAL.md` describing the commercial license terms (or link to where customers purchase it).
 - [ ] If **MIT/Apache (open):** Add `LICENSE` with chosen text.
@@ -142,7 +144,7 @@ PySide6 is **LGPL-3.0**. This license is compatible with closed-source commercia
 
 In practice for a PyInstaller desktop app this means:
 
-- [ ] Include LGPL-3.0 license text and Qt copyright notices in the distribution.
+- [x] Include LGPL-3.0 license text and Qt copyright notices in the distribution. Added 2026-12-28 in `resources/licenses/third_party/`; confirm them in the next build.
 - [ ] Allow users to relink the app against a different version of Qt. Two common ways:
   - **Provide object files** so a sophisticated user could relink your app against their own Qt build.
   - **Provide source** for the parts of your app that interface with Qt (not necessarily all of your proprietary code — just the Qt-interfacing layer). Counsel can advise on the minimum.
@@ -164,23 +166,21 @@ In practice for a PyInstaller desktop app this means:
 - [ ] In the **release** venv (after Phase 0 changes), generate the final SBOM and verify contents.
 - [ ] Check transitive deps via `pip freeze` — not just direct pins.
 - [ ] Flag any **GPL / LGPL / MPL / EUPL** hits for review. No unreviewed runtime strong-copyleft
-      dependency should remain after Phase 0; PySide6 and possibly FFmpeg require LGPL review, and
-      bundled Liberation Sans requires separate GPL-2.0 plus embedding-exception review.
+      dependency should remain after Phase 0; PySide6 and FFmpeg require LGPL review.
 - [ ] Cross-check each release with complementary tools: the existing `pip-licenses` attribution
       document; CycloneDX Python for a machine-readable release-venv dependency graph; Syft for
       a CycloneDX/SPDX scan of the final frozen artifact; and targeted ScanCode Toolkit analysis
       of native GDCM assets and their notice files. Investigate differences rather than treating a
-      single tool's package-name or file-name match as dispositive. Retain bundled Liberation Sans
-      in this review for its GPL-2.0 and embedding-exception obligations.
+      single tool's package-name or file-name match as dispositive.
 - [ ] Run Grype against the Syft SBOM for the release vulnerability report. Keep this distinct
       from license/notice review: Grype evaluates known vulnerabilities, not distribution rights.
 
 ### 3b. Per-component checklist (post Phase 0)
 
-- [ ] **MIT / BSD / Apache / SIL OFL deps:** Include license text in `THIRD_PARTY_LICENSES.md`. Attribution in About dialog satisfies most.
+- [x] **MIT / BSD / Apache / SIL OFL deps:** Since 2026-12-28 the build puts each component's text in the app and stops if one is missing (`scripts/collect_bundled_licenses.py`). `THIRD_PARTY_LICENSES.md` stays a separate release document. Attribution in About dialog satisfies most.
 - [ ] **LGPL-3.0 (PySide6):** See Phase 2 above.
 - [ ] **LGPL FFmpeg (if confirmed):** Include license text; provide notice; include source offer or configure flags from the build.
-- [ ] **Liberation Sans (GPL-2.0 + embedding exception):** The embedding exception was written for documents (PDFs, Office files); its applicability to a PyInstaller frozen app bundle is legally ambiguous. Easiest fix is to replace it entirely with an SIL OFL 1.1 font — OFL explicitly permits bundling in applications with zero commercial ambiguity. Drop-in replacements with very similar metrics: **Noto Sans** (Google, SIL OFL 1.1 — best Unicode coverage), **Source Sans 3** (Adobe, SIL OFL 1.1 — visually closest), **Inter** (SIL OFL 1.1 — clean modern UI font). Also acceptable: **Roboto** (Apache 2.0). Check `resources/fonts/` — other bundled fonts may already be OFL.
+- [x] **Liberation Sans (GPL-2.0 + embedding exception):** removed on 2026-12-28. A saved Liberation Sans choice now shows in IBM Plex Sans, the default.
 - [ ] **`sqlcipher3` / SQLCipher:** SQLCipher itself is BSD-style — verify the wheel METADATA confirms this for the exact version in use.
 - [ ] **`pylinac`:** MIT. Check that pylinac's own transitive deps (scikit-image, scipy, etc.) don't introduce any copyleft surprises.
 
@@ -233,7 +233,7 @@ The study index stores patient names, IDs, study dates, and modalities locally. 
 
 ## Phase 5 — Attribution artifacts in distribution
 
-- [ ] **`LICENSE`** — project license (Phase 1b).
+- [x] **`LICENSE`** — project license (Phase 1b). Shipped in every release archive by `scripts/stage_release_documents.py`.
 - [ ] **`THIRD_PARTY_LICENSES.md`** — generated SBOM with license texts.
 - [ ] **`EULA.txt`** or presented at install time (Phase 4a).
 - [ ] **Help → About dialog:** Copyright notice, version, "Open Source Licenses" button, intended use statement.
@@ -260,9 +260,10 @@ The study index stores patient names, IDs, study dates, and modalities locally. 
 | `pylibjpeg-libjpeg` resolution | `python-gdcm==3.2.6` selected; synthetic matrix and license gate pass locally; cross-platform frozen artifacts and notices pending | 2026-07-29 |
 | FFmpeg license (LGPL or GPL) | | |
 | Qt: LGPL compliance vs commercial license | | |
-| Liberation Sans: keep (verify exception) or replace with OFL font | | |
+| Liberation Sans: keep (verify exception) or replace with OFL font | Removed; saved choices use IBM Plex Sans | 2026-12-28 |
 | Intended use claim (SaMD classification) | **Not for diagnostic use** (research/education/workflow; avoids FDA/CE SaMD) — all tiers | 2026-06-13 |
-| Copyright holder (name / entity) | | |
+| Project license | **MIT with the Commons Clause** (source-available; recipients may not sell) | 2026-12-28 |
+| Copyright holder (name / entity) | Kevin Grizzard | 2026-12-28 |
 
 ---
 
