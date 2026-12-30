@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-29
+**Last updated:** 2026-12-30
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-30
+
+- **Stabilize scaling gates against cyclic GC.** `test_widget_population_perf_gate_enhanced_multiframe` failed on the Windows runner at 8.42x CPU time for 4x work (limit 6.8x). Allocation-triggered cyclic GC inflated the larger Qt tree disproportionately, so `tests/perf_budget.py` now suspends GC during each timing sample under `_GC_STATE_LOCK`, re-disables GC after each callback, and restores the exact entry state in `finally` (even if a callback toggles GC). Added `tests/test_perf_budget.py` covering suspension, exact restoration, callback toggles, error paths, and cross-thread serialization, plus an autouse fixture that restores process GC state; noted the behavior in `TESTING_GUIDANCE.md`.
 
 ## 2026-12-29
 
