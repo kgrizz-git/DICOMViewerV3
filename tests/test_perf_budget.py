@@ -62,6 +62,7 @@ def test_fastest_pair_restores_gc_after_an_error(
     gc.enable()
 
     def boom() -> None:
+        assert not gc.isenabled()
         raise RuntimeError("boom")
 
     assert gc.isenabled()
@@ -87,6 +88,23 @@ def test_fastest_pair_restores_gc_state_when_callback_toggles_it(
 
     fastest_pair(toggle, toggle, repeats=2)
     assert gc.isenabled() is initial_enabled
+
+
+def test_fastest_pair_re_disables_gc_after_a_callback_enables_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(perf_budget, "_MIN_SAMPLE_SECONDS", 0.005)
+    gc.enable()
+    states: list[bool] = []
+
+    def enable_gc() -> None:
+        states.append(gc.isenabled())
+        gc.enable()
+
+    fastest_pair(enable_gc, enable_gc, repeats=2)
+    assert len(states) > 1
+    assert not any(states)
+    assert gc.isenabled()
 
 
 def test_fastest_pair_serializes_samples_across_threads(

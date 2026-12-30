@@ -36,13 +36,15 @@ def _cpu_seconds_per_call(func: Callable[[], object]) -> float:
     """
     with _GC_STATE_LOCK:
         gc_was_enabled = gc.isenabled()
-        if gc_was_enabled:
-            gc.disable()
         try:
+            gc.disable()
             calls = 0
             start = time.process_time()
             while True:
                 func()
+                # A callback that re-enables GC must not contaminate the rest
+                # of the sample.
+                gc.disable()
                 calls += 1
                 elapsed = time.process_time() - start
                 if elapsed >= _MIN_SAMPLE_SECONDS:
