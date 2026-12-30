@@ -16,36 +16,42 @@ from __future__ import annotations
 
 import gc
 import math
+import threading
 import time
 from collections.abc import Callable
 
 # Windows advances process_time in steps of about 16 ms, so each measurement
 # must span many steps for the ratio between two of them to mean anything.
 _MIN_SAMPLE_SECONDS = 0.2
+_GC_STATE_LOCK = threading.Lock()
 
 
 def _cpu_seconds_per_call(func: Callable[[], object]) -> float:
     """Run ``func`` until the sample is long enough; return CPU time per call.
 
-    Cyclic GC is paused for the sample. Collections triggered by allocation
-    counts rather than by the workload add superlinear CPU spikes to larger Qt
-    trees and made the Windows scaling gate flaky.
+    Cyclic GC is paused for the sample under a lock. Collections triggered by
+    allocation counts rather than by the workload add superlinear CPU spikes to
+    larger Qt trees and made the Windows scaling gate flaky. The exact GC state
+    observed on entry is restored in ``finally``, even if ``func`` toggled it.
     """
-    gc_was_enabled = gc.isenabled()
-    if gc_was_enabled:
-        gc.disable()
-    try:
-        calls = 0
-        start = time.process_time()
-        while True:
-            func()
-            calls += 1
-            elapsed = time.process_time() - start
-            if elapsed >= _MIN_SAMPLE_SECONDS:
-                return elapsed / calls
-    finally:
+    with _GC_STATE_LOCK:
+        gc_was_enabled = gc.isenabled()
         if gc_was_enabled:
-            gc.enable()
+            gc.disable()
+        try:
+            calls = 0
+            start = time.process_time()
+            while True:
+                func()
+                calls += 1
+                elapsed = time.process_time() - start
+                if elapsed >= _MIN_SAMPLE_SECONDS:
+                    return elapsed / calls
+        finally:
+            if gc_was_enabled:
+                gc.enable()
+            else:
+                gc.disable()
 
 
 def fastest_pair(
