@@ -360,7 +360,7 @@ def collect_license_entries(
         known_native = collector.add_known_native(source)
         if key in owners:
             collector.add_package(owners[key], pinned)
-        elif _is_under(key, repo_root):
+        elif _is_under(key, repo_root) and not _in_site_packages(source):
             continue  # The app itself, and FFmpeg, which has its own notice.
         elif not _in_site_packages(source) and any(
             _is_python_file(key, root) for root in roots

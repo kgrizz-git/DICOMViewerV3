@@ -158,6 +158,14 @@ def test_file_in_site_packages_without_a_package_is_not_credited_to_python(
     assert "copied_in.py: can't tell" in build.problems(str(stray))
 
 
+def test_file_without_a_package_in_the_repository_venv_stops_the_build(
+    build: _Build,
+) -> None:
+    site = build.repo / ".venv" / "lib" / "site-packages"
+    stray = build.write(site / "copied_in.py")
+    assert "copied_in.py: can't tell" in build.problems(str(stray))
+
+
 def test_python_own_files_and_openssl(build: _Build) -> None:
     index = _index(build.collect(str(build.write(build.python / "lib" / "json.py"))))
     assert "    python.txt\n    openssl.txt\n    tcl-tk.txt\n" in index
