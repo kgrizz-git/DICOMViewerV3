@@ -286,7 +286,7 @@ class _Collector:
 
 def _is_python_file(path: str, root: str) -> bool:
     """Return whether ``path`` belongs to the Python installed at ``root``."""
-    if not _is_under(path, root):
+    if not _is_under(path, root) or _in_site_packages(path):
         return False
     if _key(root) not in _SHARED_PREFIXES:
         return True
@@ -295,6 +295,11 @@ def _is_python_file(path: str, root: str) -> bool:
 
 def _in_site_packages(path: str) -> bool:
     return not {"site-packages", "dist-packages"}.isdisjoint(re.split(r"[\\/]", path))
+
+
+def _is_app_file(path: str, repo_root: Path) -> bool:
+    """Return whether the repository holds this file, apart from a virtual environment."""
+    return _is_under(path, repo_root) and not _in_site_packages(path)
 
 
 def _packaged_sources(entries: Iterable[Entry]) -> dict[str, str]:
@@ -360,11 +365,9 @@ def collect_license_entries(
         known_native = collector.add_known_native(source)
         if key in owners:
             collector.add_package(owners[key], pinned)
-        elif _is_under(key, repo_root) and not _in_site_packages(source):
+        elif _is_app_file(key, repo_root):
             continue  # The app itself, and FFmpeg, which has its own notice.
-        elif not _in_site_packages(source) and any(
-            _is_python_file(key, root) for root in roots
-        ):
+        elif any(_is_python_file(key, root) for root in roots):
             collector.add_simple(
                 "Python", PYTHON_TEXTS, ".".join(map(str, sys.version_info[:3]))
             )
