@@ -33,7 +33,14 @@ class _Build:
         self.system: dict[str, SystemPackage] = {}
         self.pins = ["numpy==2.0"]
         self.write(self.repo / _PREFIX / "python.txt")
-        for name in ("openssl", "tcl-tk", "pyinstaller", "icons", "microsoft-runtime"):
+        for name in (
+            "openssl",
+            "tcl-tk",
+            "pyinstaller",
+            "pyinstaller-hooks-contrib",
+            "icons",
+            "microsoft-runtime",
+        ):
             self.write(self.repo / _PREFIX / f"{name}.txt")
 
     @staticmethod
@@ -166,6 +173,20 @@ def test_file_without_a_package_in_the_repository_venv_stops_the_build(
     assert "copied_in.py: can't tell" in build.problems(str(stray))
 
 
+def test_package_in_the_repository_venv_is_credited_and_pin_checked(
+    build: _Build,
+) -> None:
+    build.site = build.repo / ".venv" / "lib" / "site-packages"
+    module = build.package(
+        "numpy", "numpy-2.0.dist-info/licenses/LICENSE.txt"
+    )
+    collected = build.collect(module)
+    assert f"{_PREFIX}/python/numpy-2.0/LICENSE.txt" in collected
+    assert "numpy 2.0\n    python/numpy-2.0/LICENSE.txt\n" in _index(collected)
+    unpinned = build.package("lxml", "lxml-2.0.dist-info/LICENSE")
+    assert "lxml: packaged but not in requirements.txt" in build.problems(unpinned)
+
+
 def test_python_own_files_and_openssl(build: _Build) -> None:
     index = _index(build.collect(str(build.write(build.python / "lib" / "json.py"))))
     assert "    python.txt\n    openssl.txt\n    tcl-tk.txt\n" in index
@@ -237,7 +258,9 @@ def test_repository_files_links_and_stand_ins_need_no_text(build: _Build) -> Non
 
 def test_build_tool_files_are_not_app_components(build: _Build) -> None:
     module = build.package("pyinstaller")
-    assert "pyinstaller 2.0" not in _index(build.collect(module))
+    index = _index(build.collect(module))
+    assert "pyinstaller 2.0" not in index
+    assert "PyInstaller Community Hooks\n    pyinstaller-hooks-contrib.txt\n" in index
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="dpkg is Linux only")

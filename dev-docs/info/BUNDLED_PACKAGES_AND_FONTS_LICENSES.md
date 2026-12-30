@@ -122,7 +122,7 @@ Every packaged component needs a license text inside the app, under `resources/l
 
 - **Tracked texts** cover what a package's own files leave out, such as Qt, VTK's inner libraries, and Python. Each file names its sources. See the [README](../../resources/licenses/third_party/README.md) there.
 - **Collected texts** come from the build environment. `scripts/collect_bundled_licenses.py` traces each file that PyInstaller packages to a Python package, Python itself, or an Ubuntu package, and copies its texts. It writes `INDEX.txt`, which lists each of these components and its version.
-- **The check:** a CI build stops if a file can't be traced, a component has no text, an Ubuntu notice refers to a license that isn't installed, or a Python package isn't pinned in `requirements.txt`. A local build prints a warning instead. PyInstaller and `pyinstaller-hooks-contrib` are build tools, so the check skips their files; `pyinstaller.txt` is always included for them.
+- **The check:** a CI build stops if a file can't be traced, a component has no text, an Ubuntu notice refers to a license that isn't installed, or a Python package isn't pinned in `requirements.txt`. A local build prints a warning instead. PyInstaller and `pyinstaller-hooks-contrib` are build tools, so the check skips their files; `pyinstaller.txt` and `pyinstaller-hooks-contrib.txt` are always included for them.
 
 The build installs its own tools next to the app's requirements, so PyInstaller also packages optional imports it finds there. `BUILD_ONLY_PACKAGE_EXCLUDES` in `scripts/pyinstaller_exclude_lists.py` keeps the known ones out. For a new one, add it to that list, or to `requirements.in` if the app needs it.
 

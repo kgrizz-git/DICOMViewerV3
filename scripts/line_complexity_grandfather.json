@@ -13,7 +13,7 @@
     "src/gui/dialogs/overlay_config_dialog.py": 781,
     "src/gui/dialogs/tag_export_dialog.py": 1111,
     "src/gui/dialogs/tag_viewer_dialog.py": 842,
-    "src/gui/export_rendering.py": 930,
+    "src/gui/export_rendering.py": 926,
     "src/gui/fusion_controls_widget.py": 1185,
     "src/gui/fusion_coordinator.py": 1295,
     "src/gui/image_viewer_input.py": 1204,

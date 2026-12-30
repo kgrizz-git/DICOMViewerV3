@@ -48,8 +48,13 @@ PACKAGE_TEXTS: dict[str, tuple[str, ...]] = {
     "vtk": ("vtk.txt",),
 }
 PYTHON_TEXTS = ("python.txt", "openssl.txt", "tcl-tk.txt")
-#: Always listed: PyInstaller's bootloader starts the app, and the icons are resources.
-ALWAYS_LISTED = (("PyInstaller bootloader", "pyinstaller.txt"), ("Icons", "icons.txt"))
+#: Always listed: PyInstaller's bootloader and Community Hooks runtime hooks
+#: can be embedded in the app, and the icons are resources.
+ALWAYS_LISTED = (
+    ("PyInstaller bootloader", "pyinstaller.txt"),
+    ("PyInstaller Community Hooks", "pyinstaller-hooks-contrib.txt"),
+    ("Icons", "icons.txt"),
+)
 #: Build tools whose helper files PyInstaller may package. Not pinned for the app.
 BUILD_TOOLS = frozenset({"pyinstaller", "pyinstaller-hooks-contrib"})
 

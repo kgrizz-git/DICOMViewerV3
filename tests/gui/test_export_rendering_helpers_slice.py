@@ -6,6 +6,7 @@ import pytest
 from PIL import Image
 from pydicom.dataset import Dataset
 
+from gui import export_rendering
 from gui.export_rendering import (
     effective_scale_for_image,
     export_line_thickness_pixels,
@@ -52,6 +53,24 @@ def test_process_image_monochrome1_is_noop() -> None:
         assert px[0] == 0
     else:
         assert px == 0
+
+
+@pytest.mark.parametrize("variant", ["Regular", "Bold"])
+def test_export_font_fallback_skips_liberation_sans(
+    monkeypatch: pytest.MonkeyPatch, variant: str
+) -> None:
+    tried: list[str] = []
+
+    def fake_truetype(path: str, _size: int) -> object:
+        tried.append(path)
+        if "DejaVuSans" in path:
+            return object()
+        raise OSError("missing")
+
+    monkeypatch.setattr(export_rendering.ImageFont, "truetype", fake_truetype)
+    export_rendering._load_font_with_fallback(12, variant=variant)
+    assert tried
+    assert not any("liberation" in path.lower() for path in tried)
 
 
 def test_process_image_empty_photometric_sequence_falls_back_to_monochrome2() -> None:
