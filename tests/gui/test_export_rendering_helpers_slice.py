@@ -59,17 +59,20 @@ def test_process_image_monochrome1_is_noop() -> None:
 def test_export_font_fallback_skips_liberation_sans(
     monkeypatch: pytest.MonkeyPatch, variant: str
 ) -> None:
+    last_system_font = "/Library/Fonts/Arial.ttf"
     tried: list[str] = []
 
     def fake_truetype(path: str, _size: int) -> object:
         tried.append(path)
-        if "DejaVuSans" in path:
+        if path == last_system_font:
             return object()
         raise OSError("missing")
 
     monkeypatch.setattr(export_rendering.ImageFont, "truetype", fake_truetype)
     export_rendering._load_font_with_fallback(12, variant=variant)
-    assert tried
+    assert tried[-1] == last_system_font
+    bold_system_font = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    assert (bold_system_font in tried) == (variant == "Bold")
     assert not any("liberation" in path.lower() for path in tried)
 
 
