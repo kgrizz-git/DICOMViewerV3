@@ -121,10 +121,12 @@ Direct pins from **`requirements.txt`** (versions are minimums or exact pins as 
 Every packaged component needs a license text inside the app, under `resources/licenses/third_party/`.
 
 - **Tracked texts** cover what a package's own files leave out, such as Qt, VTK's inner libraries, and Python. Each file names its sources. See the [README](../../resources/licenses/third_party/README.md) there.
-- **Collected texts** come from the build environment. `scripts/collect_bundled_licenses.py` traces each file that PyInstaller packages to a Python package, Python itself, or an Ubuntu package, and copies its texts. It writes `INDEX.txt`, which lists every component and version.
+- **Collected texts** come from the build environment. `scripts/collect_bundled_licenses.py` traces each file that PyInstaller packages to a Python package, Python itself, or an Ubuntu package, and copies its texts. It writes `INDEX.txt`, which lists each of these components and its version.
 - **The check:** a CI build stops if a file can't be traced, a component has no text, or a Python package isn't pinned in `requirements.txt`. A local build prints a warning instead.
 
 The build installs its own tools next to the app's requirements, so PyInstaller also packages optional imports it finds there. `BUILD_ONLY_PACKAGE_EXCLUDES` in `scripts/pyinstaller_exclude_lists.py` keeps the known ones out. For a new one, add it to that list, or to `requirements.in` if the app needs it.
+
+**Not covered:** the check skips files from this repository, such as the fonts in `resources/fonts/`, and FFmpeg, which the spec adds afterwards. Their licenses are kept beside them. Review them yourself when a font or FFmpeg changes.
 
 **Limit:** the check works by package and file. It can't see new code inside a library, so review the tracked text when VTK, SimpleITK, GDCM, or Qt is updated.
 

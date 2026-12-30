@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -212,6 +213,9 @@ with open("/proc/self/maps") as maps:
 """
 
 
+_NO_GRAPHICS = re.compile(r"X server|DISPLAY|OpenGL|EGL|OSMesa|GLX")
+
+
 @pytest.mark.skipif(sys.platform != "linux", reason="swaps the library with LD_PRELOAD")
 def test_volume_and_crop_box_look_the_same_without_the_font(tmp_path: Path) -> None:
     """The viewer's 3D scene and its crop box don't use the font."""
@@ -237,7 +241,8 @@ def test_volume_and_crop_box_look_the_same_without_the_font(tmp_path: Path) -> N
             check=False,
             env={**os.environ, **extra},
         )
-        if label == "installed" and result.returncode != 0:
+        no_graphics = _NO_GRAPHICS.search(result.stderr)
+        if label == "installed" and result.returncode != 0 and no_graphics:
             pytest.skip("VTK can't render without a display here")
         assert result.returncode == 0, result.stderr
         assert (str(tmp_path) in result.stdout) == (label == "blanked"), result.stdout

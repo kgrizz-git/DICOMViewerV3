@@ -110,6 +110,18 @@ def test_package_texts_are_collected_and_listed(build: _Build) -> None:
     assert "Icons\n    icons.txt\n" in index
 
 
+def test_declared_license_files_are_collected_under_any_name(build: _Build) -> None:
+    folder = "numpy-2.0.dist-info/licenses"
+    module = build.package(
+        "numpy",
+        f"{folder}/src/dragon4_LICENSE.txt",
+        f"{folder}/LicenseRef-Qt-Commercial.txt",
+        "numpy/tests/dragon4_LICENSE.txt",
+    )
+    texts = {name for name in build.collect(module) if "/python/" in name}
+    assert texts == {f"{_PREFIX}/python/numpy-2.0/src/dragon4_LICENSE.txt"}
+
+
 def test_package_without_any_text_stops_the_build(build: _Build) -> None:
     assert "numpy: no license text" in build.problems(build.package("numpy"))
 
@@ -148,6 +160,18 @@ def test_file_in_site_packages_without_a_package_is_not_credited_to_python(
 def test_python_own_files_and_openssl(build: _Build) -> None:
     index = _index(build.collect(str(build.write(build.python / "lib" / "json.py"))))
     assert "    python.txt\n    openssl.txt\n    tcl-tk.txt\n" in index
+
+
+def test_system_python_does_not_claim_other_system_libraries(
+    build: _Build, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    build.python = build.root / "usr"
+    monkeypatch.setattr(licenses, "_SHARED_PREFIXES", {licenses._key(build.python)})
+    library = build.system_library("libglib", "notice")
+    module = build.write(build.python / "lib" / "python3.12" / "json.py")
+    index = _index(build.collect(library, str(module)))
+    assert "libglib (Ubuntu) 1.0-1\n" in index
+    assert "\nPython " in index
 
 
 def test_system_library_brings_the_licenses_its_notice_refers_to(build: _Build) -> None:
@@ -228,6 +252,7 @@ def test_openssl_text_has_the_credit_lines_its_old_license_asks_for() -> None:
     flat = " ".join(text.replace("*", " ").split())
     assert "This product includes software developed by the OpenSSL Project" in flat
     assert "This product includes cryptographic software written by Eric Young" in flat
+    assert "Copyright (c) 1998-2019 The OpenSSL Project. All rights reserved." in flat
 
 
 def test_spec_and_workflow_run_the_license_step() -> None:

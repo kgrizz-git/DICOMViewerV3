@@ -67,6 +67,11 @@ _NATIVE_FILE_TEXTS: tuple[tuple[re.Pattern[str], str, str], ...] = (
 _LICENSE_FILE = re.compile(
     r"(licen[cs]e|copying|copyright|notice|authors)([-_.].*)?", re.IGNORECASE
 )
+#: The app uses Qt under the LGPL, so the wheels' commercial terms don't apply.
+_UNUSED_LICENSES = frozenset({"licenseref-qt-commercial.txt"})
+#: Prefixes that a Linux system Python shares with every other system library.
+_SHARED_PREFIXES = frozenset({"/", "/usr", "/usr/local"})
+_PYTHON_PART = re.compile(r"(lib)?python\d.*")
 _NOT_A_TEXT = (".py", ".pyc", ".pyi", ".pyd", ".so", ".json")
 _COMMON_LICENSE = re.compile(
     r"/usr/share/common-licenses/([A-Za-z0-9.+-]*[A-Za-z0-9+])"
@@ -120,15 +125,16 @@ def _license_files(dist: metadata.Distribution) -> list[tuple[str, Path]]:
     """Return ``(path inside the app folder, source)`` for a package's own texts."""
     found: list[tuple[str, Path]] = []
     for item in dist.files or ():
-        if not _LICENSE_FILE.fullmatch(item.name) or item.name.lower().endswith(
-            _NOT_A_TEXT
-        ):
+        name = item.name.lower()
+        if name.endswith(_NOT_A_TEXT) or name in _UNUSED_LICENSES:
             continue
         parts = [part for part in PurePosixPath(str(item)).parts if part != ".."]
-        if parts and parts[0].endswith(".dist-info"):
-            parts = parts[1:]
-            if len(parts) > 1 and parts[0] == "licenses":
-                parts = parts[1:]
+        in_info = parts[0].endswith(".dist-info")
+        # Packages declare their texts in dist-info/licenses, under any file name.
+        declared = in_info and parts[1] == "licenses"
+        if not declared and not _LICENSE_FILE.fullmatch(name):
+            continue
+        parts = parts[1 + declared if in_info else 0 :]
         source = Path(str(dist.locate_file(item)))
         if source.is_file():
             found.append(("/".join(parts), source))
@@ -265,6 +271,8 @@ class _Collector:
             "Each component is followed by its license texts, as paths in this folder.",
             "Components marked (Ubuntu) are unmodified libraries from Ubuntu packages.",
             "Their source code is at https://packages.ubuntu.com under the same names.",
+            "Not listed: fonts, whose licenses are in resources/fonts/, and FFmpeg, whose",
+            "license is in ffmpeg/.",
             "",
         ]
         for component in sorted(self.components.values(), key=lambda c: c.name.lower()):
@@ -272,6 +280,15 @@ class _Collector:
             lines.extend(f"    {text}" for text in dict.fromkeys(component.texts))
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _is_python_file(path: str, root: str) -> bool:
+    """Return whether ``path`` belongs to the Python installed at ``root``."""
+    if not _is_under(path, root):
+        return False
+    if _key(root) not in _SHARED_PREFIXES:
+        return True
+    return any(_PYTHON_PART.fullmatch(part) for part in PurePosixPath(path).parts)
 
 
 def _in_site_packages(path: str) -> bool:
@@ -344,7 +361,7 @@ def collect_license_entries(
         elif _is_under(key, repo_root):
             continue  # The app itself, and FFmpeg, which has its own notice.
         elif not _in_site_packages(source) and any(
-            _is_under(key, root) for root in roots
+            _is_python_file(key, root) for root in roots
         ):
             collector.add_simple(
                 "Python", PYTHON_TEXTS, ".".join(map(str, sys.version_info[:3]))

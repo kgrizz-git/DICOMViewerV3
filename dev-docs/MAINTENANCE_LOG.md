@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-29
+**Last updated:** 2026-12-30
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2026-12-30
+
+- **Review fixes for the license step (PR #271).** `scripts/collect_bundled_licenses.py` now takes every text in a package's `dist-info/licenses` folder, whatever its name; before, NumPy's `dragon4_LICENSE.txt` was skipped. With a Linux system Python, libraries under `/usr` now get their Ubuntu notices instead of being credited to Python. The OpenSSL 1.1.1 copyright line and the HarfBuzz copyright holders from Qt 6.11.2 were added.
 
 ## 2026-12-29
 

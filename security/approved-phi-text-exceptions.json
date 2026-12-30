@@ -22,7 +22,7 @@
       "allowed_rules": ["patient-name-in-content"]
     },
     "resources/licenses/third_party/openssl.txt": {
-      "sha256": "16bbf52cf29acbaeb851269e9c0d21bd02cfcf45aad13557c8292e156be033c6",
+      "sha256": "307600ffe8325e3f6c819b9d5ee8f6277e8395ffcba0384f91c38b65d243e171",
       "allowed_rules": ["patient-name-in-content"]
     },
     "resources/licenses/third_party/pyinstaller.txt": {
@@ -34,7 +34,7 @@
       "allowed_rules": ["patient-name-in-content"]
     },
     "resources/licenses/third_party/qt-third-party.txt": {
-      "sha256": "a0c7109fbe4747b5d8619f4185655e30caeefc712b2818c0a7524abdd084b4da",
+      "sha256": "2a791b9b8a52e5788830b022c08da42a91df975309b2933263eaf7ebe094ea16",
       "allowed_rules": ["patient-name-in-content"]
     },
     "resources/licenses/third_party/vtk.txt": {
