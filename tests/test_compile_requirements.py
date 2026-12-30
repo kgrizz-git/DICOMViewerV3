@@ -5,10 +5,12 @@ from __future__ import annotations
 import importlib.util
 import re
 import subprocess
+import sys
 from pathlib import Path
 from unittest import mock
 
 import pytest
+import yaml
 
 _ROOT = Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location(
@@ -80,6 +82,49 @@ def test_parse_uv_version(text: str, expected: str | None) -> None:
     assert cr.parse_uv_version(text) == expected
 
 
+def test_read_uv_version_uses_requirements_dev_pin(tmp_path: Path) -> None:
+    (tmp_path / "requirements-dev.in").write_text(
+        "uv==1.2.3  # single source\n", encoding="utf-8"
+    )
+    assert cr.read_uv_version(tmp_path) == "1.2.3"
+
+
+def test_read_uv_version_requires_a_pin(tmp_path: Path) -> None:
+    (tmp_path / "requirements-dev.in").write_text("pytest>=8\n", encoding="utf-8")
+    with pytest.raises(RuntimeError, match=r"uv==X\.Y\.Z pin missing"):
+        cr.read_uv_version(tmp_path)
+
+
+def test_module_import_does_not_read_requirements_dev_in(tmp_path: Path) -> None:
+    script = tmp_path / "scripts" / "compile_requirements.py"
+    script.parent.mkdir()
+    script.write_text(
+        (_ROOT / "scripts" / "compile_requirements.py").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    spec = importlib.util.spec_from_file_location("compile_requirements_no_pin", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    with pytest.raises(FileNotFoundError):
+        _ = module.UV_VERSION
+
+
+def test_module_uv_version_is_derived_from_requirements_dev_in(tmp_path: Path) -> None:
+    script = tmp_path / "scripts" / "compile_requirements.py"
+    script.parent.mkdir()
+    script.write_text(
+        (_ROOT / "scripts" / "compile_requirements.py").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    (tmp_path / "requirements-dev.in").write_text("uv==9.8.7\n", encoding="utf-8")
+    spec = importlib.util.spec_from_file_location("compile_requirements_changed_pin", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.UV_VERSION == "9.8.7"
+
+
 def test_uv_version_ok_requires_exact_pin() -> None:
     assert cr.uv_version_ok(f"uv {cr.UV_VERSION} (x)")
     assert not cr.uv_version_ok("uv 0.12.10 (x)")
@@ -133,10 +178,35 @@ def test_upgrade_removes_old_locks_only_when_requested(tmp_path: Path) -> None:
     assert not any((tmp_path / f"{s}.txt").exists() for s in cr.LOCK_STEMS)
 
 
+def test_main_install_uv_installs_pinned_version() -> None:
+    with mock.patch.object(cr.subprocess, "run", return_value=_completed()) as run:
+        assert cr.main(["--install-uv"]) == 0
+    cmd = run.call_args.args[0]
+    assert cmd[:4] == [sys.executable, "-m", "pip", "install"]
+    assert cmd[-1] == f"uv=={cr.UV_VERSION}"
+
+
 def test_main_rejects_wrong_uv_version(capsys: pytest.CaptureFixture[str]) -> None:
     with mock.patch.object(cr, "installed_uv_version", return_value="0.1.0"):
         assert cr.main([]) == 1
     assert cr.UV_VERSION in capsys.readouterr().err
+
+
+def test_main_accepts_trusted_uv_version_override() -> None:
+    with (
+        mock.patch.object(cr, "installed_uv_version", return_value="1.2.3"),
+        mock.patch.object(cr, "compile_all", return_value=0) as compile_all,
+    ):
+        assert cr.main(["--uv-version", "1.2.3"]) == 0
+    compile_all.assert_called_once()
+
+
+def test_main_rejects_mismatched_uv_version_override(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with mock.patch.object(cr, "installed_uv_version", return_value="1.2.3"):
+        assert cr.main(["--uv-version", "1.2.4"]) == 1
+    assert "Need uv==1.2.4" in capsys.readouterr().err
 
 
 def test_main_rejects_missing_uv() -> None:
@@ -156,12 +226,36 @@ def test_main_passes_upgrade_flag() -> None:
 # --- repository consistency -------------------------------------------------
 
 
-def test_uv_pin_matches_ci_and_dev_requirements() -> None:
-    ci = (_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    pins = set(re.findall(r"uv==(\d+\.\d+\.\d+)", ci))
-    assert pins == {cr.UV_VERSION}
+def test_uv_pin_has_one_source_and_ci_installs_it() -> None:
     dev = (_ROOT / "requirements-dev.in").read_text(encoding="utf-8")
     assert re.search(rf"^uv=={re.escape(cr.UV_VERSION)}\b", dev, re.MULTILINE)
+    ci = (_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert re.search(r"uv==\d", ci) is None
+    workflow = yaml.safe_load(ci)
+    install_jobs: set[str] = set()
+    install_steps = 0
+    for job_name, job in workflow["jobs"].items():
+        for step in job.get("steps", []):
+            script = str(step.get("run", ""))
+            code = "\n".join(
+                line
+                for line in script.splitlines()
+                if not line.lstrip().startswith("#")
+            )
+            if re.search(
+                r"^\s*python scripts/compile_requirements\.py --install-uv\s*$",
+                code,
+                re.MULTILINE,
+            ):
+                install_jobs.add(job_name)
+                install_steps += 1
+    assert install_jobs == {
+        "tests",
+        "tests-windows",
+        "tests-macos",
+        "requirements-lock",
+    }
+    assert install_steps == 4
 
 
 def test_every_lock_has_input_and_uv_header_with_expected_command() -> None:

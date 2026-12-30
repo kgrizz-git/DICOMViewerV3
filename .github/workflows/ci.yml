@@ -133,10 +133,11 @@ jobs:
       - name: Install Python dependencies
         run: |
           # uv resolves and installs the same requirements far faster than pip
-          # (pip took ~45s here even with a warm wheel cache). Pinned so CI is
-          # reproducible; bump deliberately. Other jobs keep pip, and so do the
-          # launch scripts, so pip resolution is still exercised in CI.
-          python -m pip install "uv==0.13.9"
+          # (pip took ~45s here even with a warm wheel cache). The pinned
+          # compiler version comes from requirements-dev.in; bump it there only.
+          # Other jobs keep pip, and so do the launch scripts, so pip resolution
+          # is still exercised in CI.
+          python scripts/compile_requirements.py --install-uv
           # requirements-dev.txt is the hashed lock of requirements-dev.in; it includes the app lock plus lizard, pytest-cov, etc.
           uv pip install --system --require-hashes -r requirements-dev.txt
 
@@ -187,7 +188,7 @@ jobs:
 
       - name: Install Python dependencies
         run: |
-          python -m pip install "uv==0.13.9"
+          python scripts/compile_requirements.py --install-uv
           uv pip install --system --require-hashes -r requirements-dev.txt
 
       - name: Run tests
@@ -224,7 +225,7 @@ jobs:
 
       - name: Install Python dependencies
         run: |
-          python -m pip install "uv==0.13.9"
+          python scripts/compile_requirements.py --install-uv
           # Use uv's standalone Python: the macOS 15+/26 Local Network
           # Privacy wait stalls setup-python's interpreter ~35 s in
           # socket.getfqdn() reverse lookups (runner-images #14409).
@@ -726,8 +727,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install the pinned lock compiler
-        # Must equal UV_VERSION in scripts/compile_requirements.py (a unit test checks it).
-        run: python -m pip install "uv==0.13.9"
+        # Reads the uv pin from requirements-dev.in (single source of truth).
+        run: python scripts/compile_requirements.py --install-uv
       - name: Check that requirements*.txt match requirements*.in
         run: python scripts/check_requirements_lock.py
 

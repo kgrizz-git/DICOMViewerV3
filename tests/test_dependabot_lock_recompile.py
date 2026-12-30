@@ -6,7 +6,10 @@ constraints that keep it from executing a pull request's own code.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
+
+import yaml
 
 _ROOT = Path(__file__).resolve().parent.parent
 _WORKFLOW = _ROOT / ".github" / "workflows" / "dependabot-recompile-locks.yml"
@@ -34,6 +37,56 @@ def test_workflow_trusts_the_base_compiler_and_dependabot_only() -> None:
     ) in text
     assert "/git/commits/" in text
     assert "--upgrade" not in text
+    assert (
+        'download("requirements-dev.in", base_sha, root / "base-requirements-dev.in")'
+    ) in text
+    assert (
+        'base_requirements = (root / "base-requirements-dev.in").read_text(encoding="utf-8")'
+    ) in text
+    assert (
+        're.search(r"^uv==(\\d+\\.\\d+\\.\\d+)\\s*(?:#.*)?$", base_requirements, re.MULTILINE)'
+    ) in text
+    assert re.findall(r"^\s*uv_pin\s*=\s*(.+)$", text, re.MULTILINE) == [
+        "match.group(1)"
+    ]
+    assignment = text.index("uv_pin = match.group(1)")
+    assert assignment < text.index('f"uv=={uv_pin}"')
+    assert assignment < text.index('"--uv-version",')
+    assert (
+        'head_requirements = (root / "requirements-dev.in").read_text(encoding="utf-8")'
+    ) in text
+    assert (
+        're.search(r"^uv==(\\d+\\.\\d+\\.\\d+)\\s*(?:#.*)?$", head_requirements, re.MULTILINE)'
+    ) in text
+    assert "head_match is None" in text
+    missing_head_pin = text.index(
+        'raise SystemExit("uv== pin missing from requirements-dev.in")'
+    )
+    assert missing_head_pin < text.index('f"uv=={uv_pin}"')
+    assert "head_match.group(1) != uv_pin" in text
+    pin_change = re.search(
+        r'raise SystemExit\(\s*'
+        r'"uv compiler pin changed; install the new compiler and recompile locks manually"\s*'
+        r"\)",
+        text,
+    )
+    assert pin_change is not None
+    assert '["python", "-m", "pip", "install", f"uv=={uv_pin}"]' in text
+    assert re.search(r'"--uv-version",\s+uv_pin,', text)
+    assert "uv== pin missing from base requirements-dev.in" in text
+    assert "UV_VERSION pin missing from the base compiler" not in text
+    install = re.search(
+        r'\["python", "-m", "pip", "install", f"uv==\{uv_pin\}"\]', text
+    )
+    compile_call = re.search(
+        r'\[\s*"python",\s*"scripts/compile_requirements\.py",\s*"--untrusted-inputs"',
+        text,
+    )
+    assert install is not None
+    assert compile_call is not None
+    mismatch = text.index("head_match.group(1) != uv_pin")
+    assert mismatch < pin_change.start() < install.start() < compile_call.start()
+    assert missing_head_pin < install.start()
     for name in (
         "requirements.in",
         "requirements-dev.in",
@@ -46,6 +99,18 @@ def test_workflow_trusts_the_base_compiler_and_dependabot_only() -> None:
         "requirements-phi-tools.txt",
     ):
         assert f'"{name}"' in text
+
+
+def test_dependabot_does_not_bump_the_uv_compiler_pin() -> None:
+    config = yaml.safe_load(
+        (_ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+    )
+    pip = next(
+        update
+        for update in config["updates"]
+        if update["package-ecosystem"] == "pip"
+    )
+    assert {"dependency-name": "uv"} in pip["ignore"]
 
 
 def test_ci_can_be_dispatched_after_a_token_push() -> None:

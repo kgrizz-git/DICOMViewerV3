@@ -1,6 +1,6 @@
 # Developer setup and troubleshooting
 
-**Last updated:** 2026-12-26
+**Last updated:** 2026-12-29
 
 Use this page with [CONTRIBUTING.md](CONTRIBUTING.md) (hooks, CI, releases), [AGENTS.md](../AGENTS.md) (venv, module layout, agents), and [tests/README.md](../tests/README.md).
 
@@ -122,9 +122,17 @@ on this repository only, and its client ID and private key go in both the
 Actions and the Dependabot secrets as `DEPENDABOT_LOCKS_APP_CLIENT_ID` and
 `DEPENDABOT_LOCKS_APP_PRIVATE_KEY`. Without them the push does not start the
 required checks, and the pull request must be closed and reopened. It uses the scripts
-from the pull request base, so a uv pin bump in `requirements-dev.in`
-still needs `UV_VERSION` and the `ci.yml` pin updated in the same change.
-It runs only for pull requests that Dependabot opened from a `dependabot/pip/`
+from the pull request base and installs the compiler version pinned by the base
+`requirements-dev.in` (never a version selected by the pull request); it passes that
+trusted pin through `--uv-version`. Because the privileged job never runs a compiler
+selected by the pull request, the workflow refuses to recompile a pull request that
+changes the `uv==` pin, and Dependabot ignores `uv`. To bump the compiler, edit the
+`uv==` pin in `requirements-dev.in`, run
+`python scripts/compile_requirements.py --install-uv`, then
+`python scripts/compile_requirements.py`, and commit the `.in` and `.txt` changes
+together. CI installs the pin with `python scripts/compile_requirements.py --install-uv`.
+The recompile workflow runs only for pull requests
+that Dependabot opened from a `dependabot/pip/`
 branch in this repository, and compiles with `--untrusted-inputs`, which
 rejects index, URL, path, and editable lines and refuses to build source
 distributions other than those in `SDIST_ONLY`. A new dependency that ships
