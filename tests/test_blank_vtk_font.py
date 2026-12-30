@@ -19,6 +19,7 @@ if str(_SCRIPTS) not in sys.path:
 
 import blank_vtk_font as vtk_font
 from blank_vtk_font import VtkFontError
+from spec_build_support import BLANKED, run_spec
 
 _LIBRARY = "libvtkRenderingFreeType.so"
 
@@ -290,10 +291,12 @@ def test_viewer_uses_no_vtk_text() -> None:
     assert not offenders, "VTK text in the viewer:\n" + "\n".join(offenders)
 
 
-def test_spec_and_workflow_use_the_script() -> None:
-    spec = (_ROOT / "DICOMViewerV3.spec").read_text(encoding="utf-8")
-    blank = spec.index("a.binaries = blank_font_in_binaries(a.binaries")
-    assert spec.index("collect_license_entries(") < blank < spec.index("COLLECT(")
+def test_spec_and_workflow_use_the_script(monkeypatch: pytest.MonkeyPatch) -> None:
+    library = ("vtkRenderingFreeType.so", "library", "BINARY")
+    run = run_spec(monkeypatch, binaries=[library])
+    assert library in run.license_input, "the license step needs the installed path"
+    assert (library[0], library[1] + BLANKED, library[2]) in run.packaged
+    assert library not in run.packaged
     workflow = yaml.safe_load(
         (_ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
     )

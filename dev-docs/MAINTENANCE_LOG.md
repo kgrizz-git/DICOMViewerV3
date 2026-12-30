@@ -6,7 +6,7 @@ This file records development and repository-maintenance history that is useful 
 
 ## 2026-12-30
 
-- **Review fixes for the license step (PR #271).** `scripts/collect_bundled_licenses.py` now takes every text in a package's `dist-info/licenses` folder, whatever its name; before, NumPy's `dragon4_LICENSE.txt` was skipped. With a Linux system Python, libraries under `/usr` now get their Ubuntu notices instead of being credited to Python. The OpenSSL 1.1.1 copyright line and the HarfBuzz copyright holders from Qt 6.11.2 were added.
+- **Review fixes for the license step (PR #271).** `scripts/collect_bundled_licenses.py` now takes every text in a package's `dist-info/licenses` folder, whatever its name; before, NumPy's `dragon4_LICENSE.txt` was skipped. With a Linux system Python, libraries under `/usr` now get their Ubuntu notices instead of being credited to Python. The OpenSSL 1.1.1 copyright line and the HarfBuzz copyright holders from Qt 6.11.2 were added. The build now also stops when an Ubuntu notice refers to a common license that isn't installed, and `scripts/stage_release_documents.py` fails without `LICENSE`. The packaging tests now run `DICOMViewerV3.spec` with stand-ins (`tests/spec_build_support.py`) instead of searching its text, so a filter that is commented out fails them.
 
 ## 2026-12-29
 

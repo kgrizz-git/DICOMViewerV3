@@ -83,8 +83,8 @@ macOS DMG, and Linux AppImage contains `CHANGELOG.md`, plus:
   (the file is gitignored), otherwise the tracked
   [`BUNDLED_PACKAGES_AND_FONTS_LICENSES.md`](info/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md)
   inventory.
-- `LICENSE`, the project license: MIT with the Commons Clause. Describe the
-  project as "source-available", not "open source".
+- `LICENSE`, the project license: MIT with the Commons Clause. Staging fails
+  without it. Describe the project as "source-available", not "open source".
 
 ## Quick reference
 

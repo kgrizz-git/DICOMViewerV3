@@ -31,6 +31,7 @@ from pyinstaller_exclude_lists import (
     READLINE_EXCLUDES,
     is_qt_virtual_keyboard_entry,
 )
+from spec_build_support import run_spec
 
 
 def _python_files_under(root: Path) -> list[Path]:
@@ -126,11 +127,16 @@ def test_stdlib_terminal_modules_load_without_readline() -> None:
     assert result.returncode == 0, result.stderr
 
 
-def test_spec_excludes_readline() -> None:
-    """The spec passes the shared readline exclude to PyInstaller."""
-    spec = (_ROOT / "DICOMViewerV3.spec").read_text(encoding="utf-8")
+def test_spec_passes_every_exclude_list(monkeypatch: pytest.MonkeyPatch) -> None:
+    """PyInstaller gets each shared list, including GNU Readline's module."""
     assert READLINE_EXCLUDES == ("readline",)
-    assert "+ list(READLINE_EXCLUDES)" in spec
+    expected = {
+        *READLINE_EXCLUDES,
+        *BUILD_ONLY_PACKAGE_EXCLUDES,
+        *PIL_TK_RELATED_EXCLUDES,
+        *MATPLOTLIB_BACKEND_AND_WRITER_EXCLUDES,
+    }
+    assert expected <= set(run_spec(monkeypatch).excludes)
 
 
 @pytest.mark.parametrize("root_name", ["src", "tests"])
@@ -210,12 +216,6 @@ assert response.text
     assert result.returncode == 0, result.stderr
 
 
-def test_spec_excludes_build_only_packages() -> None:
-    """The spec passes the shared list to PyInstaller."""
-    spec = (_ROOT / "DICOMViewerV3.spec").read_text(encoding="utf-8")
-    assert "+ list(BUILD_ONLY_PACKAGE_EXCLUDES)" in spec
-
-
 def test_histogram_uses_qtagg_backend_only() -> None:
     """Regression: histogram must keep using backend_qtagg (matches hiddenimports)."""
     hw = _ROOT / "src" / "tools" / "histogram_widget.py"
@@ -258,11 +258,21 @@ def test_other_qt_files_are_kept(bundle_name: str) -> None:
     assert not is_qt_virtual_keyboard_entry((bundle_name, "source", "BINARY"))
 
 
-def test_spec_filters_virtual_keyboard_from_binaries_and_datas() -> None:
-    """The spec applies the filter to both collected lists."""
-    spec = (_ROOT / "DICOMViewerV3.spec").read_text(encoding="utf-8")
-    for name in ("binaries", "datas"):
-        assert (
-            f"a.{name} = [entry for entry in a.{name} if not is_qt_virtual_keyboard_entry(entry)]"
-            in spec
-        )
+def test_spec_does_not_package_the_virtual_keyboard(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The spec drops the keyboard's files whether they are binaries or data."""
+    run = run_spec(
+        monkeypatch,
+        binaries=[
+            ("PySide6/Qt/lib/libQt6VirtualKeyboard.so.6", "keyboard", "BINARY"),
+            ("PySide6/Qt/lib/libQt6Gui.so.6", "gui", "BINARY"),
+        ],
+        datas=[
+            ("PySide6/Qt/lib/QtVirtualKeyboard.framework/Resources", "k", "DATA"),
+            ("resources/icons/app-icon.ico", "icon", "DATA"),
+        ],
+    )
+    names = run.packaged_names()
+    assert not any("virtualkeyboard" in name.lower() for name in names)
+    assert {"PySide6/Qt/lib/libQt6Gui.so.6", "resources/icons/app-icon.ico"} <= names

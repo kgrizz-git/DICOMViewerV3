@@ -9,15 +9,15 @@ Windows zip, macOS DMG, and Linux AppImage receives:
 * ``THIRD_PARTY_LICENSES.md`` when the release-only file has been generated.
   That file is gitignored, so a normal CI checkout falls back to the tracked
   ``dev-docs/info/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md`` inventory.
-* ``LICENSE`` (or ``LICENSE.txt`` / ``LICENSE.md``), the project license.
-  Staging still succeeds without it and reports the omission.
+* ``LICENSE`` (or ``LICENSE.txt`` / ``LICENSE.md``), the project license —
+  always required.
 
 Usage (from the repository root)::
 
     python scripts/stage_release_documents.py --dest packaging/windows
 
-Exit code: 0 when the changelog and a third-party notice were staged, 1
-otherwise.
+Exit code: 0 when the changelog, a third-party notice, and the project license
+were staged, 1 otherwise.
 """
 
 from __future__ import annotations
@@ -47,7 +47,6 @@ class StagedDocuments:
     """Names copied into the archive staging directory."""
 
     copied: tuple[str, ...]
-    license_missing: bool
 
 
 def _first_existing(repo_root: Path, candidates: Sequence[str]) -> Path | None:
@@ -61,7 +60,7 @@ def _first_existing(repo_root: Path, candidates: Sequence[str]) -> Path | None:
 def stage_release_documents(
     dest: Path, repo_root: Path | None = None
 ) -> StagedDocuments:
-    """Copy the changelog, third-party notice, and optional license to ``dest``."""
+    """Copy the changelog, third-party notice, and project license to ``dest``."""
 
     root = repo_root if repo_root is not None else _REPO_ROOT
     changelog = root / _CHANGELOG
@@ -70,19 +69,17 @@ def stage_release_documents(
     third_party = _first_existing(root, _THIRD_PARTY_CANDIDATES)
     if third_party is None:
         raise ReleaseDocumentError("no third-party notice file was found")
+    license_file = _first_existing(root, _LICENSE_CANDIDATES)
+    if license_file is None:
+        raise ReleaseDocumentError("LICENSE is missing")
 
     dest.mkdir(parents=True, exist_ok=True)
     copied: list[str] = []
-    for source in (changelog, third_party):
+    for source in (changelog, third_party, license_file):
         shutil.copy2(source, dest / source.name)
         copied.append(source.name)
 
-    license_file = _first_existing(root, _LICENSE_CANDIDATES)
-    if license_file is not None:
-        shutil.copy2(license_file, dest / license_file.name)
-        copied.append(license_file.name)
-
-    return StagedDocuments(copied=tuple(copied), license_missing=license_file is None)
+    return StagedDocuments(copied=tuple(copied))
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -105,8 +102,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     print("Staged release documents:")
     for document in staged.copied:
         print(f"  {document}")
-    if staged.license_missing:
-        print("Note: LICENSE is absent; the archive has no project license file yet.")
     return 0
 
 

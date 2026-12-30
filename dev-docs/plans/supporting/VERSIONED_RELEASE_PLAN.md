@@ -2,7 +2,7 @@
 
 **Status:** CI/docs path implemented; first signed beta `v0.5.0-beta.2` published 2026-12-19; licensing and cross-platform QA remain<br>
 **Priority:** P0<br>
-**Last updated:** 2026-12-19<br>
+**Last updated:** 2026-12-30<br>
 **TO_DO ref:** Release / Product — "Make versioned release with executables"
 
 ---
@@ -31,8 +31,8 @@ them.
   release before any platform build when the tag does not exactly equal `v` plus
   `src/version.py` `__version__`.
 - **Archive documents:** `scripts/stage_release_documents.py` adds
-  `CHANGELOG.md` and an available third-party notice to each archive without
-  changing the frozen app layout.
+  `CHANGELOG.md`, an available third-party notice, and the project `LICENSE` to
+  each archive without changing the frozen app layout.
 - **Release process docs:** [RELEASE_CHECKLIST.md](../../RELEASE_CHECKLIST.md)
   and [RELEASE_NOTES_TEMPLATE.md](../../RELEASE_NOTES_TEMPLATE.md) exist and are
   linked from [RELEASING.md](../../RELEASING.md).
@@ -63,8 +63,8 @@ them.
 - [x] Create `dev-docs/RELEASE_CHECKLIST.md`. **Done:** the checklist records the
       pre-tag, tag/publish, and post-release gates, and links to
       [RELEASING.md](../../RELEASING.md) for commands instead of copying them.
-      Its attribution item records the open blocker: `LICENSE` and a generated
-      `THIRD_PARTY_LICENSES.md` are not in the repository yet
+      Its attribution item records the open blocker: a generated
+      `THIRD_PARTY_LICENSES.md` is not in the repository yet
       ([License & Library Compliance Plan](LICENSE_AND_COMPLIANCE_PLAN.md)).
 
 ---
@@ -125,10 +125,9 @@ them.
       `scripts/stage_release_documents.py`. The frozen app output is unchanged,
       so the existing verify steps and `msix_prototype` staging still see the
       same `dist/DICOMViewerV3` tree.
-- [x] `LICENSE` is copied when present. **Not present today:** the project
-      license is undecided ([License & Library Compliance Plan](LICENSE_AND_COMPLIANCE_PLAN.md)
-      Phase 1b), so current archives omit it and the checklist keeps the blocker
-      visible. `THIRD_PARTY_LICENSES.md` is generated and gitignored, so a normal
+- [x] `LICENSE` is required: staging fails without it. It was added 2026-12-28
+      ([License & Library Compliance Plan](LICENSE_AND_COMPLIANCE_PLAN.md)
+      Phase 1b). `THIRD_PARTY_LICENSES.md` is generated and gitignored, so a normal
       CI checkout ships the tracked
       `dev-docs/info/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md` inventory instead.
 - [ ] Windows installer (NSIS/Inno Setup). **Deferred:** zip-only for the first
@@ -195,9 +194,9 @@ them.
    `50448618484`). Windows signing remains open.
 3. **Windows installer:** zip for the first release; installer deferred.
 4. **Update checker:** no in-app update check; deferred to post-first-release.
-5. **Dependency on License plan:** still open. `LICENSE` and
-   `THIRD_PARTY_LICENSES.md` are not available, so archives carry the tracked
-   bundled-packages notice and no project license. This is a blocker for a
+5. **Dependency on License plan:** partly open. `LICENSE` ships in every archive,
+   but a generated `THIRD_PARTY_LICENSES.md` is not available, so archives carry
+   the tracked bundled-packages notice. This is a blocker for a
    commercially cleared release, not for the CI packaging path.
 
 ---
@@ -208,7 +207,7 @@ them.
 |------|--------|
 | `.github/workflows/build.yml` | Existing release publish steps reconciled; version check and archive documents added |
 | `scripts/check_release_version.py` | **New** — exact tag/version comparison |
-| `scripts/stage_release_documents.py` | **New** — stage changelog, third-party notice, optional license |
+| `scripts/stage_release_documents.py` | **New** — stage changelog, third-party notice, project license |
 | `tests/test_check_release_version.py` | **New** — Qt-free version check tests |
 | `tests/test_stage_release_documents.py` | **New** — Qt-free staging tests |
 | `dev-docs/RELEASE_CHECKLIST.md` | **New** |

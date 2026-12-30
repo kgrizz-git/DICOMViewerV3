@@ -2,7 +2,7 @@
 
 **Purpose:** Living checklist of **third-party Python packages**, **vendored native binaries**, and **shipped fonts** that may appear in a **PyInstaller** (or source) distribution of DICOM Viewer V3, with pointers to **authoritative license text**.  
 **Status:** Maintainer reference — **not** legal advice; product owners remain responsible for compliance, attribution, and source-offer obligations where licenses require them.  
-**Last updated:** 2026-12-28
+**Last updated:** 2026-12-30
 
 ---
 
@@ -122,7 +122,7 @@ Every packaged component needs a license text inside the app, under `resources/l
 
 - **Tracked texts** cover what a package's own files leave out, such as Qt, VTK's inner libraries, and Python. Each file names its sources. See the [README](../../resources/licenses/third_party/README.md) there.
 - **Collected texts** come from the build environment. `scripts/collect_bundled_licenses.py` traces each file that PyInstaller packages to a Python package, Python itself, or an Ubuntu package, and copies its texts. It writes `INDEX.txt`, which lists each of these components and its version.
-- **The check:** a CI build stops if a file can't be traced, a component has no text, or a Python package isn't pinned in `requirements.txt`. A local build prints a warning instead.
+- **The check:** a CI build stops if a file can't be traced, a component has no text, an Ubuntu notice refers to a license that isn't installed, or a Python package isn't pinned in `requirements.txt`. A local build prints a warning instead.
 
 The build installs its own tools next to the app's requirements, so PyInstaller also packages optional imports it finds there. `BUILD_ONLY_PACKAGE_EXCLUDES` in `scripts/pyinstaller_exclude_lists.py` keeps the known ones out. For a new one, add it to that list, or to `requirements.in` if the app needs it.
 

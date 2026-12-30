@@ -16,6 +16,7 @@ if str(_SCRIPTS) not in sys.path:
 
 import collect_bundled_licenses as licenses
 from collect_bundled_licenses import LicenseCollectionError, SystemPackage
+from spec_build_support import LICENSE_INDEX, run_spec
 
 _PREFIX = "resources/licenses/third_party"
 
@@ -188,6 +189,14 @@ def test_system_library_brings_the_licenses_its_notice_refers_to(build: _Build) 
     assert "libglib (Ubuntu) 1.0-1\n    linux/libglib.txt\n" in _index(collected)
 
 
+def test_missing_license_that_a_notice_refers_to_stops_the_build(build: _Build) -> None:
+    build.write(build.common / "GPL-2")
+    notice = "/usr/share/common-licenses/GPL-2 and /usr/share/common-licenses/LGPL-2.1."
+    message = build.problems(build.system_library("libglib", notice))
+    assert "libglib: its notice refers to LGPL-2.1, which is not installed" in message
+    assert "refers to GPL-2" not in message
+
+
 def test_system_library_without_its_notice_stops_the_build(build: _Build) -> None:
     library = build.system_library("libglib", "notice")
     build.system[library].copyright_file.unlink()
@@ -255,10 +264,14 @@ def test_openssl_text_has_the_credit_lines_its_old_license_asks_for() -> None:
     assert "Copyright (c) 1998-2019 The OpenSSL Project. All rights reserved." in flat
 
 
-def test_spec_and_workflow_run_the_license_step() -> None:
-    spec = (_ROOT / "DICOMViewerV3.spec").read_text(encoding="utf-8")
-    assert "[*a.pure, *a.binaries, *a.datas]" in spec
-    assert spec.index("collect_license_entries(") < spec.index("COLLECT(")
+def test_spec_and_workflow_run_the_license_step(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    library = ("libexample.so", "library", "BINARY")
+    data = ("example.json", "data", "DATA")
+    run = run_spec(monkeypatch, binaries=[library], datas=[data])
+    assert run.license_input == [("main", "src/main.py", "PYMODULE"), library, data]
+    assert LICENSE_INDEX in run.packaged_names()
     workflow = yaml.safe_load(
         (_ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
     )

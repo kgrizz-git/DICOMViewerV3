@@ -250,10 +250,12 @@ class _Collector:
         text = package.copyright_file.read_text(encoding="utf-8", errors="replace")
         for name in sorted(set(_COMMON_LICENSE.findall(text))):
             source = common_licenses / name
-            if source.is_file():
-                self._add_linux_text(
-                    component, f"linux/common-licenses/{name}.txt", source
+            if not source.is_file():
+                self.problems.add(
+                    f"{package.name}: its notice refers to {name}, which is not installed"
                 )
+                continue
+            self._add_linux_text(component, f"linux/common-licenses/{name}.txt", source)
 
     def _add_linux_text(
         self, component: _Component, relative: str, source: Path
