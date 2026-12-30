@@ -8,10 +8,15 @@ Each mixin expects a host providing ``self.config`` (dict) and
 
 from __future__ import annotations
 
+import pytest
+
+from utils.config.annotation_config import AnnotationConfigMixin
 from utils.config.app_config import AppConfigMixin
 from utils.config.cine_config import CineConfigMixin
 from utils.config.measurement_config import MeasurementConfigMixin
 from utils.config.metadata_ui_config import MetadataUIConfigMixin
+from utils.config.overlay_config import OverlayConfigMixin
+from utils.config.roi_config import ROIConfigMixin
 
 
 def _make_host(mixin_cls):
@@ -142,3 +147,25 @@ class TestMeasurementConfigMixin:
         host.set_measurement_font_variant("NotAVariant")
         assert host.get_measurement_font_variant() == "Bold"
         assert host.save_calls == 0
+
+
+@pytest.mark.parametrize(
+    ("mixin_cls", "prefix"),
+    [
+        (OverlayConfigMixin, "overlay"),
+        (ROIConfigMixin, "roi"),
+        (MeasurementConfigMixin, "measurement"),
+        (AnnotationConfigMixin, "text_annotation"),
+    ],
+)
+def test_saved_font_that_is_no_longer_bundled_uses_default(mixin_cls, prefix):
+    """A config saved with Liberation Sans keeps its style in the default family."""
+    host = _make_host(mixin_cls)
+    host.config = {
+        f"{prefix}_font_family": "Liberation Sans",
+        f"{prefix}_font_variant": "Bold Italic",
+    }
+    assert getattr(host, f"get_{prefix}_font_family")() == "IBM Plex Sans"
+    assert getattr(host, f"get_{prefix}_font_variant")() == "Bold Italic"
+    getattr(host, f"set_{prefix}_font_variant")("Regular")
+    assert getattr(host, f"get_{prefix}_font_variant")() == "Regular"

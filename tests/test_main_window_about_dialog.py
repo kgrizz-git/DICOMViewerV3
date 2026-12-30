@@ -26,7 +26,7 @@ from qt_widget_scope import widget_scope
 
 from gui.main_window import MainWindow
 from utils.config_manager import ConfigManager
-from utils.doc_urls import privacy_policy_url
+from utils.doc_urls import privacy_policy_url, repo_blob_url
 from version import __version__ as APP_VERSION
 
 
@@ -65,6 +65,8 @@ def test_show_about_dialog_title_visibility_and_body(qapp, tmp_path):
         assert browser.openLinks() is False
         assert "Not for diagnostic use" in browser.toPlainText()
         assert "FDA" in browser.toPlainText()
+        assert "MIT License with the Commons Clause" in browser.toPlainText()
+        assert repo_blob_url("LICENSE") in html
         dialog.accept()
 
     QTimer.singleShot(0, inspect_and_accept)

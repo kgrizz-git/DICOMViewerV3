@@ -116,11 +116,17 @@ BUNDLED_FONTS: dict[str, dict[str, str]] = {
         "SemiCond SemiBold Italic": "Open_Sans/static/OpenSans_SemiCondensed-SemiBoldItalic.ttf",
         "SemiCond Bold Italic":    "Open_Sans/static/OpenSans_SemiCondensed-BoldItalic.ttf",
     },
-    "Liberation Sans": {
-        "Regular":     "liberation_sans/LiberationSans-Regular.ttf",
-        "Bold":        "liberation_sans/LiberationSans-Bold.ttf",
-        "Italic":      "liberation_sans/LiberationSans-Italic.ttf",
-        "Bold Italic": "liberation_sans/LiberationSans-BoldItalic.ttf",
+    "Inter": {
+        "Light":           "Inter/static/Inter-Light.ttf",
+        "Regular":         "Inter/static/Inter-Regular.ttf",
+        "Medium":          "Inter/static/Inter-Medium.ttf",
+        "SemiBold":        "Inter/static/Inter-SemiBold.ttf",
+        "Bold":            "Inter/static/Inter-Bold.ttf",
+        "Light Italic":    "Inter/static/Inter-LightItalic.ttf",
+        "Italic":          "Inter/static/Inter-Italic.ttf",
+        "Medium Italic":   "Inter/static/Inter-MediumItalic.ttf",
+        "SemiBold Italic": "Inter/static/Inter-SemiBoldItalic.ttf",
+        "Bold Italic":     "Inter/static/Inter-BoldItalic.ttf",
     },
     "Raleway": {
         "Light":             "Raleway/static/Raleway-Light.ttf",

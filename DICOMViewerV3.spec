@@ -31,8 +31,11 @@ spec_root = Path(SPECPATH if 'SPECPATH' in dir() else os.getcwd())
 sys.path.insert(0, str(spec_root))
 sys.path.insert(0, str(spec_root / "scripts"))
 from pyinstaller_exclude_lists import (
+    BUILD_ONLY_PACKAGE_EXCLUDES,
     MATPLOTLIB_BACKEND_AND_WRITER_EXCLUDES,
     PIL_TK_RELATED_EXCLUDES,
+    READLINE_EXCLUDES,
+    is_qt_virtual_keyboard_entry,
 )
 from src.version import __version__ as _app_version
 
@@ -193,7 +196,7 @@ a = Analysis(
     hooksconfig={},
     runtime_hooks=[],
     excludes=(
-        # Matplotlib + PIL exclude names live in scripts/pyinstaller_exclude_lists.py
+        # The other exclude names live in scripts/pyinstaller_exclude_lists.py
         # (single source; audited by tests/test_pyinstaller_exclude_audit.py).
         [
             # Test packages (never needed at runtime; verified not imported from src/).
@@ -211,6 +214,8 @@ a = Analysis(
         ]
         + list(PIL_TK_RELATED_EXCLUDES)
         + list(MATPLOTLIB_BACKEND_AND_WRITER_EXCLUDES)
+        + list(READLINE_EXCLUDES)
+        + list(BUILD_ONLY_PACKAGE_EXCLUDES)
     ),
     win_no_prefer_redirects=False,
     win_private_assemblies=False,
@@ -232,6 +237,32 @@ a.datas = [entry for entry in a.datas if not _entry_mentions_imageio_ffmpeg_bina
 a.binaries = [
     entry for entry in a.binaries if not _entry_mentions_imageio_ffmpeg_binaries(entry)
 ]
+
+# Drop the GPL-only Qt Virtual Keyboard: its input plugin, libraries, and macOS frameworks.
+a.datas = [entry for entry in a.datas if not is_qt_virtual_keyboard_entry(entry)]
+a.binaries = [entry for entry in a.binaries if not is_qt_virtual_keyboard_entry(entry)]
+
+# Add a license text for every packaged component. CI builds stop if one is missing;
+# a local environment can hold extra packages, so there it is only a warning.
+from collect_bundled_licenses import LicenseCollectionError, collect_license_entries
+
+try:
+    a.datas += collect_license_entries(
+        [*a.pure, *a.binaries, *a.datas],
+        repo_root=project_root,
+        work_dir=project_root / "build" / "third-party-licenses",
+    )
+except LicenseCollectionError as _license_failure:
+    if os.environ.get("CI"):
+        raise SystemExit(str(_license_failure)) from None
+    print(f"WARNING: do not distribute this build. {_license_failure}", file=sys.stderr)
+
+# Package a copy of VTK's text library without its "Arial" font, whose license bars
+# charging for copies. This comes before Mac signing, and after the license step, which
+# needs the installed library's path.
+from blank_vtk_font import blank_font_in_binaries
+
+a.binaries = blank_font_in_binaries(a.binaries, project_root / "build" / "vtk-without-arial")
 
 from build_lgpl_ffmpeg import pyinstaller_binary_entry, pyinstaller_data_entry
 

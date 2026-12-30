@@ -141,8 +141,9 @@ Assert scaling, not host speed. The suite runs under `pytest-cov` with `-n auto`
 on shared hardware, so an absolute wall-clock budget measures scheduler
 contention as well as the code under test. Use `tests/perf_budget.py`:
 
-- `fastest_pair(small, large)` measures CPU time for the two workloads alternately and keeps
-  each one's fastest observation, so a load spike cannot land on only one side.
+- `fastest_pair(small, large)` measures CPU time for the two workloads alternately, keeps
+  each one's fastest observation, and suspends cyclic GC during each sample so a load
+  or garbage-collection spike cannot land on only one side.
 - `assert_near_linear(...)` compares the result against `size_ratio *
   allowance`; choose an allowance below the size ratio so a quadratic
   regression still fails.

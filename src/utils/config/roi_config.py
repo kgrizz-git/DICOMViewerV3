@@ -105,7 +105,10 @@ class ROIConfigMixin:
 
     def get_roi_font_family(self) -> str:
         """Get ROI statistics overlay font family."""
-        return self._config().get("roi_font_family", "IBM Plex Sans")
+        from utils.bundled_fonts import resolve_font
+        saved = self._config().get("roi_font_family", "IBM Plex Sans")
+        # A saved font may no longer be bundled; resolve_font maps it to the default.
+        return resolve_font(saved)[0]
 
     def set_roi_font_family(self, family: str) -> None:
         """Set ROI statistics overlay font family."""
