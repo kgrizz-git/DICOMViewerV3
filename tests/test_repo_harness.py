@@ -278,7 +278,7 @@ class TestExternalAnalysisUploadPolicy(unittest.TestCase):
                 "        with:\n"
                 "          fetch-depth: 0\n"
                 "          persist-credentials: false\n"
-                "      - uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16\n"
+                "      - uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079\n"
                 "        env:\n"
                 "          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}\n",
                 encoding="utf-8",
