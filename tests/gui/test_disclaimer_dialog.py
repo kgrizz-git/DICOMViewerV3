@@ -1,4 +1,4 @@
-"""Tests for DisclaimerDialog: accept/exit paths and should_show."""
+"""Tests for DisclaimerDialog: accept/exit paths, should_show, and the privacy link."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import pytest
 
 from gui.dialogs.disclaimer_dialog import DisclaimerDialog
 from utils.config_manager import ConfigManager
+from utils.doc_urls import privacy_policy_url
 
 
 def _cm(tmp_path: Path) -> ConfigManager:
@@ -23,6 +24,7 @@ def test_should_show_respects_accepted_flag(qapp, tmp_path: Path) -> None:
     cm.set_disclaimer_accepted(False)
     dlg = DisclaimerDialog(cm)
     assert dlg.should_show() is True
+    assert "FDA" in dlg.details_label.text()
 
     cm.set_disclaimer_accepted(True)
     dlg2 = DisclaimerDialog(cm)
@@ -73,3 +75,27 @@ def test_checkbox_toggled_updates_config_immediately(qapp, tmp_path: Path) -> No
     assert cm.get_disclaimer_accepted() is True
     dlg.dont_show_checkbox.setChecked(False)
     assert cm.get_disclaimer_accepted() is False
+
+
+@pytest.mark.qt
+def test_privacy_policy_link_opens_resolved_url(qapp, tmp_path: Path, monkeypatch) -> None:
+    """The startup disclaimer links to the bundled policy or the GitHub copy."""
+    from PySide6.QtCore import QUrl
+    from PySide6.QtGui import QDesktopServices
+
+    cm = _cm(tmp_path)
+    dlg = DisclaimerDialog(cm)
+    expected = privacy_policy_url()
+    assert "Privacy policy" in dlg.privacy_link.text()
+    assert expected in dlg.privacy_link.text()
+    assert dlg.privacy_link.openExternalLinks() is False
+
+    opened: list[QUrl] = []
+
+    def spy_open_url(url: QUrl) -> bool:
+        opened.append(url)
+        return True
+
+    monkeypatch.setattr(QDesktopServices, "openUrl", staticmethod(spy_open_url))
+    dlg.privacy_link.linkActivated.emit(expected)
+    assert opened == [QUrl(expected)]

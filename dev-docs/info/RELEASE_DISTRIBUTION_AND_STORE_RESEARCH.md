@@ -1,6 +1,6 @@
 # Release distribution & trust research — Windows and macOS stores, code signing
 
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-27
 **Status:** Research note — feeds [RELEASING.md](../RELEASING.md),
 [PREPARE_FOR_DISTRIBUTED_RELEASE.md](PREPARE_FOR_DISTRIBUTED_RELEASE.md),
 [BUILDING_EXECUTABLES.md](BUILDING_EXECUTABLES.md) Step 4, and
@@ -192,7 +192,8 @@ Technically possible but a real project, not a checkbox
 - macOS: Developer ID sign + notarize + staple the `.dmg` — the only
   certificate purchase we still need is the **$99/yr Apple Developer Program
   membership, already paid (2026-12-04)**.
-- Windows: either publish via **Microsoft Store** (free Individual account;
+- Windows: either publish via **Microsoft Store** (free Individual account,
+  obtained by 2026-12-27;
   MSIX needs no certificate since Microsoft re-signs; a listed MSI/EXE
   installer is also warning-free at install time but needs our own CA cert),
   or continue the unsigned GitHub Releases zip **with explicit user
@@ -211,7 +212,49 @@ in COMMERCIAL_RELEASE_READINESS.md holds: license/compliance → signing/Store.
 
 ---
 
-## Sources (all retrieved 2026-12-04)
+## 7. Donations, account type, and medical-app rules (2026-12-27)
+
+These notes come from Microsoft Store Policies 7.20 (effective 2026-10-22) and the Apple
+App Review Guidelines, both read on 2026-12-27. They are not legal advice. The plan that
+uses them is [Donations and distribution channels](../plans/DONATIONS_AND_DISTRIBUTION_CHANNELS_PLAN.md).
+
+**Donations**
+
+- **Microsoft 10.8.2:** voluntary donations must use "the Microsoft payment request API or a
+  secure third-party purchase API". If the donor receives digital goods or services, the
+  Store in-product purchase API is required. **UNVERIFIED:** whether a plain link to a
+  donation page is acceptable. Ask Microsoft.
+- **Apple 3.1.1:** apps may use in-app purchase to let customers tip the developer.
+  3.1.1(a) bans links to other purchase methods, except in the United States storefront or
+  with a specific entitlement. 3.2.1(vii) allows gifts between individuals without in-app
+  purchase, but it does not say whether a tip to the developer counts.
+- **Direct downloads:** neither store's rules apply to the GitHub builds or a website.
+
+**Account type**
+
+- **Microsoft 10.14:** Company accounts "must be used for organizations, businesses, and any
+  person acting in relation to their trade or profession". Individual accounts are usually
+  right for a single developer working alone. A free hobby app appears to fit. Check again
+  before charging, or if the app becomes part of the maintainer's trade.
+- **Apple 5.1.1(ix):** apps that provide services in highly regulated fields, including
+  healthcare, should be submitted by a legal entity and not an individual. It is unclear
+  whether a local viewer counts. The wording was confirmed through secondary sources, so
+  check the live page before submitting.
+- No LLC is needed to publish a free app. A company mainly adds liability protection, which
+  matters more if the app is sold.
+
+**Medical claims**
+
+- A disclaimer helps, but regulators look at the intended use shown by all claims: listing,
+  website, README, and the app. They must agree. Being free does not change this.
+- **Microsoft 10.2** requires all legally required and industry-standard disclaimers.
+- **Apple 1.4.1** gives medical apps extra scrutiny, asks for clearance documents where they
+  exist, and says apps should remind users to check with a doctor before making medical
+  decisions.
+
+---
+
+## Sources (retrieved 2026-12-04 unless noted)
 
 | Topic | Page | Page date |
 |---|---|---|
@@ -222,6 +265,8 @@ in COMMERCIAL_RELEASE_READINESS.md holds: license/compliance → signing/Store.
 | MSI/EXE Store submission requirements | learn.microsoft.com/windows/apps/publish/publish-your-app/msi/app-package-requirements | 2026-08-24 |
 | Store readiness checklist (privacy policy, age rating) | learn.microsoft.com/windows/apps/publish/store-readiness-checklist | 2026-11-10 |
 | Free developer accounts, ID verification | learn.microsoft.com/windows/apps/publish/partner-center/open-a-developer-account | 2026-10-29 |
+| Store policies 7.20 (donations, account type, disclaimers), retrieved 2026-12-27 | learn.microsoft.com/windows/apps/publish/store-policies | 2026-09-15 |
+| App Review Guidelines (tips, external links, medical apps), retrieved 2026-12-27 | developer.apple.com/app-store/review/guidelines | current |
 | Free individual registration announcement | learn.microsoft.com/windows/apps/publish/whats-new-individual-developer | 2026-04-18 |
 | Store fee waiver blog | blogs.windows.com/windowsdeveloper/2025/09/10/free-developer-registration-for-individual-developers-on-microsoft-store/ | 2025-09-10 |
 | Smart App Control behavior / no bypass | support.microsoft.com Smart App Control FAQ | upd. 2026-11-30 |

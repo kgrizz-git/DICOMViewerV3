@@ -111,6 +111,7 @@ class PrivacyStorageSettingsPanel(QWidget):
         path_row.addWidget(default_button)
         form.addRow("Database:", path_row)
         encryption = QLabel(
+            "Stores study metadata and file paths, not DICOM images. "
             "SQLCipher encrypted; key stored in the operating-system credential manager."
         )
         encryption.setWordWrap(True)
@@ -126,7 +127,8 @@ class PrivacyStorageSettingsPanel(QWidget):
         form = QFormLayout(group)
         disclosure = QLabel(
             "When enabled, reconstructed pixel arrays are retained locally to speed "
-            "reopening an MPR. It is off until you opt in. Disabling clears it."
+            "reopening an MPR. Those cache files are compressed and are not encrypted. "
+            "It is off until you opt in. Disabling clears it."
         )
         disclosure.setWordWrap(True)
         form.addRow(disclosure)
@@ -170,7 +172,9 @@ class PrivacyStorageSettingsPanel(QWidget):
         form = QFormLayout(group)
         disclosure = QLabel(
             "Diagnostics are off by default. When enabled, central redaction is applied; "
-            "storage is capped at 2 MiB and entries expire after 7 days."
+            "storage is capped at 2 MiB, and entries older than 7 days are removed when "
+            "the app starts or a new entry is written. Turning diagnostics off leaves the "
+            "existing log in place."
         )
         disclosure.setWordWrap(True)
         form.addRow(disclosure)

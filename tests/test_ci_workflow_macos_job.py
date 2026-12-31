@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 import yaml
@@ -55,8 +54,8 @@ def test_tests_macos_job_uses_uv_managed_python_and_hostname_guard() -> None:
     setup_python = steps["Set up Python"]
     assert setup_python["with"]["python-version"] == "3.12"
     install = _code_only(steps["Install Python dependencies"]["run"])
-    # check_version_references.py keeps the version equal to the lock.
-    assert re.search(r'python -m pip install "uv==[0-9.]+"', install)
+    # compile_requirements.py --install-uv reads the pin from requirements-dev.in.
+    assert "python scripts/compile_requirements.py --install-uv" in install
     assert "uv python install 3.12" in install
     assert "uv venv --python 3.12 --managed-python .venv" in install
     assert (

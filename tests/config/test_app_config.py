@@ -16,6 +16,13 @@ def _cm(tmp_path: Path) -> ConfigManager:
 
 
 class TestDisclaimerAccepted:
+    def test_acceptance_of_older_wording_does_not_count(self, tmp_path):
+        cm = _cm(tmp_path)
+        cm.set_disclaimer_accepted(True)
+        for old_version in (None, 0, 1):
+            cm.config["disclaimer_version"] = old_version
+            assert cm.get_disclaimer_accepted() is False
+
     def test_default_false(self, tmp_path):
         assert _cm(tmp_path).get_disclaimer_accepted() is False
 

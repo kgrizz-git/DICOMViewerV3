@@ -8,9 +8,17 @@ from unittest.mock import MagicMock
 import pytest
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import QMessageBox, QWidget
+from qt_widget_scope import widget_scope
 
 from gui.dialogs.screenshot_export_dialog import ScreenshotExportDialog
 from utils.config_manager import ConfigManager
+
+
+@pytest.fixture(autouse=True)
+def _scope():
+    """Destroy each test's windows: a full-window capture re-shows its modal dialog."""
+    with widget_scope():
+        yield
 
 
 class _Viewport:

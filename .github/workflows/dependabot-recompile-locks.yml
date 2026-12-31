@@ -105,7 +105,7 @@ jobs:
       - name: Mint a GitHub App token for the push
         id: app
         if: steps.gate.outputs.compile == 'true' && env.HAS_APP == 'true'
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ secrets.DEPENDABOT_LOCKS_APP_CLIENT_ID }}
           private-key: ${{ secrets.DEPENDABOT_LOCKS_APP_PRIVATE_KEY }}
@@ -192,13 +192,28 @@ jobs:
 
           for name in ("scripts/compile_requirements.py", "scripts/check_version_references.py"):
               download(name, base_sha, root / name)
+          download("requirements-dev.in", base_sha, root / "base-requirements-dev.in")
           for name in (*inputs, inventory):
               download(name, head_sha, root / name)
           original = {name: (root / name).read_bytes() for name in (*locks, inventory)}
-          script = (root / "scripts" / "compile_requirements.py").read_text(encoding="utf-8")
-          match = re.search(r'^UV_VERSION = "(\d+\.\d+\.\d+)"$', script, re.MULTILINE)
+          # Never install a compiler version selected by the pull request:
+          # read the trusted base pin and require its base compiler to use it.
+          base_requirements = (root / "base-requirements-dev.in").read_text(encoding="utf-8")
+          match = re.search(r"^uv==(\d+\.\d+\.\d+)\s*(?:#.*)?$", base_requirements, re.MULTILINE)
           if match is None:
-              raise SystemExit("UV_VERSION pin missing from the base compiler")
+              raise SystemExit("uv== pin missing from base requirements-dev.in")
+          uv_pin = match.group(1)
+          # This job can only run the trusted base compiler. Refuse to compile
+          # when the pull request changes the uv pin: lock generation and CI's
+          # check_requirements_lock.py must use the same uv version.
+          head_requirements = (root / "requirements-dev.in").read_text(encoding="utf-8")
+          head_match = re.search(r"^uv==(\d+\.\d+\.\d+)\s*(?:#.*)?$", head_requirements, re.MULTILINE)
+          if head_match is None:
+              raise SystemExit("uv== pin missing from requirements-dev.in")
+          if head_match.group(1) != uv_pin:
+              raise SystemExit(
+                  "uv compiler pin changed; install the new compiler and recompile locks manually"
+              )
           # Package installs and sdist builds (SDIST_ONLY) run third-party
           # code. Keep the write token out of their environment; only gh()
           # and download() need tokens.
@@ -206,7 +221,7 @@ jobs:
               k: v for k, v in os.environ.items() if k not in ("GH_TOKEN", "GITHUB_TOKEN", "PUSH_TOKEN")
           }
           subprocess.run(
-              ["python", "-m", "pip", "install", f"uv=={match.group(1)}"],
+              ["python", "-m", "pip", "install", f"uv=={uv_pin}"],
               check=True,
               env=clean_env,
           )
@@ -214,7 +229,13 @@ jobs:
           # compiles without building arbitrary sdists, so the pull request's
           # requirement files cannot run code with this job's token.
           subprocess.run(
-              ["python", "scripts/compile_requirements.py", "--untrusted-inputs"],
+              [
+                  "python",
+                  "scripts/compile_requirements.py",
+                  "--untrusted-inputs",
+                  "--uv-version",
+                  uv_pin,
+              ],
               cwd=root,
               check=True,
               env=clean_env,

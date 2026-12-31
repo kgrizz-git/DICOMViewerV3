@@ -10,9 +10,10 @@ builds, and ``pip-audit`` install and scan. Edit a ``.in`` file, then run::
 
 Design notes:
 
-* The compiler is ``uv pip compile`` at the exact version in ``UV_VERSION``. It
-  must match the ``uv==...`` pin in ``.github/workflows/ci.yml`` and
-  ``requirements-dev.in`` (a unit test enforces this), so local runs and CI
+* The compiler is ``uv pip compile`` at the exact ``uv==...`` pin in
+  ``requirements-dev.in`` (the single source of truth). ``UV_VERSION`` is
+  derived lazily from that file, and CI installs the same pin with
+  ``python scripts/compile_requirements.py --install-uv``, so local runs and CI
   produce byte-identical output.
 * ``--universal`` plus ``--python-version 3.12`` is what makes one lock valid on
   win32, darwin, and linux. uv resolves every platform at once and keeps
@@ -38,6 +39,8 @@ Design notes:
   build (run code from) an arbitrary source distribution. ``SDIST_ONLY`` lists
   the PyPI packages that ship no wheel and may still be built. The lock header
   keeps the normal command, so the output is byte-identical to a normal run.
+  ``--uv-version`` lets that workflow require the trusted base-commit uv pin
+  instead of a pin selected by the pull request.
 """
 
 from __future__ import annotations
@@ -49,7 +52,26 @@ import subprocess
 import sys
 from pathlib import Path
 
-UV_VERSION = "0.13.9"
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+_UV_PIN = re.compile(r"^uv==(\d+\.\d+\.\d+)\s*(?:#.*)?$", re.MULTILINE)
+
+
+def read_uv_version(directory: Path = _REPO_ROOT) -> str:
+    """Read the pinned uv version from ``requirements-dev.in``."""
+    path = directory / "requirements-dev.in"
+    match = _UV_PIN.search(path.read_text(encoding="utf-8"))
+    if match is None:
+        raise RuntimeError(f"uv==X.Y.Z pin missing from {path}")
+    return match.group(1)
+
+
+def __getattr__(name: str) -> str:
+    """Expose ``UV_VERSION`` lazily for existing callers."""
+    if name == "UV_VERSION":
+        return read_uv_version()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
 PYTHON_VERSION = "3.12"
 
 # Order matters: the app lock constrains the others, and the dev lock also
@@ -155,7 +177,7 @@ def parse_uv_version(output: str) -> str | None:
 
 def uv_version_ok(output: str) -> bool:
     """Return whether ``uv --version`` output reports the pinned version."""
-    return parse_uv_version(output) == UV_VERSION
+    return parse_uv_version(output) == read_uv_version()
 
 
 def installed_uv_version(uv: str = "uv") -> str | None:
@@ -186,6 +208,12 @@ def compile_all(
     return 0
 
 
+def _uv_version_argument(value: str) -> str:
+    if not re.fullmatch(r"\d+\.\d+\.\d+", value):
+        raise argparse.ArgumentTypeError("uv version must be X.Y.Z")
+    return value
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     parser.add_argument(
@@ -196,7 +224,27 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Reject unsafe requirement lines and compile without building sdists.",
     )
+    parser.add_argument(
+        "--install-uv",
+        action="store_true",
+        help="Install the pinned uv version from requirements-dev.in and exit.",
+    )
+    parser.add_argument(
+        "--uv-version",
+        type=_uv_version_argument,
+        default=None,
+        help="Require this uv version instead of the requirements-dev.in pin.",
+    )
     args = parser.parse_args(argv)
+    expected_uv = args.uv_version or read_uv_version()
+    if args.install_uv:
+        # The version is validated X.Y.Z digits and passed as an argv list
+        # without a shell, so no command injection is possible.
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
+        return subprocess.run(
+            [sys.executable, "-m", "pip", "install", f"uv=={expected_uv}"],
+            check=False,
+        ).returncode
     directory = Path(__file__).resolve().parent.parent
     if args.untrusted_inputs:
         problems = untrusted_input_problems(directory)
@@ -207,10 +255,10 @@ def main(argv: list[str] | None = None) -> int:
             return 1
     uv = shutil.which("uv") or "uv"
     found = installed_uv_version(uv)
-    if found != UV_VERSION:
+    if found != expected_uv:
         print(
-            f"Need uv=={UV_VERSION} (found {found or 'none'}). "
-            f'Install it with: python -m pip install "uv=={UV_VERSION}"',
+            f"Need uv=={expected_uv} (found {found or 'none'}). "
+            f'Install it with: python -m pip install "uv=={expected_uv}"',
             file=sys.stderr,
         )
         return 1

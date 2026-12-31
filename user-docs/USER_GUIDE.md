@@ -1,6 +1,6 @@
 # DICOM Viewer V3 — User guide
 
-**Last updated:** 2026-10-11
+**Last updated:** 2026-12-27
 
 <!-- Absolute GitHub links below must stay in sync with GITHUB_BLOB_BASE in src/utils/doc_urls.py -->
 **Quick orientation:** **Help → Quick Start Guide** (in the app) | **this hub** | [Configuration / Settings](CONFIGURATION.md) | [CHANGELOG](https://github.com/kgrizz-git/DICOMViewerV3/blob/main/CHANGELOG.md) | [Report issues](https://github.com/kgrizz-git/DICOMViewerV3/issues) (GitHub).
@@ -9,7 +9,7 @@ This hub links topic guides for the application. **In the running app**, use **H
 
 ## Safety / disclaimer
 
-**Help → Disclaimer** (also linked from **Help → About**) states that this application is **not intended for diagnostic purposes**. Read that dialog before clinical or research use, and follow your organization's review policies for any exported data.
+**Help → Disclaimer** (also linked from **Help → About**) states that this application is **not intended for diagnostic purposes**. The startup disclaimer also links to the [privacy policy](PRIVACY.md). For research, educational, and workflow use only. Not intended for clinical diagnosis or treatment. It has not been cleared or approved by the FDA or any other regulator. Images must be interpreted by qualified professionals using cleared diagnostic devices. Check measurements and automated QA results independently before you rely on them. Follow your organization's review policies for any exported data.
 
 ## Recent files
 
@@ -30,6 +30,7 @@ This hub links topic guides for the application. **In the running app**, use **H
 | [USER_GUIDE_ANONYMIZATION.md](USER_GUIDE_ANONYMIZATION.md) | DICOM metadata de-identification export: presets, options, what is recorded, and limitations |
 | [USER_GUIDE_QA_PYLINAC.md](USER_GUIDE_QA_PYLINAC.md) | ACR CT / ACR MRI phantom analysis (pylinac), JSON/PDF, compare mode, batch export |
 | [IMAGE_FUSION_TECHNICAL_DOCUMENTATION.md](IMAGE_FUSION_TECHNICAL_DOCUMENTATION.md) | Image fusion (PET/SPECT on CT/MR): options, accuracy, algorithms |
+| [PRIVACY.md](PRIVACY.md) | What the app stores on this computer, what it does not send, and how to clear local data |
 
 **Where menus overlap:** the [Layouts](USER_GUIDE_LAYOUTS.md), [Shortcuts](USER_GUIDE_SHORTCUTS.md), and [Configuration](CONFIGURATION.md) guides share many View-menu actions (panes, slice sync, slice location lines, overlay settings, overlay font sizing, side panes). When a setting is described in one guide, the others link to it instead of repeating the same prose. Open whichever entry point you usually reach for — each one points to the rest.
 
@@ -50,7 +51,7 @@ This hub links topic guides for the application. **In the running app**, use **H
 
 ## Local study index (encrypted)
 
-The app can keep a **local encrypted** database of studies you open so they can be listed and searched on your machine (behavior may expand over time). Configure it under **Edit → Settings…** in the **Local study index (encrypted)** section: optional **automatically add** on successful open, and **database file** path (default places the file near your app config). The dialog notes that **SQLCipher** protects the file and the **encryption key is stored in the OS credential manager**, not in plain JSON config.
+The app can keep a **local encrypted** database of study metadata and file paths for studies you choose to add, so they can be listed and searched on your machine (behavior may expand over time). The index does not store the DICOM images. Configure it under **Edit → Settings…** in the **Local study index (encrypted)** section. **After opening files** defaults to **Ask each time**, and the **database file** path is shown there. The default path is under the app’s private storage folder, except that an older installation keeps using an existing index next to the settings file while no database exists in the new default location (Settings shows the path in use). The dialog notes that **SQLCipher** protects the file and the **encryption key is stored in the OS credential manager**, not in plain JSON config.
 
 Open **File → Open Study Index…** or click toolbar **Index** to browse indexed studies. Use **Search all text** (FTS5) for words across patient fields, accession, study and series descriptions, modality, and UIDs; the filter fields below still narrow results, and everything active combines with **AND**. Double-click a row (or use **Open**) to load **all instances** for that study from its indexed folder. Click **Recently indexed** to clear filters and jump straight to the newest additions. Select one or more rows (Shift/Ctrl-click, or right-click) and use **Remove from index…** to prune unwanted studies from the local database in a single action — this never deletes the underlying DICOM files on disk.
 

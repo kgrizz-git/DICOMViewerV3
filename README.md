@@ -6,9 +6,13 @@
 
 DICOM Viewer V3 is a cross-platform desktop application for reviewing medical
 imaging studies locally on Windows, macOS, and Linux. Open studies from files
-or folders, review them with multi-window viewing and clinical measurement
-tools, and export images or derived DICOM — all on your own machine. It is not
+or folders, review them with multi-window viewing and measurement tools, and export images or derived DICOM — all on your own machine. It is not
 a PACS server or archive.
+
+> **Not for diagnostic use.** For research, educational, and workflow use only. Not
+> intended for clinical diagnosis or treatment. DICOM Viewer V3 has not been cleared or
+> approved by the FDA or any other regulator. Images must be interpreted by qualified
+> professionals using cleared diagnostic devices.
 
 <p align="center">
   <img src="resources/readme-screenshots/mpr-roi-workspace.png" width="720" alt="Multi-pane workspace with ROI statistics on a CT QC phantom, coronal MPR, cine controls, and a collapsible DICOM tag sidebar.">
@@ -29,13 +33,15 @@ short orientation and **Help → Documentation** opens the full user guide.
 | --- | --- |
 | Viewing | Multi-pane layouts, window/level presets, slice navigation, cine playback, series navigator, configurable overlays, themes and settings. |
 | Reconstruction | Create, keep several, duplicate, link, and export MPRs; slab / intensity projections (AIP, MIP, MinIP); optional 3D volume rendering with presets and display controls. |
-| Clinical tools | ROIs with live statistics, distance/angle measurements, text and arrow annotations, pixel histogram, collapsible tag viewer, and DICOM tag editing. |
+| Measurement and review tools | ROIs with live statistics, distance/angle measurements, text and arrow annotations, pixel histogram, collapsible tag viewer, and DICOM tag editing. |
 | Fusion | PET/SPECT overlays on CT or MR with opacity, alignment, and display controls. |
 | Export | Images and screenshots, cine video, derived DICOM (including MPR), tags, ROI statistics, and structured reports. |
 | QA (optional) | Automated ACR CT, ACR MRI, and nuclear-medicine phantom workflows powered by [pylinac](https://pylinac.readthedocs.io/). |
 
-Studies opened locally are indexed into an encrypted local study database so
-you can find and reopen them quickly.
+Studies you choose to add are kept in an encrypted local study index so
+you can find and reopen them quickly. The index stores study metadata and
+file paths, not the DICOM images. After opening files, the default is to
+ask each time.
 
 ## Feature gallery
 
@@ -80,6 +86,7 @@ constrained for readability; full assets live under
 
 - [User guide](user-docs/USER_GUIDE.md)
 - [Configuration](user-docs/CONFIGURATION.md)
+- [Privacy policy](user-docs/PRIVACY.md)
 - [Change log](CHANGELOG.md)
 
 ## Run from source
@@ -98,3 +105,13 @@ architecture lives in [ARCHITECTURE.md](ARCHITECTURE.md), and the full
 developer documentation index is [dev-docs/README.md](dev-docs/README.md).
 Source is under `src/`, user guides under `user-docs/`, contributor docs and
 plans under `dev-docs/`.
+
+## License
+
+DICOM Viewer V3 is **source-available** under the [MIT License with the Commons Clause](LICENSE). It is not open source, because the license does not let anyone else sell it.
+
+- **You may** use it for free, including at work, and you may read, change, and share the code.
+- **You may not** sell it, or charge for a product or service whose value comes entirely or substantially from it. That includes paid hosting and paid support.
+- **Keep the credit.** Every copy, changed or not, must include the [LICENSE](LICENSE) file with its copyright notice.
+
+This is a summary, and the LICENSE file is what applies. The libraries, fonts, and icons that come with the app stay under their own licenses, and the Commons Clause does not cover them. See the [third-party license list](dev-docs/info/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md).

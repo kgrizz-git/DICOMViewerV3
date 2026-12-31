@@ -1,9 +1,9 @@
 # MSIX Packaging Prototype Plan
 
-**Status:** Phase 1 passed in CI (2026-12-06); Phase 2 local VM checks pending
+**Status:** Phase 1 passed in CI (2026-12-06); Phase 2 VM smoke checks complete for the tested artifact (2026-12-21), but Phase 2 stays open until a local Windows App Certification Kit (WACK) result is recorded (a pass, or each failure with a remediation); Phase 3 open. The Store Individual account exists (2026-12-27).
 **Priority:** P1
 **TO_DO ref:** Release / Product — "Prepare for distributed release" §3 (Microsoft Store)
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-27
 
 ## Goal
 
@@ -341,7 +341,8 @@ all three platforms. In the installed package, the maintainer confirmed:
 - Cosmetic: the taskbar icon sits on the accent-colour plate, because the
   package has no unplated 44 px assets (tracked in `TO_DO.md`).
 
-Phase 2 is complete for the tested artifact. The **Add Folder to Index** fix
+The Phase 2 VM smoke checks are complete for the tested artifact. Phase 2 stays
+open until a local WACK result is recorded. The **Add Folder to Index** fix
 landed after that artifact and is covered by the built-app `study_index` smoke
 rather than a second MSIX package run. Remaining MSIX work is Phase 3 (signing
 and Store decisions) and the taskbar icon.
@@ -442,7 +443,7 @@ The VM still confirms these interactively, plus the items CI cannot do.
             **and** users ask for it: a one-time "import settings from the zip
             install" action. Not planned otherwise.
 - [ ] Present the follow-up decision to the maintainer (not executed here):
-      Store Individual account (free) + name reservation + privacy policy +
+      Store Individual account (done, 2026-12-27) + name reservation + privacy policy +
       age rating + full-trust justification → first submission.
 
 ## Risks and mitigations
@@ -520,9 +521,9 @@ verified-vs-UNVERIFIED table with URLs and retrieval dates.
 
 ## Open questions
 
-1. Publisher identity: `CN=Prototype` placeholder until a Partner Center
-   account exists — confirm acceptable for the prototype (yes: Store
-   re-signs and Partner Center supplies the real Publisher at submission).
+1. Publisher identity: `CN=Prototype` stays in the prototype. The Partner Center
+   account exists (2026-12-27), so the real identity name, publisher, and publisher
+   display name can replace the placeholders once the app name is reserved.
 2. File associations (`.dcm`/`.ima`/`.dicom`): **deferred**. The manifest
    declares no association because the app does not handle files passed via
    startup/activation arguments. Revisit once that handling exists and is

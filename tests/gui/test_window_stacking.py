@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import warnings
+
 import pytest
 from PySide6.QtCore import QCoreApplication, QEvent, Qt
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QApplication, QWidget
+from qt_widget_scope import destroy_widgets, widget_scope
 
 from gui import window_stacking
 from gui.window_stacking import AppScopedStayOnTop
@@ -12,6 +15,27 @@ from gui.window_stacking import AppScopedStayOnTop
 pytestmark = pytest.mark.qt
 
 TOP = Qt.WindowType.WindowStaysOnTopHint
+
+
+@pytest.fixture(autouse=True)
+def _no_foreign_modal(qapp):
+    """Remove a modal window that an earlier test on this worker left open.
+
+    Any visible modal blocks new windows, so one leak would fail this whole
+    module. Warn with its type so the leaking test can be found.
+    """
+    leaked = [
+        w
+        for w in QApplication.topLevelWidgets()
+        if w.isVisible() and w.windowModality() != Qt.WindowModality.NonModal
+    ]
+    if leaked:
+        names = ", ".join(type(w).__name__ for w in leaked)
+        # Destroy first: the warning raises when warnings are treated as errors.
+        destroy_widgets(leaked)
+        warnings.warn(f"an earlier test left a modal window open: {names}", stacklevel=1)
+    with widget_scope():
+        yield
 
 
 def _on_top(w: QWidget) -> bool:

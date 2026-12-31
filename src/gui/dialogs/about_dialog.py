@@ -2,7 +2,8 @@
 About Dialog
 
 Builds and shows the application About dialog with scrollable HTML content,
-embedded icon, theme-based link styling, and an in-dialog disclaimer link.
+embedded icon, theme-based link styling, the copyright and license notice, an
+in-dialog disclaimer link, and a privacy policy link.
 
 Inputs:
     - Parent widget (typically MainWindow)
@@ -20,6 +21,7 @@ Requirements:
 
 from __future__ import annotations
 
+import html
 from collections.abc import Callable
 
 from PySide6.QtCore import QBuffer, QIODevice, Qt, QUrl
@@ -34,6 +36,8 @@ from PySide6.QtWidgets import (
 
 from utils.app_icon import app_icon_path
 from utils.config_manager import ConfigManager
+from utils.doc_urls import privacy_policy_url, repo_blob_url
+from utils.intended_use import INTENDED_USE_HEADLINE, INTENDED_USE_PARAGRAPHS
 from version import __version__ as APP_VERSION
 
 
@@ -51,7 +55,7 @@ def _on_disclaimer_link_clicked(
     scheme = url.scheme()
     if scheme == "disclaimer" and on_disclaimer is not None:
         on_disclaimer()
-    elif scheme in ("http", "https"):
+    elif scheme in ("http", "https", "file"):
         QDesktopServices.openUrl(url)
 
 
@@ -72,6 +76,9 @@ def show_about(
     # Create scrollable text area - use QTextBrowser for anchor link support
     text_edit = QTextBrowser()
     text_edit.setOpenExternalLinks(False)  # Don't open external links in browser
+    # Keep the About text in place. A bundled privacy page is a file URL, and
+    # QTextBrowser would otherwise load it over this dialog when the link is clicked.
+    text_edit.setOpenLinks(False)
     text_edit.setReadOnly(True)
     # Styling inherited from app-level QSS (QDialog → QWidget, QTextBrowser → QTextEdit)
 
@@ -103,6 +110,10 @@ def show_about(
     else:
         link_color = "#2980b9"  # Darker blue for light theme
 
+    intended_use_html = "".join(f"<p>{text}</p>" for text in INTENDED_USE_PARAGRAPHS)
+    privacy_href = html.escape(privacy_policy_url(), quote=True)
+    license_href = html.escape(repo_blob_url("LICENSE"), quote=True)
+
     html_content = f"""<html>
 <head>
     <style>
@@ -114,6 +125,11 @@ def show_about(
     <p><b>Version {APP_VERSION}</b></p>
     <p><b>Made by Kevin Grizzard</b><br>
     Available at <a href='https://github.com/kgrizz-git/DICOMViewerV3'>https://github.com/kgrizz-git/DICOMViewerV3</a></p>
+    <p>Copyright &copy; 2026 Kevin Grizzard. Source-available under the
+    <a href="{license_href}">MIT License with the Commons Clause</a>. Free to use and share, not to sell.<br>
+    Uses Qt under the GNU LGPL version 3. Other bundled components keep their own licenses.</p>
+    <h3>{INTENDED_USE_HEADLINE}</h3>
+    {intended_use_html}
     <hr>
     <p>A cross-platform DICOM viewer application.</p>
     <h3>Features:</h3>
@@ -178,6 +194,7 @@ def show_about(
     </ul>
     <hr>
     <p><a href="disclaimer://show">View Disclaimer</a></p>
+    <p><a href="{privacy_href}">Privacy policy</a></p>
 </body>
 </html>"""
 
