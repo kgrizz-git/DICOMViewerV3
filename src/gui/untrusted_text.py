@@ -5,7 +5,7 @@ Helpers for displaying untrusted text as literal characters in Qt widgets.
 rich text or HTML.
 
 **Outputs:** escaped HTML for controlled rich-text fragments, literal
-rich-text tooltip strings, and a ``QTextBrowser`` subclass that does not
+rich-text tooltip and message strings, and a ``QTextBrowser`` subclass that does not
 load external resources.
 
 **Requirements:** PySide6 and the standard library ``html`` module.
@@ -35,6 +35,15 @@ def literal_tooltip(text: str) -> str:
     return f'<qt><span style="white-space:pre-wrap;">{body}</span></qt>'
 
 
+def literal_text(text: str) -> str:
+    """Return *text* so a tooltip or a static message box shows it as written.
+
+    Most text comes back unchanged. Only text with characters that are special
+    in rich text is wrapped by :func:`literal_tooltip`.
+    """
+    return literal_tooltip(text) if "<" in text or "&" in text else text
+
+
 class LiteralTextBrowser(QTextBrowser):
     """Rich-text browser that shows markup literally and loads no resources."""
 
@@ -50,4 +59,4 @@ class LiteralTextBrowser(QTextBrowser):
         return ""
 
 
-__all__ = ["LiteralTextBrowser", "escape_untrusted", "literal_tooltip"]
+__all__ = ["LiteralTextBrowser", "escape_untrusted", "literal_text", "literal_tooltip"]

@@ -184,6 +184,7 @@ class FileDialog:
         msg_box = QMessageBox(parent)
         msg_box.setIcon(QMessageBox.Icon.Warning)
         msg_box.setWindowTitle(title)
+        msg_box.setTextFormat(Qt.TextFormat.PlainText)
         msg_box.setText(message)
 
         # Ensure dialog appears on top
@@ -227,6 +228,7 @@ class FileDialog:
         msg_box = QMessageBox(parent)
         msg_box.setIcon(QMessageBox.Icon.Warning)
         msg_box.setWindowTitle("Large Files")
+        msg_box.setTextFormat(Qt.TextFormat.PlainText)
         msg_box.setText(
             f"One or more files are larger than {threshold_label} MB.\n"
             "Continue loading?"
@@ -261,6 +263,7 @@ class FileDialog:
         msg_box = QMessageBox(parent)
         msg_box.setIcon(QMessageBox.Icon.Critical)
         msg_box.setWindowTitle(title)
+        msg_box.setTextFormat(Qt.TextFormat.PlainText)
         msg_box.setText(message)
 
         # Ensure dialog appears on top
