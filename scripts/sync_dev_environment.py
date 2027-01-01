@@ -52,6 +52,10 @@ _PIP_CONFLICT = re.compile(
 _PIP_CHECK_FAILED = "pip check could not verify dependencies (unexpected output or exit status)"
 _QT_CONFLICT = "PySide6/Shiboken dependency conflict (details withheld)"
 _OTHER_CONFLICT = "non-Qt dependency conflict (details withheld; run pip check locally)"
+# Match the Qt packages as whole tokens: a conflict line naming e.g.
+# ``notpyside6helper`` is not a PySide6 package. Hyphens, underscores, ``=`` and
+# spaces after the name still count as token ends, so canonical names match.
+_QT_TOKEN = re.compile(r"(?<![a-z0-9])(?:pyside6|shiboken6)(?![a-z0-9])")
 
 # Executed in a subprocess with the project interpreter.
 IMPORT_SMOKE_CODE = (
@@ -265,7 +269,7 @@ def classify_pip_conflicts(lines: list[str]) -> tuple[list[str], list[str]]:
             continue
         if not (_PIP_MISSING.fullmatch(line) or _PIP_CONFLICT.fullmatch(line)):
             fatal.append(_PIP_CHECK_FAILED)
-        elif any(prefix in line.lower() for prefix in RECORD_DIST_INFO_PREFIXES):
+        elif _QT_TOKEN.search(line.lower()):
             fatal.append(_QT_CONFLICT)
         else:
             others.append(_OTHER_CONFLICT)
