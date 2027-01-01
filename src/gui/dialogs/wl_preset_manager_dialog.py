@@ -27,6 +27,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from gui.untrusted_text import literal_text
+
 WL_MODALITIES = [
     "ANY",
     "CT",
@@ -166,7 +168,7 @@ class WLPresetManagerDialog(QDialog):
         reply = QMessageBox.question(
             self,
             "Delete preset",
-            f"Delete preset \"{name}\"?",
+            literal_text(f"Delete preset \"{name}\"?"),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
         if reply == QMessageBox.StandardButton.Yes:
@@ -256,7 +258,7 @@ class WLPresetManagerDialog(QDialog):
                 QMessageBox.warning(
                     self,
                     "Validation",
-                    f"Preset \"{entry.get('name')}\" must have width > 0.",
+                    literal_text(f"Preset \"{entry.get('name')}\" must have width > 0."),
                 )
                 return
         self.presets_saved.emit(list(self._rows))

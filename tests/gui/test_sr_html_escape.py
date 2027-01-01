@@ -16,6 +16,7 @@ from gui.series_navigator_view import StudyLabel
 from gui.untrusted_text import (
     LiteralTextBrowser,
     escape_untrusted,
+    literal_text,
     literal_tooltip,
 )
 
@@ -280,3 +281,15 @@ def test_warning_and_fallback_labels_use_plain_text(qapp) -> None:
         assert fallback[0].textFormat() == Qt.TextFormat.PlainText
     finally:
         dlg.close()
+
+
+@pytest.mark.parametrize("text", ["", "Chest", "/data/study one/image.dcm", "a > b\nnext"])
+def test_literal_text_keeps_ordinary_text_unchanged(text: str) -> None:
+    assert literal_text(text) == text
+
+
+@pytest.mark.parametrize("text", ["<b>Chest</b>", "&lt;b>Chest", "Head & Neck"])
+def test_literal_text_shows_special_characters_as_written(text: str) -> None:
+    shown = QTextDocument()
+    shown.setHtml(literal_text(text))
+    assert shown.toPlainText() == text

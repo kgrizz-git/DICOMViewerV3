@@ -18,7 +18,7 @@ from unittest.mock import MagicMock
 
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QKeyEvent
-from PySide6.QtWidgets import QProgressDialog, QWidget
+from PySide6.QtWidgets import QLabel, QProgressDialog, QWidget
 
 from core.loading_progress_manager import (
     LoadingProgressManager,
@@ -190,6 +190,21 @@ class TestProgressDialog:
         dlg = mgr.create_progress_dialog(w, 5, "Loading...")
         try:
             assert isinstance(dlg, QProgressDialog)
+        finally:
+            mgr.close_progress_dialog()
+            w.close()
+
+    def test_progress_label_shows_text_literally(self, qapp):
+        """File and folder names are shown as written, never as markup."""
+        mgr = _make_manager()
+        w = QWidget()
+        dlg = mgr.create_progress_dialog(w, 5, "Loading <b>a</b>...")
+        try:
+            labels = dlg.findChildren(QLabel)
+            assert [label.textFormat() for label in labels] == [Qt.TextFormat.PlainText]
+            assert dlg.labelText() == "Loading <b>a</b>..."
+            dlg.setLabelText("Loading file 1/5: <b>b</b>...")
+            assert labels[0].text() == "Loading file 1/5: <b>b</b>..."
         finally:
             mgr.close_progress_dialog()
             w.close()

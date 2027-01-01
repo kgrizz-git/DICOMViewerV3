@@ -670,6 +670,9 @@ def test_save_preset_flow_and_validation(monkeypatch, qapp) -> None:
     assert saved["quality"] == QUALITY_MODES[2][0]
     assert any("saved successfully" in call[2] for call in _FakeMessageBox.infos)
     assert widget._preset_combo.currentIndex() >= len(BUILTIN_PRESETS)
+    _FakeInputDialog.next_value = ("<b>Mine</b>", True)
+    widget._on_save_preset()
+    assert "&lt;b&gt;Mine&lt;/b&gt;" in _FakeMessageBox.infos[-1][2]
 
 
 @pytest.mark.qt

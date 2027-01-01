@@ -51,6 +51,7 @@ from core.lut_engine import (
     sigmoid_transfer,
 )
 from gui.lut_library import delete_lut, is_savable, library_store, save_lut, saved_luts
+from gui.untrusted_text import literal_text
 from gui.widgets.lut_transfer_function_widget import (
     LutTransferFunctionWidget,
     lut_samples,
@@ -294,7 +295,7 @@ def _show_toolbar_menu(button: QToolButton, menu: QMenu, host: Any) -> None:
     """Refresh the button tooltip to the active LUT, then rebuild its menu."""
     current = _current(host)
     if current is not None:
-        button.setToolTip(f"{current.name} ({current.source})")
+        button.setToolTip(literal_text(f"{current.name} ({current.source})"))
     populate_lut_menu(menu, host)
 
 

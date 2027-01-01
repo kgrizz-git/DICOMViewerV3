@@ -35,6 +35,7 @@ from gui.dialogs.tag_export_dialog_helpers import (
     tag_export_preset_match_keys,
 )
 from gui.metadata_table_model import metadata_row_kind
+from gui.untrusted_text import literal_text
 
 
 class TagExportDialogPresetsMixin:
@@ -102,7 +103,7 @@ class TagExportDialogPresetsMixin:
         QMessageBox.information(
             self,
             "Preset Updated",
-            f"Preset '{current_name}' updated.",
+            literal_text(f"Preset '{current_name}' updated."),
         )
 
     def _save_preset(self) -> None:
@@ -147,7 +148,7 @@ class TagExportDialogPresetsMixin:
             reply = QMessageBox.question(
                 self,
                 "Preset Already Exists",
-                f"A preset named '{preset_name}' already exists. Overwrite it?",
+                literal_text(f"A preset named '{preset_name}' already exists. Overwrite it?"),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,
             )
@@ -166,7 +167,7 @@ class TagExportDialogPresetsMixin:
         QMessageBox.information(
             self,
             "Preset Saved",
-            f"Preset '{preset_name}' saved successfully.",
+            literal_text(f"Preset '{preset_name}' saved successfully."),
         )
 
     def _load_preset(self) -> None:
@@ -217,7 +218,7 @@ class TagExportDialogPresetsMixin:
             QMessageBox.warning(
                 self,
                 "Preset Not Found",
-                f"Preset '{preset_name}' not found.",
+                literal_text(f"Preset '{preset_name}' not found."),
             )
             return
 
@@ -285,7 +286,7 @@ class TagExportDialogPresetsMixin:
             QMessageBox.information(
                 self,
                 "Preset Reloaded",
-                f"Preset '{preset_name}' reloaded successfully.",
+                literal_text(f"Preset '{preset_name}' reloaded successfully."),
             )
 
     def _delete_preset(self) -> None:
@@ -312,7 +313,7 @@ class TagExportDialogPresetsMixin:
         reply = QMessageBox.question(
             self,
             "Delete Preset",
-            f"Are you sure you want to delete preset '{preset_name}'?",
+            literal_text(f"Are you sure you want to delete preset '{preset_name}'?"),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -323,7 +324,7 @@ class TagExportDialogPresetsMixin:
             QMessageBox.information(
                 self,
                 "Preset Deleted",
-                f"Preset '{preset_name}' deleted successfully.",
+                literal_text(f"Preset '{preset_name}' deleted successfully."),
             )
 
     def _export_presets(self) -> None:

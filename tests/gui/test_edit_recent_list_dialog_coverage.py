@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QMessageBox
 
 import gui.dialogs.edit_recent_list_dialog as dialog_module
 from gui.dialogs.edit_recent_list_dialog import EditRecentListDialog
+from gui.untrusted_text import literal_text
 from utils.config_manager import ConfigManager
 
 
@@ -534,3 +535,13 @@ def test_item_selection_changed_updates_button_state(qapp, tmp_path):
     dialog.list_widget.clearSelection()
     assert dialog.move_up_button.isEnabled() is False
     assert dialog.move_down_button.isEnabled() is False
+
+
+@pytest.mark.qt
+def test_hover_text_shows_the_path_literally(qapp, tmp_path):
+    paths = ["/data/<b>study</b>.dcm"]
+    dialog = EditRecentListDialog(_cm(tmp_path, paths))
+
+    assert _items(dialog) == paths
+    assert dialog.list_widget.item(0).toolTip() == literal_text(paths[0])
+    assert dialog.list_widget.item(0).toolTip() != paths[0]
