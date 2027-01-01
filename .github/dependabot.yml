@@ -26,6 +26,16 @@ updates:
       # so uv pin changes have a manual install/recompile step (see
       # dev-docs/DEVELOPER_SETUP.md).
       - dependency-name: "uv"
+      # PySide6 6.12 binding modules are built for macOS 26, so the macOS app
+      # would not open on older Macs (see the pin comment in requirements.in).
+      # Dependabot raises exact pins too, so the pin alone does not hold it.
+      # Use `update-types`, not `versions`: a `versions` range would also block
+      # security updates. A security PR that needs 6.12+ is a deliberate choice
+      # between the fix and older Macs, and fails the pin test until it is made.
+      - dependency-name: "PySide6"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
     groups:
       # Bundle routine patch/minor bumps into one monthly PR; majors (e.g. a
       # pydicom 2->3 jump) still open individually since they need review.

@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
 import yaml
 
 _ROOT = Path(__file__).resolve().parent.parent
@@ -111,6 +112,51 @@ def test_dependabot_does_not_bump_the_uv_compiler_pin() -> None:
         if update["package-ecosystem"] == "pip"
     )
     assert {"dependency-name": "uv"} in pip["ignore"]
+
+
+_PYSIDE6_MACOS_MESSAGE = """
+STOP: merging this probably drops support for older Macs.
+
+requirements.in now pins PySide6 {found}. PySide6 6.11.2 is
+built for macOS 15. PySide6 6.12.0 and 6.12.1 are built for macOS 26, so a Mac
+app made with them may not open on anything older.
+
+If this is a Dependabot security update, the fix may still be worth taking.
+1. Check whether this version still needs macOS 26: run `vtool -show-build` on
+   QtWidgets.abi3.so and Shiboken.abi3.so from its macOS wheels, and read "minos".
+2. Then choose:
+   - Keep older Macs: close the pull request and leave PySide6 at the old pin.
+   - Take the update: change the limit in this test and the PySide6 comment in
+     requirements.in. If minos is above 15, also tell users in CHANGELOG.md.
+"""
+
+
+def test_dependabot_offers_only_patch_and_security_updates_for_pyside6() -> None:
+    config = yaml.safe_load(
+        (_ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+    )
+    pip = next(
+        update
+        for update in config["updates"]
+        if update["package-ecosystem"] == "pip"
+    )
+    # No `versions` key: that would also block Dependabot security updates.
+    assert {
+        "dependency-name": "PySide6",
+        "update-types": [
+            "version-update:semver-minor",
+            "version-update:semver-major",
+        ],
+    } in pip["ignore"]
+
+
+def test_pyside6_pin_still_supports_older_macs() -> None:
+    requirements = (_ROOT / "requirements.in").read_text(encoding="utf-8")
+    pin = re.search(r"^PySide6==(\d+)\.(\d+)\S*", requirements, re.MULTILINE)
+    assert pin is not None, "PySide6 needs an exact pin in requirements.in"
+    if (int(pin[1]), int(pin[2])) >= (6, 12):
+        found = pin[0].removeprefix("PySide6==")
+        pytest.fail(_PYSIDE6_MACOS_MESSAGE.format(found=found), pytrace=False)
 
 
 def test_ci_can_be_dispatched_after_a_token_push() -> None:
