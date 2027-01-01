@@ -49,6 +49,7 @@ from gui.qa_module_image_tempdir import (
     assign_module_images_out_dir,
     cleanup_batch_worker_temp_dirs,
 )
+from gui.untrusted_text import literal_text
 from qa.analysis_types import (
     CTBatchResult,
     MRIBatchResult,
@@ -166,6 +167,7 @@ class QAAppFacade:
         text += "\n\nContinue with analysis?"
         box = QMessageBox(app.main_window)
         box.setWindowTitle("QA preflight")
+        box.setTextFormat(Qt.TextFormat.PlainText)
         box.setText(text)
         box.setIcon(QMessageBox.Icon.Warning)
         box.setStandardButtons(
@@ -229,6 +231,7 @@ class QAAppFacade:
         )
         box = QMessageBox(app.main_window)
         box.setWindowTitle(title)
+        box.setTextFormat(Qt.TextFormat.PlainText)
         box.setText(summary)
         box.setIcon(QMessageBox.Icon.Information if result.success else QMessageBox.Icon.Warning)
         box.setWindowFlags(box.windowFlags() | Qt.WindowType.WindowStaysOnTopHint)
@@ -1117,7 +1120,7 @@ class QAAppFacade:
             QMessageBox.warning(
                 app.main_window,
                 "Open file",
-                f"File not found:\n{resolved}",
+                literal_text(f"File not found:\n{resolved}"),
             )
             return
 

@@ -9,6 +9,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QTextDocument
 from PySide6.QtWidgets import QMessageBox
 
 import gui.qa_app_facade as facade_module
@@ -391,3 +392,38 @@ def test_worker_result_callback_uses_controlled_fake_and_cleans_temp_dir(qapp, m
     offer_pdf.assert_called_once()
     export_results.assert_called_once()
     image_dir.cleanup.assert_called_once()
+
+
+@pytest.mark.parametrize("kind", ["preflight", "result"])
+def test_untrusted_qa_messages_are_plain(qapp, monkeypatch, kind) -> None:
+    facade = QAAppFacade(SimpleNamespace(main_window=None))
+    captured = []
+
+    def record(box):
+        captured.append((box.textFormat(), box.text()))
+        return int(QMessageBox.StandardButton.No)
+
+    monkeypatch.setattr(QMessageBox, "exec", record)
+    payload = "<b>Synthetic QA</b> & details"
+    if kind == "preflight":
+        assert not facade.user_confirms_preflight([payload])
+    else:
+        facade.show_qa_result_dialog(
+            "Synthetic QA", _result(success=False, warnings=[payload], errors=[payload])
+        )
+    assert len(captured) == 1
+    assert captured[0][0] == Qt.TextFormat.PlainText
+    assert captured[0][1].count(payload) == (1 if kind == "preflight" else 2)
+
+
+def test_missing_qa_path_is_rendered_literally(qapp, monkeypatch, tmp_path) -> None:
+    facade = QAAppFacade(SimpleNamespace(main_window=None))
+    warning = MagicMock()
+    monkeypatch.setattr(QMessageBox, "warning", warning)
+    # Synthetic missing path, not an actual file (valid on all runners).
+    path = tmp_path / "missing <b> & report.pdf"
+    facade.open_path_in_system_viewer(str(path))
+    warning.assert_called_once()
+    rendered = QTextDocument()
+    rendered.setHtml(warning.call_args.args[2])
+    assert path.name in rendered.toPlainText()

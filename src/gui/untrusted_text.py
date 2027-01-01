@@ -13,35 +13,13 @@ load external resources.
 
 from __future__ import annotations
 
-import html
 from typing import Any
 
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QImage, QTextDocument
 from PySide6.QtWidgets import QTextBrowser, QWidget
 
-
-def escape_untrusted(text: str) -> str:
-    """Escape *text* for safe use in HTML content or attribute values."""
-    return html.escape(text, quote=True)
-
-
-def literal_tooltip(text: str) -> str:
-    """Return *text* as literal rich text for a tooltip; empty text stays empty."""
-    if not text:
-        return ""
-    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
-    body = escape_untrusted(normalized).replace("\n", "<br/>")
-    return f'<qt><span style="white-space:pre-wrap;">{body}</span></qt>'
-
-
-def literal_text(text: str) -> str:
-    """Return *text* so a tooltip or a static message box shows it as written.
-
-    Most text comes back unchanged. Only text with characters that are special
-    in rich text is wrapped by :func:`literal_tooltip`.
-    """
-    return literal_tooltip(text) if "<" in text or "&" in text else text
+from utils.untrusted_text import escape_untrusted, literal_text, literal_tooltip
 
 
 class LiteralTextBrowser(QTextBrowser):

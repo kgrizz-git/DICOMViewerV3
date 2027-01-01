@@ -5,6 +5,9 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import pytest
+from PySide6.QtGui import QTextDocument
+
 import core.customization_handlers as customization_handlers
 
 
@@ -149,3 +152,37 @@ class TestCustomizationHandlers:
 
         assert info.call_count == 2
         assert callback.call_count == 2
+
+
+@pytest.mark.qt
+@pytest.mark.parametrize(
+    ("method", "config_key", "success", "message_method"),
+    [
+        ("export_customizations", "export_customizations", True, "information"),
+        ("export_customizations", "export_customizations", False, "warning"),
+        ("import_customizations", "import_customizations", False, "warning"),
+        ("export_tag_presets", "export_tag_export_presets", True, "information"),
+        ("export_tag_presets", "export_tag_export_presets", False, "warning"),
+    ],
+)
+def test_customization_paths_are_literal(
+    qapp, monkeypatch, method, config_key, success, message_method
+) -> None:
+    # A synthetic selector result; no file is created with markup in its name.
+    path = "synthetic <b> & name.json"
+    config = _make_config(**{config_key: MagicMock(return_value=success)})
+    handler = customization_handlers.CustomizationHandlers(config, main_window=None)
+    dialog_method = "getSaveFileName" if method.startswith("export") else "getOpenFileName"
+    monkeypatch.setattr(
+        customization_handlers.QFileDialog, dialog_method, lambda *_args: (path, "")
+    )
+    message = MagicMock()
+    monkeypatch.setattr(customization_handlers.QMessageBox, message_method, message)
+
+    getattr(handler, method)()
+
+    message.assert_called_once()
+    rendered = QTextDocument()
+    rendered.setHtml(message.call_args.args[2])
+    assert path in rendered.toPlainText()
+    getattr(config, config_key).assert_called_once_with(path)
