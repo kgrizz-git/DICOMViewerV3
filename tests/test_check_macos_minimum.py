@@ -17,16 +17,27 @@ _WORKFLOWS = _ROOT / ".github" / "workflows"
 _IOS = 2
 
 
-def _macho(major: int, minor: int = 0, *, platform: int = 1, legacy: bool = False) -> bytes:
+def _macho(
+    major: int,
+    minor: int = 0,
+    patch: int = 0,
+    *,
+    platform: int = 1,
+    legacy: bool = False,
+) -> bytes:
     """Return a minimal Mach-O image: an unrelated command, then the version one."""
-    version = (major << 16) | (minor << 8)
+    version = (major << 16) | (minor << 8) | patch
     other = struct.pack("<4I", 0x1B, 16, 0, 0)
     if legacy:
         command = struct.pack("<4I", 0x24, 16, version, 0)
     else:
         command = struct.pack("<6I", 0x32, 24, platform, version, 0, 0)
     size = len(other) + len(command)
-    return struct.pack("<8I", 0xFEEDFACF, 0x0100000C, 0, 6, 2, size, 0, 0) + other + command
+    return (
+        struct.pack("<8I", 0xFEEDFACF, 0x0100000C, 0, 6, 2, size, 0, 0)
+        + other
+        + command
+    )
 
 
 def _fat(*images: bytes, wide: bool = False) -> bytes:
@@ -45,11 +56,12 @@ def _fat(*images: bytes, wide: bool = False) -> bytes:
 @pytest.mark.parametrize(
     ("content", "expected"),
     [
-        (_macho(15), (15, 0)),
-        (_macho(12, 3), (12, 3)),
-        (_macho(11, legacy=True), (11, 0)),
-        (_fat(_macho(11), _macho(26)), (26, 0)),
-        (_fat(_macho(13), _macho(12), wide=True), (13, 0)),
+        (_macho(15), (15, 0, 0)),
+        (_macho(12, 3), (12, 3, 0)),
+        (_macho(15, 0, 1), (15, 0, 1)),
+        (_macho(11, legacy=True), (11, 0, 0)),
+        (_fat(_macho(11), _macho(26)), (26, 0, 0)),
+        (_fat(_macho(13), _macho(12), wide=True), (13, 0, 0)),
         (_macho(26, platform=_IOS), None),
         (_macho(26)[:40], None),
         (b"\xca\xfe\xba\xbe\x00\x00\x00\x41" + b"\0" * 64, None),
@@ -57,16 +69,33 @@ def _fat(*images: bytes, wide: bool = False) -> bytes:
         (b"", None),
     ],
     ids=[
-        "thin", "minor", "legacy", "universal", "universal64",
-        "ios", "truncated", "java-class", "text", "empty",
+        "thin",
+        "minor",
+        "patch",
+        "legacy",
+        "universal",
+        "universal64",
+        "ios",
+        "truncated",
+        "java-class",
+        "text",
+        "empty",
     ],
 )
 def test_reads_the_newest_macos_minimum(
-    tmp_path: Path, content: bytes, expected: tuple[int, int] | None
+    tmp_path: Path, content: bytes, expected: tuple[int, int, int] | None
 ) -> None:
     path = tmp_path / "file"
     path.write_bytes(content)
     assert check.macos_minimum(path) == expected
+
+
+def test_a_patch_only_version_above_the_limit_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _package(tmp_path, "PySide6/QtCore.abi3.so", _macho(15, 0, 1))
+    assert check.main([str(tmp_path)]) == 1
+    assert "needs macOS 15.0.1: PySide6/ (QtCore.abi3.so)" in capsys.readouterr().err
 
 
 def _package(root: Path, name: str, content: bytes) -> None:
@@ -75,12 +104,16 @@ def _package(root: Path, name: str, content: bytes) -> None:
     path.write_bytes(content)
 
 
-def test_passes_at_the_limit(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_passes_at_the_limit(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     _package(tmp_path, "PySide6/QtCore.abi3.so", _macho(15))
     _package(tmp_path, "numpy/core.so", _macho(11))
     _package(tmp_path, "numpy/readme.txt", b"text")
     assert check.main([str(tmp_path)]) == 0
-    assert "2 macOS binaries; the newest minimum is macOS 15.0" in capsys.readouterr().out
+    assert (
+        "2 macOS binaries; the newest minimum is macOS 15.0" in capsys.readouterr().out
+    )
 
 
 def test_fails_above_the_limit_and_explains_both_choices(
@@ -125,7 +158,10 @@ def test_ci_checks_the_locked_packages_on_a_mac() -> None:
     # The build uses the same runner, and pip picks wheels by the runner's macOS.
     build = (_WORKFLOWS / "build.yml").read_text(encoding="utf-8")
     assert job["runs-on"] == "macos-latest"
-    assert "macos-latest" in yaml.safe_load(build)["jobs"]["build"]["strategy"]["matrix"]["os"]
+    assert (
+        "macos-latest"
+        in yaml.safe_load(build)["jobs"]["build"]["strategy"]["matrix"]["os"]
+    )
     assert job["needs"] == ["privacy-gates"]
     assert job["permissions"] == {"contents": "read"}
     assert "continue-on-error" not in job

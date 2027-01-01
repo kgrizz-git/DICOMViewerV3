@@ -30,12 +30,12 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import BinaryIO
 
-Version = tuple[int, int]
+Version = tuple[int, int, int]
 
 # The oldest macOS the app supports. Raising it drops older Macs: change it only
 # on purpose, with the release checklist's minimum and a CHANGELOG entry.
 # ``build_lgpl_ffmpeg.MACOS_DEPLOYMENT_TARGET`` must match (a test checks it).
-OLDEST_SUPPORTED_MACOS: Version = (15, 0)
+OLDEST_SUPPORTED_MACOS: Version = (15, 0, 0)
 
 _MACHO_64 = 0xFEEDFACF
 _FAT_ENTRY = {0xCAFEBABE: struct.Struct(">5I"), 0xCAFEBABF: struct.Struct(">2I2Q2I")}
@@ -63,8 +63,11 @@ security fix. Choose on purpose:
 
 
 def format_version(version: Version) -> str:
-    """Return ``version`` as ``MAJOR.MINOR``."""
-    return f"{version[0]}.{version[1]}"
+    """Return ``version`` as ``MAJOR.MINOR``, plus ``.PATCH`` when it is nonzero."""
+    text = f"{version[0]}.{version[1]}"
+    if version[2]:
+        text += f".{version[2]}"
+    return text
 
 
 def _slice_minimum(handle: BinaryIO, offset: int) -> Version | None:
@@ -81,9 +84,9 @@ def _slice_minimum(handle: BinaryIO, offset: int) -> Version | None:
             break
         command, length, first, second = struct.unpack_from("<4I", commands, position)
         if command == _LC_BUILD_VERSION and first == _PLATFORM_MACOS:
-            return second >> 16, (second >> 8) & 0xFF
+            return second >> 16, (second >> 8) & 0xFF, second & 0xFF
         if command == _LC_VERSION_MIN_MACOSX:
-            return first >> 16, (first >> 8) & 0xFF
+            return first >> 16, (first >> 8) & 0xFF, first & 0xFF
         if length < 8:
             break
         position += length
@@ -110,8 +113,9 @@ def _slice_offsets(handle: BinaryIO) -> list[int]:
 def macos_minimum(path: Path) -> Version | None:
     """Return the newest macOS minimum among a file's architectures.
 
-    ``None`` means that the file is not a 64-bit Mach-O file or records no macOS
-    minimum (object files inside static libraries, for example).
+    The patch component counts: a binary built for 15.0.1 needs macOS 15.0.1,
+    not 15.0. ``None`` means that the file is not a 64-bit Mach-O file or records
+    no macOS minimum (object files inside static libraries, for example).
     """
     with path.open("rb") as handle:
         found = [_slice_minimum(handle, offset) for offset in _slice_offsets(handle)]
@@ -148,7 +152,9 @@ def report(minimums: dict[Path, Version], limit: Version) -> list[str]:
         shown = ", ".join(names[:_EXAMPLES_PER_GROUP])
         more = len(names) - _EXAMPLES_PER_GROUP
         suffix = f", and {more} more" if more > 0 else ""
-        lines.append(f"  needs macOS {format_version(version)}: {folder}/ ({shown}{suffix})")
+        lines.append(
+            f"  needs macOS {format_version(version)}: {folder}/ ({shown}{suffix})"
+        )
     return lines
 
 
