@@ -173,18 +173,29 @@ def test_real_attribution_preserves_installed_license_texts(tmp_path: Path) -> N
     """
     witnesses = [metadata.distribution(name) for name in _LICENSE_WITNESSES]
     names = {_normalized_name(dist.metadata["Name"]) for dist in witnesses}
-    ignore = sorted({
-        dist.metadata["Name"]
-        for dist in metadata.distributions()
-        if _normalized_name(dist.metadata["Name"]) not in names
-    })
+    ignore = sorted(
+        {
+            dist.metadata["Name"]
+            for dist in metadata.distributions()
+            if _normalized_name(dist.metadata["Name"]) not in names
+        }
+    )
     output = tmp_path / "THIRD_PARTY_LICENSES.md"
-    assert _MODULE.main([
-        "--python", sys.executable,
-        "--release", "--with-texts",
-        "--ignore", *ignore,
-        "--output", str(output),
-    ]) == 0
+    assert (
+        _MODULE.main(
+            [
+                "--python",
+                sys.executable,
+                "--release",
+                "--with-texts",
+                "--ignore",
+                *ignore,
+                "--output",
+                str(output),
+            ]
+        )
+        == 0
+    )
 
     report = output.read_text(encoding="utf-8")
     _, marker, sections = report.partition("\n## Full license texts\n")
@@ -198,7 +209,9 @@ def test_real_attribution_preserves_installed_license_texts(tmp_path: Path) -> N
         header = f"\n{dist.metadata['Name']}\n{dist.version}\n"
         start = sections.find(header)
         if start < 0:
-            pytest.fail(f"License section missing for {dist.metadata['Name']}", pytrace=False)
+            pytest.fail(
+                f"License section missing for {dist.metadata['Name']}", pytrace=False
+            )
         starts.append((start, dist))
     starts.sort(key=lambda item: item[0])
 
@@ -211,7 +224,8 @@ def test_real_attribution_preserves_installed_license_texts(tmp_path: Path) -> N
             incomplete.append(dist.metadata["Name"])
     if incomplete:
         pytest.fail(
-            "Full installed license text missing or truncated for " + ", ".join(sorted(incomplete)),
+            "Full installed license text missing or truncated for "
+            + ", ".join(sorted(incomplete)),
             pytrace=False,
         )
 
