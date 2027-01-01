@@ -384,7 +384,7 @@
       "purpose": "Type-error gate across application and repository scripts.",
       "install_scope": "application development venv and CI",
       "install_reference": "requirements-dev.in",
-      "tested_version": "1.40.2",
+      "tested_version": "1.40.3",
       "enforcement": [
         "pre-push blocking",
         "CI blocking"
