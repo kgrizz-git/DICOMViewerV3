@@ -7,10 +7,11 @@ Running without ``--check`` is an explicit request to install
 
 Before the script reports success (exit 0) or writes the sync stamp, it
 verifies the venv: a RECORD-vs-disk audit of the ``pyside6*``/``shiboken6*``
-dist-info RECORD files, an import smoke (``PySide6`` plus the matplotlib
+dist-info RECORD files, exact Qt distribution versions against the dev lock, an import smoke (``PySide6`` plus the matplotlib
 QtAgg backend canvas import), and ``pip check`` (PySide6-related conflicts
 fail; the two known semgrep/click and semgrep/tomli mismatches are
-allowlisted; other non-PySide6 findings warn). ``--check`` remains a
+allowlisted; other recognized non-PySide6 conflicts warn, and unexpected
+check failures stop sync). ``--check`` remains a
 local, fast, network-free stamp-only check.
 """
 
@@ -22,6 +23,7 @@ import hashlib
 import re
 import subprocess
 import sys
+from importlib import metadata
 from pathlib import Path, PurePosixPath
 
 try:
@@ -37,6 +39,19 @@ STAMP_NAME = ".requirements-dev.sha256"
 
 # dist-info directory name prefixes whose RECORD files are audited.
 RECORD_DIST_INFO_PREFIXES = ("pyside6", "shiboken6")
+_REQUIRED_QT_PACKAGES = {"pyside6", "pyside6-addons", "pyside6-essentials", "shiboken6"}
+_LOCK_PIN = re.compile(r"^([a-zA-Z0-9_.-]+)==([a-zA-Z0-9.!+_-]+)(?:\s|;|$)")
+_PACKAGE = r"[a-zA-Z0-9_.-]+"
+_VERSION = r"[a-zA-Z0-9.!+_-]+"
+_PIP_MISSING = re.compile(
+    rf"{_PACKAGE} {_VERSION} requires {_PACKAGE}, which is not installed\."
+)
+_PIP_CONFLICT = re.compile(
+    rf"{_PACKAGE} {_VERSION} has requirement .+, but you have {_PACKAGE} {_VERSION}\."
+)
+_PIP_CHECK_FAILED = "pip check could not verify dependencies (unexpected output or exit status)"
+_QT_CONFLICT = "PySide6/Shiboken dependency conflict (details withheld)"
+_OTHER_CONFLICT = "non-Qt dependency conflict (details withheld; run pip check locally)"
 
 # Executed in a subprocess with the project interpreter.
 IMPORT_SMOKE_CODE = (
@@ -136,7 +151,7 @@ def record_audit_problems(site_packages: Path) -> list[str]:
     """Return path-free problems from the pyside6*/shiboken6* RECORD audit."""
     problems: list[str] = []
     for dist_info in sorted(site_packages.glob("*.dist-info")):
-        if not dist_info.name.startswith(RECORD_DIST_INFO_PREFIXES):
+        if not dist_info.name.lower().startswith(RECORD_DIST_INFO_PREFIXES):
             continue
         record = dist_info / "RECORD"
         if not record.is_file():
@@ -144,11 +159,71 @@ def record_audit_problems(site_packages: Path) -> list[str]:
             continue
         try:
             missing = missing_record_files(site_packages, record)
-        except OSError:
+        except (OSError, UnicodeError):
             problems.append(f"{dist_info.name}: RECORD could not be read")
             continue
         if missing:
             problems.append(f"{dist_info.name}: RECORD lists {len(missing)} missing file(s)")
+    return problems
+
+
+def canonical_name(name: str) -> str:
+    """Normalize distribution names as pip does."""
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def locked_qt_versions(lock: Path) -> dict[str, str]:
+    """Read exact Qt pins from the compiled development lock, never hardcode versions."""
+    pins: dict[str, str] = {}
+    for line in lock.read_text(encoding="utf-8").splitlines():
+        match = _LOCK_PIN.match(line)
+        if match is None:
+            continue
+        name = canonical_name(match[1])
+        if not name.startswith(RECORD_DIST_INFO_PREFIXES):
+            continue
+        if name in pins:
+            raise ValueError("duplicate Qt pin")
+        pins[name] = match[2]
+    if not pins.keys() >= _REQUIRED_QT_PACKAGES:
+        raise ValueError("missing Qt pins")
+    return pins
+
+
+def installed_qt_versions(site_packages: Path) -> dict[str, list[str]]:
+    """Read local Qt metadata, including duplicate and unexpected distributions."""
+    versions: dict[str, list[str]] = {}
+    for dist_info in sorted(site_packages.glob("*.dist-info")):
+        directory_name = canonical_name(dist_info.name.partition("-")[0])
+        if not directory_name.startswith(RECORD_DIST_INFO_PREFIXES):
+            continue
+        distribution = metadata.PathDistribution(dist_info)
+        name = distribution.metadata.get("Name")
+        version = distribution.metadata.get("Version")
+        if not name or canonical_name(name) != directory_name or not version:
+            raise ValueError("invalid Qt distribution metadata")
+        versions.setdefault(directory_name, []).append(version)
+    return versions
+
+
+def qt_version_problems(site_packages: Path, lock: Path) -> list[str]:
+    """Fail for missing, duplicated, unlocked or wrong-version Qt distributions."""
+    try:
+        expected = locked_qt_versions(lock)
+        installed = installed_qt_versions(site_packages)
+    except (OSError, UnicodeError, ValueError):
+        return ["could not verify Qt distributions against the dev lock"]
+    problems: list[str] = []
+    for name, version in sorted(expected.items()):
+        actual = installed.get(name, [])
+        if not actual:
+            problems.append(f"{name}: locked Qt distribution is missing")
+        elif len(actual) != 1:
+            problems.append(f"{name}: multiple installed Qt distributions")
+        elif actual[0] != version:
+            problems.append(f"{name}: installed version differs from the dev lock ({version})")
+    if installed.keys() - expected.keys():
+        problems.append("unexpected PySide6/Shiboken distribution outside the dev lock")
     return problems
 
 
@@ -164,28 +239,38 @@ def run_import_smoke(interpreter: str) -> None:
 
 
 def pip_check_findings(interpreter: str) -> tuple[list[str], list[str]]:
-    """Return (PySide6-related findings, other findings) from ``pip check``."""
+    """Return failures and warnings; only recognized dependency conflicts may warn."""
     result = subprocess.run(
-        [interpreter, "-m", "pip", "check"],
+        [interpreter, "-m", "pip", "--disable-pip-version-check", "--no-cache-dir", "check"],
         capture_output=True,
         text=True,
     )
+    lines = [line.strip() for line in (result.stdout or "").splitlines() if line.strip()]
+    if result.stderr and result.stderr.strip():
+        return [_PIP_CHECK_FAILED], []
     if result.returncode == 0:
-        return [], []
+        return ([], []) if lines == ["No broken requirements found."] else ([_PIP_CHECK_FAILED], [])
+    if result.returncode != 1 or not lines:
+        return [_PIP_CHECK_FAILED], []
+
+    return classify_pip_conflicts(lines)
+
+
+def classify_pip_conflicts(lines: list[str]) -> tuple[list[str], list[str]]:
+    """Classify nonzero pip check output without replaying captured text."""
     fatal: list[str] = []
     others: list[str] = []
-    output = (result.stdout or "") + "\n" + (result.stderr or "")
-    lines = [line.strip() for line in output.splitlines() if line.strip()]
-    if not lines:
-        fatal.append("pip check produced no parseable output")
     for line in lines:
-        if any(pattern.match(line) for pattern in ALLOWED_PIP_CHECK_FINDINGS):
+        if any(pattern.fullmatch(line) for pattern in ALLOWED_PIP_CHECK_FINDINGS):
             continue
-        lowered = line.lower()
-        if "pyside6" in lowered or "shiboken6" in lowered:
-            fatal.append(line)
+        if not (_PIP_MISSING.fullmatch(line) or _PIP_CONFLICT.fullmatch(line)):
+            fatal.append(_PIP_CHECK_FAILED)
+        elif any(prefix in line.lower() for prefix in RECORD_DIST_INFO_PREFIXES):
+            fatal.append(_QT_CONFLICT)
         else:
-            others.append(line)
+            others.append(_OTHER_CONFLICT)
+    # Never replay captured stdout/stderr: pip can include local paths, URLs,
+    # and metadata from installed distributions even in dependency diagnostics.
     return fatal, others
 
 
@@ -198,6 +283,7 @@ def verify_venv(venv: Path, interpreter: str | None = None) -> tuple[list[str], 
         problems.append("venv has no site-packages directory")
     else:
         problems.extend(record_audit_problems(site_packages))
+        problems.extend(qt_version_problems(site_packages, venv.parent / "requirements-dev.txt"))
     if interpreter is None:
         interpreter = sys.executable
     try:
@@ -208,10 +294,10 @@ def verify_venv(venv: Path, interpreter: str | None = None) -> tuple[list[str], 
         )
     try:
         fatal, others = pip_check_findings(interpreter)
-    except OSError:
+    except (OSError, UnicodeError):
         fatal, others = ["pip check could not run"], []
     for line in fatal:
-        problems.append(f"pip check reports a conflict: {line}")
+        problems.append(f"pip check: {line}")
     warnings.extend(others)
     return problems, warnings
 

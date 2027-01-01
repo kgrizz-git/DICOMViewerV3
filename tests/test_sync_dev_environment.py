@@ -180,8 +180,8 @@ def test_pip_check_findings_separates_pyside6_conflicts_from_others(
 
     fatal, others = sync.pip_check_findings(sys.executable)
 
-    assert fatal == ["PySide6 6.12.1 has requirement foo, but you have PySide6 6.12.0."]
-    assert others == ["somepkg 1.0 has requirement bar>=2, but you have somepkg 0.9."]
+    assert fatal == [sync._QT_CONFLICT]
+    assert others == [sync._OTHER_CONFLICT]
 
 
 def test_pip_check_findings_fails_lowercase_canonical_pyside6_lines(
@@ -206,8 +206,8 @@ def test_pip_check_findings_fails_lowercase_canonical_pyside6_lines(
 
     fatal, others = sync.pip_check_findings(sys.executable)
 
-    assert fatal == [pyside_line, shiboken_line]
-    assert others == [other_line]
+    assert fatal == [sync._QT_CONFLICT, sync._QT_CONFLICT]
+    assert others == [sync._OTHER_CONFLICT]
 
 
 def _broken_fake_site_packages(tmp_path: Path) -> Path:
@@ -229,6 +229,7 @@ def test_verify_venv_reports_missing_record_file(
 ) -> None:
     site = _broken_fake_site_packages(tmp_path)
     monkeypatch.setattr(sync, "find_site_packages", lambda venv: site)
+    monkeypatch.setattr(sync, "qt_version_problems", lambda site, lock: [])
     monkeypatch.setattr(sync, "run_import_smoke", lambda interpreter: None)
     monkeypatch.setattr(sync, "pip_check_findings", lambda interpreter: ([], []))
 
@@ -248,6 +249,7 @@ def test_verify_venv_passes_on_healthy_fake_venv(
     (site / "shiboken6").mkdir()
     (site / "shiboken6" / "Shiboken.pyi").write_text("x", encoding="utf-8")
     monkeypatch.setattr(sync, "find_site_packages", lambda venv: site)
+    monkeypatch.setattr(sync, "qt_version_problems", lambda site, lock: [])
     monkeypatch.setattr(sync, "run_import_smoke", lambda interpreter: None)
     monkeypatch.setattr(sync, "pip_check_findings", lambda interpreter: ([], []))
 
@@ -264,6 +266,7 @@ def test_verify_venv_separates_pip_check_findings(
     other_conflict = "somepkg 1.0 has requirement bar>=2, but you have somepkg 0.9."
     site = tmp_path / "site-packages"
     monkeypatch.setattr(sync, "find_site_packages", lambda venv: site)
+    monkeypatch.setattr(sync, "qt_version_problems", lambda site, lock: [])
     monkeypatch.setattr(sync, "run_import_smoke", lambda interpreter: None)
     monkeypatch.setattr(
         sync, "pip_check_findings", lambda interpreter: ([py_side6_conflict], [other_conflict])
@@ -271,7 +274,7 @@ def test_verify_venv_separates_pip_check_findings(
 
     problems, warnings = sync.verify_venv(tmp_path / ".venv")
 
-    assert problems == [f"pip check reports a conflict: {py_side6_conflict}"]
+    assert problems == [f"pip check: {py_side6_conflict}"]
     assert warnings == [other_conflict]
 
 
@@ -393,3 +396,130 @@ def test_main_install_path_does_not_write_stamp_when_verification_fails(
     assert not (venv / sync.STAMP_NAME).exists()
     err = capsys.readouterr().err
     assert "DICOM Viewer dependency check failed: broken venv" in err
+
+
+@pytest.mark.parametrize(
+    ("returncode", "stdout", "stderr"),
+    [
+        (1, "", "/private/synthetic/path/python: No module named pip"),
+        (1, "Traceback (most recent call last):", ""),
+        (1, "", ""),
+        (2, "somepkg 1.0 requires missing, which is not installed.", ""),
+        (1, "somepkg 1.0 requires missing, which is not installed.", "Traceback"),
+        (0, "No broken requirements found.", "WARNING: invalid metadata"),
+        (0, "", ""),
+    ],
+)
+def test_unrecognized_pip_output_fails_closed(monkeypatch, returncode, stdout, stderr):
+    def fake_run(cmd, **kwargs):
+        return subprocess.CompletedProcess(cmd, returncode, stdout=stdout, stderr=stderr)
+
+    monkeypatch.setattr(sync.subprocess, "run", fake_run)
+    fatal, others = sync.pip_check_findings(sys.executable)
+    assert fatal == [sync._PIP_CHECK_FAILED]
+    assert others == []
+
+
+def test_pip_check_success_and_recognized_missing_dependency(monkeypatch):
+    def fake_run(cmd, **kwargs):
+        return subprocess.CompletedProcess(cmd, 0, stdout="No broken requirements found.")
+
+    monkeypatch.setattr(sync.subprocess, "run", fake_run)
+    assert sync.pip_check_findings(sys.executable) == ([], [])
+
+    def missing(cmd, **kwargs):
+        return subprocess.CompletedProcess(
+            cmd, 1, stdout="somepkg 1.0 requires absent, which is not installed."
+        )
+
+    monkeypatch.setattr(sync.subprocess, "run", missing)
+    assert sync.pip_check_findings(sys.executable) == ([], [sync._OTHER_CONFLICT])
+
+
+def _qt_environment(root: Path, locked: str, installed: str) -> tuple[Path, Path]:
+    venv = root / ".venv"
+    site = venv / "lib" / "python3.12" / "site-packages"
+    site.mkdir(parents=True)
+    lock = root / "requirements-dev.txt"
+    names = ("pyside6", "pyside6-addons", "pyside6-essentials", "shiboken6")
+    lock.write_text("".join(f"{name}=={locked}\n" for name in names), encoding="utf-8")
+    for name in names:
+        _qt_dist(site, name, installed)
+    return venv, site
+
+
+def _qt_dist(site: Path, name: str, version: str) -> Path:
+    info = site / f"{name.replace('-', '_')}-{version}.dist-info"
+    info.mkdir()
+    (info / "METADATA").write_text(
+        f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n", encoding="utf-8"
+    )
+    (info / "RECORD").write_text("", encoding="utf-8")
+    return info
+
+
+def test_read_versions_from_real_compiled_lock():
+    pins = sync.locked_qt_versions(_ROOT / "requirements-dev.txt")
+    assert {"pyside6", "pyside6-addons", "pyside6-essentials", "shiboken6"} <= pins.keys()
+
+
+def test_coherent_but_wrong_qt_versions_fail_with_current_stamp(tmp_path, monkeypatch, capsys):
+    venv, _ = _qt_environment(tmp_path, "6.11.3", "6.12.1")
+    (tmp_path / "requirements.txt").write_text("pyside6==6.11.3\n", encoding="utf-8")
+    digest = sync.requirements_digest(tmp_path)
+    sync.write_stamp(venv, digest)
+    monkeypatch.setattr(sync, "__file__", str(tmp_path / "scripts/sync_dev_environment.py"))
+    monkeypatch.setattr(sync, "project_venv", lambda root, prefix=None: venv)
+    monkeypatch.setattr(sync, "run_import_smoke", lambda interpreter: None)
+    monkeypatch.setattr(sync, "pip_check_findings", lambda interpreter: ([], []))
+    monkeypatch.setattr(sys, "argv", ["sync_dev_environment.py"])
+    assert sync.main() == 1
+    assert "installed version differs from the dev lock" in capsys.readouterr().err
+    assert sync.stamp_matches(venv, digest)
+
+
+def test_qt_versions_reject_unlocked_and_duplicate_distributions(tmp_path):
+    venv, site = _qt_environment(tmp_path, "6.11.3", "6.11.3")
+    lock = venv.parent / "requirements-dev.txt"
+    assert sync.qt_version_problems(site, lock) == []
+    _qt_dist(site, "pyside6-pdf", "6.12.1.140")
+    _qt_dist(site, "shiboken6", "6.12.1")
+    assert sync.qt_version_problems(site, lock) == [
+        "shiboken6: multiple installed Qt distributions",
+        "unexpected PySide6/Shiboken distribution outside the dev lock",
+    ]
+
+
+def test_qt_versions_reject_missing_or_invalid_metadata(tmp_path):
+    venv, site = _qt_environment(tmp_path, "6.11.3", "6.11.3")
+    lock = venv.parent / "requirements-dev.txt"
+    (site / "shiboken6-6.11.3.dist-info" / "METADATA").unlink()
+    assert sync.qt_version_problems(site, lock) == [
+        "could not verify Qt distributions against the dev lock"
+    ]
+    (site / "shiboken6-6.11.3.dist-info" / "RECORD").unlink()
+    (site / "shiboken6-6.11.3.dist-info").rmdir()
+    assert sync.qt_version_problems(site, lock) == ["shiboken6: locked Qt distribution is missing"]
+
+
+def test_pip_execution_error_does_not_write_stamp_or_print_paths(tmp_path, monkeypatch, capsys):
+    venv, _ = _qt_environment(tmp_path, "6.11.3", "6.11.3")
+    (tmp_path / "requirements.txt").write_text("pyside6==6.11.3\n", encoding="utf-8")
+    monkeypatch.setattr(sync, "__file__", str(tmp_path / "scripts/sync_dev_environment.py"))
+    monkeypatch.setattr(sync, "project_venv", lambda root, prefix=None: venv)
+    monkeypatch.setattr(sync, "run_import_smoke", lambda interpreter: None)
+    monkeypatch.setattr(sys, "argv", ["sync_dev_environment.py"])
+
+    def fake_run(cmd, **kwargs):
+        if "install" in cmd:
+            return subprocess.CompletedProcess(cmd, 0)
+        return subprocess.CompletedProcess(
+            cmd, 1, stderr="/private/synthetic/path/python: No module named pip"
+        )
+
+    monkeypatch.setattr(sync.subprocess, "run", fake_run)
+    assert sync.main() == 1
+    assert not (venv / sync.STAMP_NAME).exists()
+    err = capsys.readouterr().err
+    assert sync._PIP_CHECK_FAILED in err
+    assert "/private/synthetic/path" not in err

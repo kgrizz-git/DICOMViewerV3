@@ -131,6 +131,13 @@ changes the `uv==` pin, and Dependabot ignores `uv`. To bump the compiler, edit 
 `python scripts/compile_requirements.py --install-uv`, then
 `python scripts/compile_requirements.py`, and commit the `.in` and `.txt` changes
 together. CI installs the pin with `python scripts/compile_requirements.py --install-uv`.
+Dependabot also ignores routine PySide6 minor and major updates, because 6.12 builds need
+macOS 26; the pin comment in `requirements.in` says what to check before raising it. It
+can still open patch and security updates. A security update to 6.12 or later fails
+`tests/test_dependabot_lock_recompile.py` until someone reviews it: check `minos`
+first, as the pin comment in `requirements.in` says. Don't wait for an alert about Qt
+itself: PyPI may list no vulnerability for PySide6 when Qt does, so check
+[Qt's own list](https://wiki.qt.io/List_of_known_vulnerabilities_in_Qt_products).
 The recompile workflow runs only for pull requests
 that Dependabot opened from a `dependabot/pip/`
 branch in this repository, and compiles with `--untrusted-inputs`, which
@@ -214,13 +221,15 @@ python scripts/sync_dev_environment.py
 
 The sync command is the explicit network/install step. It installs
 `requirements-dev.txt` only while the stamp does not match, then verifies
-the venv before writing a content-hash stamp inside the ignored venv: a
-RECORD-vs-disk audit of the `pyside6*`/`shiboken6*` dist-info RECORD files,
-an import smoke (`PySide6` plus the matplotlib QtAgg backend canvas import),
-and `pip check` (PySide6-related conflicts fail; the two known semgrep/click
-and semgrep/tomli mismatches are allowlisted; other non-PySide6 findings
-warn). With a current stamp, sync only verifies the venv. For a drifted
-venv, the unconditional alternative is `pip install -r requirements-dev.txt`.
+the venv before writing a content-hash stamp inside the ignored venv. The
+checks audit PySide6/Shiboken RECORD files, compare all installed Qt distribution
+versions against the compiled dev lock (including missing, duplicate, and unlocked
+packages), and run the PySide6/matplotlib import smoke and `pip check`. The two
+known semgrep conflicts are allowlisted; other recognized non-Qt conflicts warn.
+Qt conflicts and unexpected `pip check` output or execution errors fail closed.
+Captured pip output is not replayed. With a current stamp, explicit sync still
+verifies the environment. For a drifted venv, use `pip install -r requirements-dev.txt`
+unconditionally or recreate the venv if packages outside the lock remain.
 After either requirements file changes, direnv reloads and reminds contributors
 to run the command again. A requirements change does **not** require another
 `direnv allow`; approval is required only when `.envrc` itself changes.
