@@ -1,6 +1,6 @@
 # Developer setup and troubleshooting
 
-**Last updated:** 2026-12-29
+**Last updated:** 2027-01-01
 
 Use this page with [CONTRIBUTING.md](CONTRIBUTING.md) (hooks, CI, releases), [AGENTS.md](../AGENTS.md) (venv, module layout, agents), and [tests/README.md](../tests/README.md).
 
@@ -213,7 +213,14 @@ python scripts/sync_dev_environment.py
 ```
 
 The sync command is the explicit network/install step. It installs
-`requirements-dev.txt` and writes a content-hash stamp inside the ignored venv.
+`requirements-dev.txt` only while the stamp does not match, then verifies
+the venv before writing a content-hash stamp inside the ignored venv: a
+RECORD-vs-disk audit of the `pyside6*`/`shiboken6*` dist-info RECORD files,
+an import smoke (`PySide6` plus the matplotlib QtAgg backend canvas import),
+and `pip check` (PySide6-related conflicts fail; the two known semgrep/click
+and semgrep/tomli mismatches are allowlisted; other non-PySide6 findings
+warn). With a current stamp, sync only verifies the venv. For a drifted
+venv, the unconditional alternative is `pip install -r requirements-dev.txt`.
 After either requirements file changes, direnv reloads and reminds contributors
 to run the command again. A requirements change does **not** require another
 `direnv allow`; approval is required only when `.envrc` itself changes.

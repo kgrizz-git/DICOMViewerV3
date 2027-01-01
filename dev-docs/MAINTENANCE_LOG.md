@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-30
+**Last updated:** 2027-01-01
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2027-01-01
+
+- **Venv guard for `scripts/sync_dev_environment.py`.** The sync script now verifies the project venv before it reports success (exit 0) or writes the sync stamp: a RECORD-vs-disk audit of every file listed in the RECORD of each `pyside6*`/`shiboken6*` dist-info (entries whose path starts with `..` or points outside site-packages are skipped; any missing file fails with a count), an import smoke (`PySide6` with `PySide6.__file__ is not None` plus the `matplotlib.backends.backend_qtagg` canvas import), and `pip check` (PySide6-related conflicts fail; the two known semgrep/click and semgrep/tomli mismatches are allowlisted; other non-PySide6 findings warn). The verification also runs on the stamp-match early-return path of plain sync, so a broken venv with a current stamp fails loudly instead of exiting 0; `--check` stays a local, fast, network-free stamp-only check. On verification failure the script prints a path-free diagnostic and does not write or refresh the stamp. AGENTS.md and `dev-docs/DEVELOPER_SETUP.md` wording updated for the new no-op semantics and the `pip install -r requirements-dev.txt` alternative.
 
 ## 2026-12-30
 
