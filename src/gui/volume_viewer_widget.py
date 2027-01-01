@@ -1171,10 +1171,7 @@ class VolumeViewerWidget(QWidget):
             QMessageBox.warning(
                 self,
                 _TITLE_SAVE_PRESET,
-                literal_text(
-                    f"The name {preset_name!r} is reserved for a built-in preset.\n"
-                    "Choose a different name."
-                ),
+                literal_text(f"The name {preset_name!r} is reserved for a built-in preset.\nChoose a different name."),
             )
             return
 
@@ -1190,9 +1187,7 @@ class VolumeViewerWidget(QWidget):
             answer = QMessageBox.question(
                 self,
                 "Overwrite Preset",
-                literal_text(
-                    f"A saved preset named {preset_name!r} already exists.\nOverwrite it?"
-                ),
+                literal_text(f"A saved preset named {preset_name!r} already exists.\nOverwrite it?"),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,
             )
