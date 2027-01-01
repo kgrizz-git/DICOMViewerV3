@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from gui.untrusted_text import literal_text
 from utils.config_manager import ConfigManager
 
 _MSG_NO_RECENT_FILES = "No recent files"
@@ -154,7 +155,7 @@ class EditRecentListDialog(QDialog):
                 # Store full path in item data
                 item.setData(Qt.ItemDataRole.UserRole, file_path)
                 # Add tooltip with full path for hover display
-                item.setToolTip(file_path)
+                item.setToolTip(literal_text(file_path))
                 self.list_widget.addItem(item)
 
             self.remove_button.setEnabled(True)

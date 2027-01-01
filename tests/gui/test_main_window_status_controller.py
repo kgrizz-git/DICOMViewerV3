@@ -127,3 +127,18 @@ def test_format_zoom_rounds_to_one_decimal() -> None:
     """format_zoom_preset_status must round zoom to one decimal place."""
     assert format_zoom_preset_status(2.0) == "Zoom = 2.0"
     assert format_zoom_preset_status(0.756) == "Zoom = 0.8"
+
+
+def test_status_labels_show_text_literally(qapp) -> None:
+    """File names and DICOM units are shown as written, never as markup."""
+    status_bar = QStatusBar()
+    controller = MainWindowStatusController(status_bar)
+    for label in (
+        controller.file_study_label,
+        controller.zoom_preset_label,
+        controller.pixel_info_label,
+    ):
+        assert label.textFormat() == Qt.TextFormat.PlainText
+
+    controller.set_zoom_preset(1.0, 40.0, 400.0, unit="<b>HU</b>")
+    assert "(<b>HU</b>)" in controller.zoom_preset_label.text()

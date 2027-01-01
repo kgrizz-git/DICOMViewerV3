@@ -23,7 +23,7 @@ Requirements:
 from collections.abc import Callable
 
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer
-from PySide6.QtWidgets import QApplication, QProgressDialog, QWidget
+from PySide6.QtWidgets import QApplication, QLabel, QProgressDialog, QWidget
 
 
 class ProgressDialogEventFilter(QObject):
@@ -177,7 +177,14 @@ class LoadingProgressManager:
         if total_files <= 0:
             total_files = 1
 
-        progress = QProgressDialog(message, "Cancel", 0, total_files, parent)
+        # The text can include a file or folder name, so show it literally.
+        label = QLabel()
+        label.setTextFormat(Qt.TextFormat.PlainText)
+        label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        label.setText(message)
+
+        progress = QProgressDialog("", "Cancel", 0, total_files, parent)
+        progress.setLabel(label)
         progress.setWindowModality(Qt.WindowModality.WindowModal)
         progress.setMinimumDuration(0)
         progress.setWindowTitle("Loading DICOM Files")

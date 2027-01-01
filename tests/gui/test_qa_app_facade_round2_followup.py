@@ -10,7 +10,9 @@ from pydicom.dataset import Dataset
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QMessageBox
 
+import gui.qa_app_batch_flows as batch_module
 import gui.qa_app_facade as facade_module
+import gui.qa_app_results as results_module
 from gui.qa_app_facade import QAAppFacade
 from qa.analysis_types import (
     LcRunConfig,
@@ -186,8 +188,8 @@ def test_offer_extent_retry_choose_tolerance_starts_one_relaxed_attempt(qapp, mo
     app = _app()
     facade = QAAppFacade(app)
     retry_box = _RetryBox(choose_tolerance=True)
-    monkeypatch.setattr(facade_module, "QMessageBox", _fake_message_box(retry_box))
-    monkeypatch.setattr(facade_module.QInputDialog, "getDouble", lambda *_args: (1.5, True))
+    monkeypatch.setattr(results_module, "QMessageBox", _fake_message_box(retry_box))
+    monkeypatch.setattr(results_module.QInputDialog, "getDouble", lambda *_args: (1.5, True))
     start = MagicMock()
     monkeypatch.setattr(QAAppFacade, "start_qa_worker", start)
     request = QARequest("acr_ct", qa_attempt=1, vanilla_pylinac=False)
@@ -211,7 +213,7 @@ def test_offer_extent_retry_choose_tolerance_starts_one_relaxed_attempt(qapp, mo
 def test_offer_extent_retry_close_does_not_start_worker(qapp, monkeypatch) -> None:
     app = _app()
     facade = QAAppFacade(app)
-    monkeypatch.setattr(facade_module, "QMessageBox", _fake_message_box(_RetryBox(False)))
+    monkeypatch.setattr(results_module, "QMessageBox", _fake_message_box(_RetryBox(False)))
     start = MagicMock()
     monkeypatch.setattr(QAAppFacade, "start_qa_worker", start)
 
@@ -305,8 +307,8 @@ def test_mri_batch_completion_shows_dialog_and_cancel_ignores_late_result(qapp, 
     facade = QAAppFacade(app)
     progress = _Progress()
     worker = _Worker()
-    monkeypatch.setattr(facade_module, "QProgressDialog", lambda *args: progress)
-    monkeypatch.setattr(facade_module, "QABatchWorker", lambda *args, **kwargs: worker)
+    monkeypatch.setattr(batch_module, "QProgressDialog", lambda *args: progress)
+    monkeypatch.setattr(batch_module, "QABatchWorker", lambda *args, **kwargs: worker)
     show = MagicMock()
     monkeypatch.setattr(QAAppFacade, "show_mri_compare_result_dialog", show)
     base = QARequest("acr_mri_large")

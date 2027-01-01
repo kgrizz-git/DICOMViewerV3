@@ -86,6 +86,7 @@ from core.volume_renderer import (
     scalar_domain_label,
     vtk_mod,
 )
+from gui.untrusted_text import literal_text
 from gui.volume.control_panel import apply_muted_label_styles, fit_control_panel_width
 from gui.volume.detail import apply_auto_detail, apply_detail_index
 from gui.volume.first_paint import (
@@ -1170,8 +1171,7 @@ class VolumeViewerWidget(QWidget):
             QMessageBox.warning(
                 self,
                 _TITLE_SAVE_PRESET,
-                f"The name {preset_name!r} is reserved for a built-in preset.\n"
-                "Choose a different name.",
+                literal_text(f"The name {preset_name!r} is reserved for a built-in preset.\nChoose a different name."),
             )
             return
 
@@ -1187,7 +1187,7 @@ class VolumeViewerWidget(QWidget):
             answer = QMessageBox.question(
                 self,
                 "Overwrite Preset",
-                f"A saved preset named {preset_name!r} already exists.\nOverwrite it?",
+                literal_text(f"A saved preset named {preset_name!r} already exists.\nOverwrite it?"),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,
             )
@@ -1233,7 +1233,7 @@ class VolumeViewerWidget(QWidget):
         QMessageBox.information(
             self,
             "Preset Saved",
-            f"Preset {preset_name!r} saved successfully.",
+            literal_text(f"Preset {preset_name!r} saved successfully."),
         )
 
     def _on_opacity_slider_changed(self, value: int) -> None:
