@@ -501,6 +501,28 @@ def test_encode_cine_video_small_integration(
         assert size > 32
 
 
+@pytest.mark.parametrize("fmt,ext", [("AVI", ".avi"), ("MP4", ".mp4"), ("MPG", ".mpg")])
+def test_video_quality_reaches_the_encoder(
+    tmp_path: Path, fmt: str, ext: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The default quality writes more data than imageio's own default of 5."""
+    rng = np.random.default_rng(0)
+    pngs = []
+    for i in range(6):
+        p = tmp_path / f"n{i}.png"
+        arr = rng.integers(0, 256, size=(128, 128, 3), dtype=np.uint8)
+        Image.fromarray(arr).save(p)
+        pngs.append(p)
+
+    default = tmp_path / f"default{ext}"
+    encode_cine_video_from_png_paths(pngs, str(default), fmt, fps=25.0)
+    monkeypatch.setattr("gui.cine_video_export.CINE_VIDEO_QUALITY", 5)
+    lower = tmp_path / f"lower{ext}"
+    encode_cine_video_from_png_paths(pngs, str(lower), fmt, fps=25.0)
+
+    assert default.stat().st_size > lower.stat().st_size * 1.2
+
+
 def test_avi_encode_requests_mpeg4_writer(tmp_path: Path) -> None:
     """Assert get_writer is called with correct codec/fps/ffmpeg_params for AVI."""
     pngs = []
@@ -518,6 +540,7 @@ def test_avi_encode_requests_mpeg4_writer(tmp_path: Path) -> None:
         )
     kwargs = gw.call_args.kwargs
     assert kwargs.get("codec") == "mpeg4"
+    assert kwargs.get("quality") == 8
     assert kwargs.get("fps") == 12.0
     assert kwargs.get("ffmpeg_params") == ["-pix_fmt", "yuv420p"]
     mock_writer.append_data.assert_called()
@@ -541,6 +564,7 @@ def test_mp4_encode_requests_mpeg4_faststart_writer(tmp_path: Path) -> None:
         )
     kwargs = gw.call_args.kwargs
     assert kwargs.get("codec") == "mpeg4"
+    assert kwargs.get("quality") == 8
     assert kwargs.get("ffmpeg_params") == [
         "-pix_fmt",
         "yuv420p",
@@ -567,6 +591,7 @@ def test_mpg_encode_requests_mpeg2_ps_writer(tmp_path: Path) -> None:
         )
     kwargs = gw.call_args.kwargs
     assert kwargs.get("codec") == "mpeg2video"
+    assert kwargs.get("quality") == 8
     assert kwargs.get("ffmpeg_params") == ["-f", "mpeg", "-pix_fmt", "yuv420p"]
     mock_writer.close.assert_called_once()
 
