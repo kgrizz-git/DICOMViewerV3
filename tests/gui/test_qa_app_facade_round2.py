@@ -12,7 +12,9 @@ from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QTextDocument
 from PySide6.QtWidgets import QMessageBox
 
+import gui.qa_app_batch_flows as batch_module
 import gui.qa_app_facade as facade_module
+import gui.qa_app_results as results_module
 from gui.qa_app_facade import QAAppFacade
 from qa.analysis_types import (
     CTBatchResult,
@@ -186,7 +188,7 @@ def test_result_summary_success_and_pdf_decline_are_user_visible(qapp, monkeypat
     box = MagicMock()
     box.windowFlags.return_value = 0
     box.exec.return_value = int(QMessageBox.StandardButton.No)
-    monkeypatch.setattr(facade_module, "QMessageBox", MagicMock(return_value=box, Icon=QMessageBox.Icon, StandardButton=QMessageBox.StandardButton))
+    monkeypatch.setattr(results_module, "QMessageBox", MagicMock(return_value=box, Icon=QMessageBox.Icon, StandardButton=QMessageBox.StandardButton))
     result = _result(
         pdf_report_path="synthetic-report.pdf",
         pylinac_version="synthetic-version",
@@ -222,8 +224,8 @@ def test_ct_batch_worker_callbacks_update_progress_and_show_dialog(qapp, monkeyp
     facade = QAAppFacade(app)
     progress = FakeProgress()
     worker = FakeWorker()
-    monkeypatch.setattr(facade_module, "QProgressDialog", lambda *args: progress)
-    monkeypatch.setattr(facade_module, "QACTBatchWorker", lambda *args, **kwargs: worker)
+    monkeypatch.setattr(batch_module, "QProgressDialog", lambda *args: progress)
+    monkeypatch.setattr(batch_module, "QACTBatchWorker", lambda *args, **kwargs: worker)
     show_dialog = MagicMock()
     monkeypatch.setattr(QAAppFacade, "show_ct_batch_result_dialog", show_dialog)
 
@@ -243,7 +245,7 @@ def test_ct_batch_dialog_wires_exports_and_cleans_temp_dir(qapp, monkeypatch) ->
     worker = FakeWorker()
     dialog = MagicMock()
     dialog.destroyed = FakeSignal()
-    monkeypatch.setattr(facade_module, "create_ct_batch_result_dialog", MagicMock(return_value=dialog))
+    monkeypatch.setattr(batch_module, "create_ct_batch_result_dialog", MagicMock(return_value=dialog))
     export_xlsx = MagicMock()
     export_json = MagicMock()
     export_csv = MagicMock()
@@ -254,7 +256,7 @@ def test_ct_batch_dialog_wires_exports_and_cleans_temp_dir(qapp, monkeypatch) ->
 
     facade.show_ct_batch_result_dialog(worker, batch)
 
-    factory = facade_module.create_ct_batch_result_dialog
+    factory = batch_module.create_ct_batch_result_dialog
     kwargs = factory.call_args.kwargs
     assert kwargs.get("on_destroyed") is None
     kwargs["on_save_xlsx_clicked"]()
@@ -281,7 +283,7 @@ def test_ct_batch_second_dialog_keeps_slot_when_first_destroy_fires_late(
     dialog_b = MagicMock()
     dialog_b.destroyed = FakeSignal()
     factory = MagicMock(side_effect=[dialog_a, dialog_b])
-    monkeypatch.setattr(facade_module, "create_ct_batch_result_dialog", factory)
+    monkeypatch.setattr(batch_module, "create_ct_batch_result_dialog", factory)
     batch = _batch_result()
 
     facade.show_ct_batch_result_dialog(worker_a, batch)
@@ -327,16 +329,16 @@ def test_open_path_missing_is_safe_and_existing_path_uses_deferred_qt_open(qapp,
     app = _app()
     facade = QAAppFacade(app)
     warning = MagicMock()
-    monkeypatch.setattr(facade_module.QMessageBox, "warning", warning)
+    monkeypatch.setattr(results_module.QMessageBox, "warning", warning)
     facade.open_path_in_system_viewer(str(tmp_path / "missing.pdf"))
     warning.assert_called_once()
 
     existing = tmp_path / "synthetic.pdf"
     existing.write_text("synthetic", encoding="utf-8")
     scheduled = {}
-    monkeypatch.setattr(facade_module.QTimer, "singleShot", lambda _ms, callback: scheduled.setdefault("callback", callback))
+    monkeypatch.setattr(results_module.QTimer, "singleShot", lambda _ms, callback: scheduled.setdefault("callback", callback))
     opened = MagicMock(return_value=True)
-    monkeypatch.setattr(facade_module.QDesktopServices, "openUrl", opened)
+    monkeypatch.setattr(results_module.QDesktopServices, "openUrl", opened)
     facade.open_path_in_system_viewer(str(existing))
     scheduled["callback"]()
     opened.assert_called_once_with(QUrl.fromLocalFile(str(existing)))
@@ -346,14 +348,14 @@ def test_mri_compare_dialog_wires_open_and_json_export(qapp, monkeypatch, tmp_pa
     app = _app(str(tmp_path / "compare.json"))
     facade = QAAppFacade(app)
     dialog = MagicMock()
-    monkeypatch.setattr(facade_module, "create_mri_compare_result_dialog", MagicMock(return_value=dialog))
+    monkeypatch.setattr(batch_module, "create_mri_compare_result_dialog", MagicMock(return_value=dialog))
     open_path = MagicMock()
     monkeypatch.setattr(QAAppFacade, "open_path_in_system_viewer", open_path)
     run_config = LcRunConfig("Synthetic run", "rose", 1.0, 2.0)
     batch = MRIBatchResult([_result(analysis_type="acr_mri_large")], [run_config])
 
     facade.show_mri_compare_result_dialog(batch, json_inputs={"synthetic": True})
-    kwargs = facade_module.create_mri_compare_result_dialog.call_args.kwargs
+    kwargs = batch_module.create_mri_compare_result_dialog.call_args.kwargs
     kwargs["on_open_pdf"]("synthetic.pdf")
     kwargs["on_save_json_clicked"]()
 
@@ -427,3 +429,39 @@ def test_missing_qa_path_is_rendered_literally(qapp, monkeypatch, tmp_path) -> N
     rendered = QTextDocument()
     rendered.setHtml(warning.call_args.args[2])
     assert path.name in rendered.toPlainText()
+
+
+@pytest.mark.parametrize("cancel_at", ["selection", "options", None])
+def test_ct_batch_entry_stamps_options_and_honors_cancel(monkeypatch, cancel_at) -> None:
+    app = _app()
+    app.dicom_organizer = MagicMock()
+    app._file_series_coordinator = MagicMock()
+    app.file_dialog = MagicMock()
+    app.config_manager = MagicMock()
+    request = QARequest("acr_ct", dicom_paths=["synthetic.dcm"])
+    labels = ["Synthetic series"]
+    select = MagicMock(return_value=None if cancel_at == "selection" else ([request], labels))
+    options = MagicMock(return_value=None if cancel_at == "options" else (1.5, 2, True, True))
+    start = MagicMock()
+    monkeypatch.setattr(batch_module, "prompt_batch_series_selection", select)
+    monkeypatch.setattr(batch_module, "prompt_acr_ct_options", options)
+    monkeypatch.setattr(QAAppFacade, "start_ct_batch_worker", start)
+
+    QAAppFacade(app).open_acr_ct_batch_analysis()
+
+    select.assert_called_once()
+    if cancel_at == "selection":
+        options.assert_not_called()
+    else:
+        options.assert_called_once()
+    if cancel_at is not None:
+        start.assert_not_called()
+        return
+    start.assert_called_once()
+    requests, actual_labels = start.call_args.args
+    assert actual_labels == labels
+    assert requests[0].dicom_paths == request.dicom_paths
+    assert requests[0].origin_slice == 2
+    assert requests[0].scan_extent_tolerance_mm == 1.5
+    assert requests[0].vanilla_pylinac and requests[0].embed_module_images_in_xlsx
+    assert requests[0] is not request

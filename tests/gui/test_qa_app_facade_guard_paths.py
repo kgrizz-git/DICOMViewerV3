@@ -10,6 +10,7 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QMessageBox
 
+import gui.qa_app_batch_flows as batch_module
 import gui.qa_app_facade as facade_module
 from gui.qa_app_facade import QAAppFacade
 from qa.analysis_types import (
@@ -253,7 +254,7 @@ def test_empty_batch_guards_clean_up_or_skip_dialog(monkeypatch) -> None:
     worker.image_temp_dir.cleanup.assert_called_once()
 
     facade.show_mri_compare_result_dialog(MRIBatchResult())
-    monkeypatch.setattr(facade_module, "create_ct_batch_result_dialog", MagicMock())
+    monkeypatch.setattr(batch_module, "create_ct_batch_result_dialog", MagicMock())
     previous_dialog = MagicMock()
     app._ct_batch_result_dialog = previous_dialog
     facade.show_ct_batch_result_dialog(worker, CTBatchResult([_result()], ["one"]))
