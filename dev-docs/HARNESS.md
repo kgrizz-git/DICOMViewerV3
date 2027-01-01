@@ -1,6 +1,6 @@
 # Agent harness
 
-**Last updated:** 2026-12-28
+**Last updated:** 2027-01-01
 **Reference:** [OpenAI — Harness engineering](https://openai.com/index/harness-engineering/) (environment design, progressive disclosure, mechanical checks).
 
 This project uses a **human-led, agent-assisted** workflow—not a fully agent-generated codebase. The harness below makes repository knowledge legible and verifiable for Cursor/Codex-style agents.
@@ -303,6 +303,15 @@ is also compiled with `-c requirements-dev.txt`, so it cannot drift from the dev
 `tmp/`, seeded with the committed locks so existing pins are kept, and fails if
 any lock differs, is missing, or lost its uv header. It needs PyPI and fails
 closed. It is not a required check until it is added to KGRuleset1.
+
+**macOS minimum version** (`macos-minimum` in `ci.yml`) installs
+`requirements.txt` on a macOS runner and runs `scripts/check_macos_minimum.py`,
+which reads the macOS minimum (`minos`) from every installed Mach-O file and
+fails above macOS 15.0. Wheel tags and version numbers don't show this reliably.
+`build.yml` runs the same script on the finished app before signing, which also
+covers FFmpeg, Python, and PyInstaller's own files. The limit is
+`OLDEST_SUPPORTED_MACOS` in the script. It is not a required check until it is
+added to KGRuleset1.
 
 One gap: `pip-audit` evaluates environment markers for the Linux runner, so pins
 that only apply elsewhere (`colorama`, `pywin32-ctypes`, `pefile`, `macholib`)
