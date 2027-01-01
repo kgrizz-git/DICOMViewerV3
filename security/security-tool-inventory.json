@@ -476,7 +476,7 @@
       "purpose": "Generate the third-party dependency/license inventory.",
       "install_scope": "application development venv and release-evidence build env",
       "install_reference": "requirements-dev.in",
-      "tested_version": "5.5.5 (dev and release-evidence)",
+      "tested_version": "6.0.2 (dev and release-evidence)",
       "enforcement": [
         "manual release maintenance",
         "release evidence generation"
