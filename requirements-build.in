@@ -22,5 +22,5 @@ pyinstaller>=6.22.3
 cyclonedx-bom>=9.0.2
 # Constrained by requirements-dev.txt so the four locks stay co-installable;
 # the attribution generator supports both 5.x and 6.x license-text flags.
-pip-licenses>=5.5.5
+pip-licenses>=6.0.2
 
