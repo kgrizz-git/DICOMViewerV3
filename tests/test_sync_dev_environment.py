@@ -184,6 +184,32 @@ def test_pip_check_findings_separates_pyside6_conflicts_from_others(
     assert others == ["somepkg 1.0 has requirement bar>=2, but you have somepkg 0.9."]
 
 
+def test_pip_check_findings_fails_lowercase_canonical_pyside6_lines(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pyside_line = (
+        "pyside6-essentials 6.11.3 has requirement shiboken6==6.11.3, "
+        "but you have shiboken6 6.11.2."
+    )
+    shiboken_line = (
+        "shiboken6 6.11.2 has requirement pyside6==6.11.3, but you have pyside6 6.11.2."
+    )
+    other_line = "somepkg 1.0 has requirement bar>=2, but you have somepkg 0.9."
+    output = "\n".join([pyside_line, shiboken_line, other_line]) + "\n"
+
+    class _FakeSubprocess:
+        @staticmethod
+        def run(cmd, **kwargs: object) -> subprocess.CompletedProcess[str]:
+            return subprocess.CompletedProcess(cmd, 1, stdout=output)
+
+    monkeypatch.setattr(sync, "subprocess", _FakeSubprocess)
+
+    fatal, others = sync.pip_check_findings(sys.executable)
+
+    assert fatal == [pyside_line, shiboken_line]
+    assert others == [other_line]
+
+
 def _broken_fake_site_packages(tmp_path: Path) -> Path:
     site = tmp_path / "site-packages"
     dist = site / "pyside6-6.12.1.dist-info"
@@ -245,7 +271,7 @@ def test_verify_venv_separates_pip_check_findings(
 
     problems, warnings = sync.verify_venv(tmp_path / ".venv")
 
-    assert problems == [f"pip check reports a PySide6-related conflict: {py_side6_conflict}"]
+    assert problems == [f"pip check reports a conflict: {py_side6_conflict}"]
     assert warnings == [other_conflict]
 
 

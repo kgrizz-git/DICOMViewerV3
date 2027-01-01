@@ -181,7 +181,8 @@ def pip_check_findings(interpreter: str) -> tuple[list[str], list[str]]:
     for line in lines:
         if any(pattern.match(line) for pattern in ALLOWED_PIP_CHECK_FINDINGS):
             continue
-        if "PySide6" in line:
+        lowered = line.lower()
+        if "pyside6" in lowered or "shiboken6" in lowered:
             fatal.append(line)
         else:
             others.append(line)
@@ -210,7 +211,7 @@ def verify_venv(venv: Path, interpreter: str | None = None) -> tuple[list[str], 
     except OSError:
         fatal, others = ["pip check could not run"], []
     for line in fatal:
-        problems.append(f"pip check reports a PySide6-related conflict: {line}")
+        problems.append(f"pip check reports a conflict: {line}")
     warnings.extend(others)
     return problems, warnings
 
