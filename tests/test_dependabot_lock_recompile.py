@@ -117,11 +117,11 @@ def test_dependabot_does_not_bump_the_uv_compiler_pin() -> None:
 _PYSIDE6_MACOS_MESSAGE = """
 STOP: merging this probably drops support for older Macs.
 
-requirements.in now pins PySide6 {found}. PySide6 6.11.2 is
-built for macOS 15. PySide6 6.12.0 and 6.12.1 are built for macOS 26, so a Mac
-app made with them may not open on anything older.
+requirements.in now pins PySide6 {found}. PySide6 6.11.3, the last 6.11
+release, is built for macOS 15. PySide6 6.12.0 and 6.12.1 are built for
+macOS 26, so a Mac app made with them may not open on anything older.
 
-If this is a Dependabot security update, the fix may still be worth taking.
+6.11.3 gets no more Qt security fixes, so this update may still be worth taking.
 1. Check whether this version still needs macOS 26: run `vtool -show-build` on
    QtWidgets.abi3.so and Shiboken.abi3.so from its macOS wheels, and read "minos".
 2. Then choose:

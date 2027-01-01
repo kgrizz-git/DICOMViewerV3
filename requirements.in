@@ -25,13 +25,15 @@
 # - matplotlib: Plotting library for histogram display
 # - openpyxl: Library for reading and writing Excel files (for tag export)
 
-# Pinned to 6.11.2 for older-macOS reach: PySide6 6.12.0/6.12.1 binding modules are built
+# Pinned to 6.11.3 for older-macOS reach: PySide6 6.12.0/6.12.1 binding modules are built
 # with minos 26.0 (Qt frameworks 14.4) despite their macosx_14_0 wheel tag, so the macOS
-# build would need macOS 26. 6.11.2 bindings target 15.0 (Qt 13.0). Checked 2026-12-09
-# with `vtool -show-build`. Re-check minos before raising this pin. Dependabot
-# still opens security updates for PySide6; one that needs 6.12+ means choosing between
-# the fix and older Macs (see .github/dependabot.yml).
-PySide6==6.11.2
+# build would need macOS 26. 6.11.3 bindings target 15.0 (Qt 13.0), the same as 6.11.2.
+# Checked 2027-01-01 in the PyPI wheels. Re-check minos before raising this pin.
+# This is a compromise, not a fully patched Qt: 6.11.3 has Qt's fixes up to October 2026
+# and is the last 6.11 release, so later fixes (for example CVE-2026-116337 in Qt Network)
+# need 6.12+. Dependabot and pip-audit may not report Qt flaws for PySide6, so check
+# https://wiki.qt.io/List_of_known_vulnerabilities_in_Qt_products before each release.
+PySide6==6.11.3
 # Stays on pydicom 2.x: pylinac 3.43.2 caps it at `pydicom<3`. This also blocks the
 # imagecodecs (BSD) decoder plugin and highdicom, which need pydicom 3.x. Moving to
 # pydicom 3 requires a coordinated pylinac bump + ACR QA re-verify. See

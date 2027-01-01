@@ -32,6 +32,8 @@ updates:
       # Use `update-types`, not `versions`: a `versions` range would also block
       # security updates. A security PR that needs 6.12+ is a deliberate choice
       # between the fix and older Macs, and fails the pin test until it is made.
+      # Don't rely on one arriving: on 2027-01-01 PyPI listed no known Qt flaws
+      # for PySide6, although Qt's own list did.
       - dependency-name: "PySide6"
         update-types:
           - "version-update:semver-minor"
