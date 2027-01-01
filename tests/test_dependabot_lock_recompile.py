@@ -126,8 +126,9 @@ If this is a Dependabot security update, the fix may still be worth taking.
    QtWidgets.abi3.so and Shiboken.abi3.so from its macOS wheels, and read "minos".
 2. Then choose:
    - Keep older Macs: close the pull request and leave PySide6 at the old pin.
-   - Take the update: change the limit in this test and the PySide6 comment in
-     requirements.in. If minos is above 15, also tell users in CHANGELOG.md.
+   - Take the update: change the limit in this test, the PySide6 comment in
+     requirements.in, and the PySide6 ignore rule in .github/dependabot.yml.
+     If minos is above 15, also tell users in CHANGELOG.md.
 """
 
 

@@ -134,7 +134,8 @@ together. CI installs the pin with `python scripts/compile_requirements.py --ins
 Dependabot also ignores routine PySide6 minor and major updates, because 6.12 builds need
 macOS 26; the pin comment in `requirements.in` says what to check before raising it. It
 still opens patch and security updates. A security update to 6.12 or later fails
-`tests/test_dependabot_lock_recompile.py` until someone decides to drop older Macs.
+`tests/test_dependabot_lock_recompile.py` until someone reviews it: check `minos`
+first, as the pin comment in `requirements.in` says.
 The recompile workflow runs only for pull requests
 that Dependabot opened from a `dependabot/pip/`
 branch in this repository, and compiles with `--untrusted-inputs`, which
