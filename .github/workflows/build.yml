@@ -178,8 +178,9 @@ jobs:
         id: ffmpeg_cache_key
         shell: bash
         run: |
-          # Hash the digest and configure line so the cache key stays free of spaces.
-          KEY=$(PYTHONPATH=scripts python -c "import hashlib; from build_lgpl_ffmpeg import FFMPEG_TARBALL_SHA256, CONFIGURE_LINE; raw = f'{FFMPEG_TARBALL_SHA256}|{CONFIGURE_LINE}'; print(hashlib.sha256(raw.encode()).hexdigest())")
+          # Hash the digest, configure line, and macOS target so the cache key stays
+          # free of spaces.
+          KEY=$(PYTHONPATH=scripts python -c "import hashlib; from build_lgpl_ffmpeg import FFMPEG_TARBALL_SHA256, CONFIGURE_LINE, MACOS_DEPLOYMENT_TARGET; raw = f'{FFMPEG_TARBALL_SHA256}|{CONFIGURE_LINE}|{MACOS_DEPLOYMENT_TARGET}'; print(hashlib.sha256(raw.encode()).hexdigest())")
           echo "key=${KEY}" >> "$GITHUB_OUTPUT"
 
       - name: Restore staged LGPL FFmpeg cache
