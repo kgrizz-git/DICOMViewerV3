@@ -19,6 +19,7 @@ from scripts.build_lgpl_ffmpeg import (
     find_forbidden_enable_flags,
     pyinstaller_binary_entry,
     pyinstaller_data_entry,
+    run_configure_and_build,
     stage_built_ffmpeg,
     verify_tarball_sha256,
 )
@@ -158,6 +159,24 @@ def test_configure_command_uses_shell_on_windows(monkeypatch: pytest.MonkeyPatch
     assert command[1] == "configure"
     assert "--disable-gpl" in command
     assert "--disable-autodetect" in command
+
+
+@pytest.mark.parametrize(("platform", "target"), [("darwin", "15.0"), ("linux", None)])
+def test_mac_builds_target_the_oldest_supported_macos(
+    platform: str, target: str | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """configure and make both need the target, or one of them uses the host's macOS."""
+    monkeypatch.delenv("MACOSX_DEPLOYMENT_TARGET", raising=False)
+    monkeypatch.setattr("scripts.build_lgpl_ffmpeg.sys.platform", platform)
+    seen: list[str | None] = []
+
+    def record(command: list[str], *, cwd: Path, env: dict[str, str]) -> None:
+        seen.append(env.get("MACOSX_DEPLOYMENT_TARGET"))
+        (cwd / ffmpeg_exe_name()).touch()
+
+    monkeypatch.setattr("scripts.build_lgpl_ffmpeg._run_checked", record)
+    run_configure_and_build(tmp_path)
+    assert seen == [target, target]
 
 
 def test_configure_command_is_direct_on_posix(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -104,6 +104,12 @@ CONFIGURE_ARGS: tuple[str, ...] = (
 )
 CONFIGURE_LINE = "./configure " + " ".join(CONFIGURE_ARGS)
 
+# Oldest macOS the compiled ``ffmpeg`` supports. Without it, clang targets the
+# build machine's own macOS, so a macOS 26 runner made a binary for macOS 26.
+# Keep it equal to ``check_macos_minimum.OLDEST_SUPPORTED_MACOS``; build.yml also
+# puts it in the cache key.
+MACOS_DEPLOYMENT_TARGET = "15.0"
+
 FORBIDDEN_WHOLE_FLAGS: frozenset[str] = frozenset(
     {
         "--enable-gpl",
@@ -366,9 +372,17 @@ def _run_checked(
         raise FfmpegLgplError(f"Command failed to start: {command[0]}: {exc}") from exc
 
 
+def build_environment() -> dict[str, str]:
+    """Return the environment for ``configure`` and ``make``."""
+    env = os.environ.copy()
+    if sys.platform == "darwin":
+        env["MACOSX_DEPLOYMENT_TARGET"] = MACOS_DEPLOYMENT_TARGET
+    return env
+
+
 def run_configure_and_build(source_root: Path) -> Path:
     """Run ``configure`` and ``make`` in ``source_root``; return built ``ffmpeg`` path."""
-    env = os.environ.copy()
+    env = build_environment()
     configure_cmd = configure_command()
     LOGGER.info("Running %s in %s", CONFIGURE_LINE, source_root)
     _run_checked(configure_cmd, cwd=source_root, env=env)
@@ -377,7 +391,7 @@ def run_configure_and_build(source_root: Path) -> Path:
     except NotImplementedError:
         cpu_count = 1
     LOGGER.info("Running make -j%s in %s", cpu_count, source_root)
-    _run_checked(["make", f"-j{cpu_count}"], cwd=source_root)
+    _run_checked(["make", f"-j{cpu_count}"], cwd=source_root, env=env)
     built = source_root / ffmpeg_exe_name()
     if not built.is_file():
         raise FfmpegLgplError(f"Build did not produce {built}")

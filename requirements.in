@@ -32,7 +32,8 @@
 # This is a compromise, not a fully patched Qt: 6.11.3 has Qt's fixes up to October 2026
 # and is the last 6.11 release, so later fixes (for example CVE-2026-116337 in Qt Network)
 # need 6.12+. Dependabot and pip-audit may not report Qt flaws for PySide6, so check
-# https://wiki.qt.io/List_of_known_vulnerabilities_in_Qt_products before each release.
+# https://www.qt.io/security-advisories before each release. security/qt-advisories.md
+# lists the flaws still in 6.11.3 and whether the viewer was found to reach them.
 PySide6==6.11.3
 # Stays on pydicom 2.x: pylinac 3.43.2 caps it at `pydicom<3`. This also blocks the
 # imagecodecs (BSD) decoder plugin and highdicom, which need pydicom 3.x. Moving to
