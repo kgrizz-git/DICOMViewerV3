@@ -1,8 +1,12 @@
 # Maintenance Log
 
-**Last updated:** 2026-12-30
+**Last updated:** 2027-01-01
 
 This file records development and repository-maintenance history that is useful to contributors and agents but is not necessarily user-facing release history.
+
+## 2027-01-01
+
+- **Real license-attribution regression test.** Keep the mocked command/error tests, but also run the installed `pip-licenses` through the actual report generator in normal CI. Defusedxml, py-linq, six, and pydicom exercise legacy and declared license-file layouts; compare full text against the installed wheel for each package/version and reject host paths. The check detects the silent missing-text regression in pip-licenses 6.0.2 without changing any dependency pins or license exceptions.
 
 ## 2026-12-30
 
