@@ -18,12 +18,12 @@ publisher in ``STORE_IDENTITY``.
 from __future__ import annotations
 
 import argparse
+import html
 import re
 import shutil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parents[1]
 MSIX_DIR = ROOT / "windows" / "msix"
@@ -140,7 +140,7 @@ def render_manifest(
         "VERSION": to_msix_version(version),
     }
     for key, value in values.items():
-        text = text.replace("{{" + key + "}}", escape(value, {'"': "&quot;"}))
+        text = text.replace("{{" + key + "}}", html.escape(value))
     if "{{" in text:
         raise ValueError("Unresolved placeholder left in manifest template")
     return text
