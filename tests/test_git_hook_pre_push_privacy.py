@@ -210,7 +210,7 @@ def test_tracked_hook_replays_ref_updates_to_all_stdin_consumers() -> None:
 
 
 @pytest.mark.parametrize(
-    "email", ["cursoragent@cursor.com", "noreply@anthropic.com", "NoReply@Anthropic.com"]
+    "email", [*sorted(pre_push.BOT_EMAILS), "NoReply@Anthropic.com"]
 )
 def test_known_bot_emails_are_allowed(tmp_path: Path, email: str) -> None:
     repo = _init_repo(tmp_path, email=email)
@@ -219,7 +219,7 @@ def test_known_bot_emails_are_allowed(tmp_path: Path, email: str) -> None:
 
 @pytest.mark.parametrize(
     "email",
-    ["person@cursor.com", "person@anthropic.com", "xcursoragent@cursor.com", "noreply@anthropic.com.example.test"],
+    ["person@cursor.com", "person@github.com", "person@anthropic.com", "xcursoragent@cursor.com", "noreply@anthropic.com.example.test"],
 )
 def test_bot_allowlist_matches_exact_addresses_only(tmp_path: Path, email: str) -> None:
     repo = _init_repo(tmp_path, email=email)

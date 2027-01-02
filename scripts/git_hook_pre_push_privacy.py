@@ -39,10 +39,17 @@ SENSITIVE_REF = re.compile(
     re.I,
 )
 
-# Coding agents that commit under a shared vendor address. These are public and
+# Coding agents and review bots that commit under a shared vendor address. These are public and
 # identify no person. List exact addresses, never a domain: the same domains
 # also carry real people's work email.
-BOT_EMAILS = frozenset({"cursoragent@cursor.com", "noreply@anthropic.com"})
+BOT_EMAILS = frozenset(
+    {
+        "cursoragent@cursor.com",
+        "kilo@github.com",
+        "noreply@anthropic.com",
+        "noreply@coderabbit.ai",
+    }
+)
 # Includes indented continuation lines, which Git treats as part of the trailer.
 CO_AUTHOR_LINE = re.compile(
     r"^[ \t]*co-authored-by[ \t]*:(.*(?:\n[ \t]+\S.*)*)", re.I | re.M
