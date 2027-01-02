@@ -221,7 +221,16 @@ python scripts/sync_dev_environment.py
 ```
 
 The sync command is the explicit network/install step. It installs
-`requirements-dev.txt` and writes a content-hash stamp inside the ignored venv.
+`requirements-dev.txt` only while the stamp does not match, then verifies
+the venv before writing a content-hash stamp inside the ignored venv. The
+checks audit PySide6/Shiboken RECORD files, compare all installed Qt distribution
+versions against the compiled dev lock (including missing, duplicate, and unlocked
+packages), and run the PySide6/matplotlib import smoke and `pip check`. The two
+known semgrep conflicts are allowlisted; other recognized non-Qt conflicts warn.
+Qt conflicts and unexpected `pip check` output or execution errors fail closed.
+Captured pip output is not replayed. With a current stamp, explicit sync still
+verifies the environment. For a drifted venv, use `pip install -r requirements-dev.txt`
+unconditionally or recreate the venv if packages outside the lock remain.
 After either requirements file changes, direnv reloads and reminds contributors
 to run the command again. A requirements change does **not** require another
 `direnv allow`; approval is required only when `.envrc` itself changes.
