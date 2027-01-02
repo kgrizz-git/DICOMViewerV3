@@ -1,6 +1,6 @@
 # Additional Automated QA Analysis Beyond Pylinac
 
-This document defines additional automated QA analyses that complement pylinac integration in DICOM Viewer V3.
+This document defines additional automated QA analyses that complement pylinac integration in Radish DICOM Viewer.
 
 Focus areas:
 - ACR-style tests that may be partially covered, implementation-dependent, or not directly available via pylinac in the exact form desired.
@@ -32,7 +32,7 @@ Native QA features (CT primitives, MAP mammography scoring, Rose calibration, et
 
 ## 2. Cross-check: ACR documentation vs pylinac (coverage and phantom sizes)
 
-This section summarizes what the **pylinac** and **ACR accreditation support** materials say today, so gaps are explicit when planning DICOM Viewer V3 QA features.
+This section summarizes what the **pylinac** and **ACR accreditation support** materials say today, so gaps are explicit when planning Radish DICOM Viewer QA features.
 
 **Primary references (checked 2026-03-27):**
 - Pylinac ACR module documentation: https://pylinac.readthedocs.io/en/latest/acr.html
@@ -204,7 +204,7 @@ Pylinac today is **not** centered on mammography phantom pipelines. Sites still 
 5. **Protocol-aware trending**  
    - Bucket results by **kVp, filter, target/filter combo, grid yes/no, reconstruction “for processing” vs “for presentation,”** and **laterality** so noise/detail metrics stay comparable.
 
-### 5.3 Integration notes for DICOM Viewer V3
+### 5.3 Integration notes for Radish DICOM Viewer
 
 - **Monochrome2** with **presentation intent** matters: mammography often uses **for-processing** DICOM; avoid mixing presentation-lut mangled images with physics metrics unless intentionally normalized.  
 - Support **large matrix** images with **progressive ROI computation** or downsampled passes for preview.  
@@ -268,7 +268,7 @@ Human scoring uses **fractional points** (e.g. half fiber), **artifact deduction
 
 ### 5.5 Automating “how many fibers / speck groups / masses are visible?”
 
-Because MAP scoring is **defined as a visual judgment**, any algorithm is an **approximation**. A practical DICOM Viewer V3 approach:
+Because MAP scoring is **defined as a visual judgment**, any algorithm is an **approximation**. A practical Radish DICOM Viewer approach:
 
 1. **Phantom preset + registration**  
    - User selects **Small vs Digital** (and vendor SKU); app loads **nominal (x,y)** centers of each fiber cluster, speck group, and mass (from vendor diagram or measured once per institution).  

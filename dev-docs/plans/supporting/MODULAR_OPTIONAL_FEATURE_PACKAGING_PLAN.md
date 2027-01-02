@@ -2,7 +2,7 @@
 
 ## Goal and success criteria
 
-Consider splitting DICOM Viewer V3 into installable feature tiers so users can run a lightweight core viewer and opt into heavier capabilities at install time or later on demand.
+Consider splitting Radish DICOM Viewer into installable feature tiers so users can run a lightweight core viewer and opt into heavier capabilities at install time or later on demand.
 
 Success means:
 

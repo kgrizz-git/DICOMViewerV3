@@ -107,7 +107,7 @@ pylinac `MRUniformityModule` (slice 7 / uniformity offset) already places:
 
 ## Gap summary — not native in pylinac 3.43.2 (viewer or extension candidates)
 
-| Gap | Priority for DICOM Viewer V3 | Planned handling |
+| Gap | Priority for Radish DICOM Viewer | Planned handling |
 |-----|------------------------------|------------------|
 | **MRI SNR** (ACR-style uncorrected ratio; NEMA adds 0.655) | **High** — user request | **Phase 6 shipped** — live harvest in `run_acr_mri_large_analysis`; export in flatten/CSV/XLSX |
 | **CT image thickness** (pylinac `ACRCT` has no ramp module) | Low (P2) | **No CT SNR.** Nominal DICOM `SliceThickness` harvest tracked in `TO_DO.md`; ACR Module 1 ramp measurement remains catalog **C6**. |

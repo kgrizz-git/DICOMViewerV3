@@ -1,6 +1,6 @@
 # PyLinac flexibility: bottlenecks, parameters, and integration workarounds
 
-This note is for **DICOM Viewer V3** developers extending the Stage 1 **`src/qa`** pylinac path. It summarizes where stock pylinac is strict, what is already tunable via **public API**, and how we can **relax gates responsibly** (wrapper logic, monkey-patches, small forks, or site-specific constants).
+This note is for **Radish DICOM Viewer** developers extending the Stage 1 **`src/qa`** pylinac path. It summarizes where stock pylinac is strict, what is already tunable via **public API**, and how we can **relax gates responsibly** (wrapper logic, monkey-patches, small forks, or site-specific constants).
 
 **Related:** [PYLINAC_INTEGRATION_OVERVIEW.md](PYLINAC_INTEGRATION_OVERVIEW.md) (integration scope + reproducibility guidance §2.4), [AUTOMATED_QA_ADDITIONAL_ANALYSIS.md](AUTOMATED_QA_ADDITIONAL_ANALYSIS.md) (physics gaps), [plans/completed/PYLINAC_AND_AUTOMATED_QA_STAGE1_PLAN.md](../plans/completed/PYLINAC_AND_AUTOMATED_QA_STAGE1_PLAN.md) (Stage 1 checklist), [plans/completed/PYLINAC_SCAN_EXTENT_TOLERANCE_AND_REPRODUCIBILITY_PLAN.md](../plans/completed/PYLINAC_SCAN_EXTENT_TOLERANCE_AND_REPRODUCIBILITY_PLAN.md) (vanilla default + optional extent tolerance + JSON profile).
 
@@ -110,7 +110,7 @@ Upstream is **BSD-3-Clause**; forking is allowed but increases maintenance (merg
 
 ---
 
-## 5. DICOM Viewer V3 implementation sketch
+## 5. Radish DICOM Viewer implementation sketch
 
 1. **Preflight:** Compute `z_min`, `z_max` along slice normal (reuse preflight helpers); compare to **required span** from default or user-edited offsets (100 mm for stock ACR CT from module 1).
 2. **Primary path:** Call stock `analyze()`.

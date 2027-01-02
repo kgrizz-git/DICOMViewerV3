@@ -90,7 +90,7 @@ success/fail, **pixel array SHA-256** (or tolerance metric), decode time, visual
 - [ ] Spike `python-gdcm` install on Win/macOS/Linux for target Python (3.11/3.12); confirm
       wheel availability (packaging is the usual blocker, not code).
 - [ ] Confirm pydicom selects the `gdcm` plugin for the target syntaxes; re-run corpus + diff.
-- [ ] **Validate frozen-build discovery** of GDCM native libs via PyInstaller (`DICOMViewerV3.spec`)
+- [ ] **Validate frozen-build discovery** of GDCM native libs via PyInstaller (`RadishDICOMViewer.spec`)
       — decode from a built executable, not just the venv. Record bundle-size delta.
 - [ ] Review the exact GDCM wheel/native-library notices in each release asset with the compliance plan.
 
@@ -155,7 +155,7 @@ success/fail, **pixel array SHA-256** (or tolerance metric), decode time, visual
 | `src/core/` decoder-capability helper | **New** — UID→support mapping + messages |
 | `dev-docs/info/dependency_license_policy.json` | Remove GPL exception |
 | `tests/` | Corpus regression test + fixtures |
-| `DICOMViewerV3.spec` | GDCM native libs in `datas`/`binaries` (if Option C) |
+| `RadishDICOMViewer.spec` | GDCM native libs in `datas`/`binaries` (if Option C) |
 | strategy doc, `BUNDLED_PACKAGES_AND_FONTS_LICENSES.md`, readiness gate | Record outcome |
 
 ## Results log
@@ -268,7 +268,7 @@ These came out of the 2026-06-13 spike and should be done before final productio
 release, but do not change the recommendation (GDCM):
 
 1. **Frozen-build validation (highest priority of these).** Confirm `python-gdcm` native libs
-   load from a PyInstaller build (`DICOMViewerV3.spec`), decoding the corpus from the packaged
+   load from a PyInstaller build (`RadishDICOMViewer.spec`), decoding the corpus from the packaged
    exe — not just the venv. Record bundle-size delta. This is the one open item that could still
    change the decision.
 2. ~~**`.57` and `.81` corpus fixtures.**~~ **DONE 2026-06-14** — `.57` generated via GDCM

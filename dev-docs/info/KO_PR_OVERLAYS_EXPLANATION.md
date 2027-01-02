@@ -1,6 +1,6 @@
 # KO Objects, PR Objects, and Embedded Overlays in DICOM
 
-> **Also see:** [DICOM_GSPS_KO_SECONDARY_CAPTURE.md](DICOM_GSPS_KO_SECONDARY_CAPTURE.md) for GSPS/KO/SC concepts, PACS export plans, and **current read/write/display status** in DICOM Viewer V3 (including Secondary Capture and fusion save).
+> **Also see:** [DICOM_GSPS_KO_SECONDARY_CAPTURE.md](DICOM_GSPS_KO_SECONDARY_CAPTURE.md) for GSPS/KO/SC concepts, PACS export plans, and **current read/write/display status** in Radish DICOM Viewer (including Secondary Capture and fusion save).
 
 This document explains the three different ways annotations and overlays can be stored in DICOM: Key Object Selection Documents (KO objects), Presentation State files (PR objects), and embedded overlays.
 
@@ -12,7 +12,7 @@ DICOM provides multiple mechanisms for storing annotations, measurements, and gr
 2. **PR Objects (Presentation State Files)**: Separate DICOM files that reference images and contain graphic annotations and display settings
 3. **KO Objects (Key Object Selection Documents)**: Separate DICOM files that reference images and contain measurements/text annotations
 
-All three types are automatically processed by the DICOM Viewer when displaying images.
+All three types are automatically processed by the Radish DICOM Viewer when displaying images.
 
 ---
 
@@ -192,7 +192,7 @@ When displaying an image, the viewer processes annotations in this order:
 
 ---
 
-## Implementation in DICOM Viewer
+## Implementation in Radish DICOM Viewer
 
 The viewer automatically:
 

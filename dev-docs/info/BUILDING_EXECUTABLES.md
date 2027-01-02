@@ -1,8 +1,8 @@
-# Building Executables for DICOM Viewer V3
+# Building Executables for Radish DICOM Viewer
 
 **Last updated:** 2027-01-01
 
-This guide explains how to compile the DICOM Viewer V3 application into standalone executables for macOS, Windows, and Linux.
+This guide explains how to compile the Radish DICOM Viewer application into standalone executables for macOS, Windows, and Linux.
 
 ## Overview
 
@@ -34,17 +34,17 @@ pip install pyinstaller
 
 ## Step 2: PyInstaller Spec File
 
-A `DICOMViewerV3.spec` file is already included in the project root. This file configures how PyInstaller builds the executable.
+A `RadishDICOMViewer.spec` file is already included in the project root. This file configures how PyInstaller builds the executable.
 
 **Note:** The spec file is already created and ready to use. You can skip to Step 3 if you want to use the default configuration, or modify the spec file if you need custom settings.
 
 ### Spec File Location
 
-The spec file is located at: `DICOMViewerV3.spec` in the project root directory.
+The spec file is located at: `RadishDICOMViewer.spec` in the project root directory.
 
 ### Version Control Note
 
-**Important:** The project's `.gitignore` file currently includes `*.spec`, which ignores all spec files. However, `DICOMViewerV3.spec` should be committed to version control because:
+**Important:** The project's `.gitignore` file currently includes `*.spec`, which ignores all spec files. However, `RadishDICOMViewer.spec` should be committed to version control because:
 
 - It's required for GitHub Actions automated builds
 - It ensures reproducible builds across team members
@@ -52,18 +52,18 @@ The spec file is located at: `DICOMViewerV3.spec` in the project root directory.
 
 To include the spec file in Git despite the ignore pattern, use:
 ```bash
-git add -f DICOMViewerV3.spec
+git add -f RadishDICOMViewer.spec
 ```
 
 See the "Version Control Considerations" section below for more details.
 
-### Spec file layout (authoritative source: `DICOMViewerV3.spec`)
+### Spec file layout (authoritative source: `RadishDICOMViewer.spec`)
 
 Do not copy stale excerpts into docs—the real file at the repo root is the source of truth. At a high level it defines:
 
 - **`IS_DARWIN` / `USE_UPX`:** On macOS, **`upx=False`** on `EXE` and `COLLECT` (`USE_UPX = not IS_DARWIN`) so Mach-O layouts stay compatible with **codesign** and **notarization**; Windows/Linux keep UPX when the tool is installed.
 - **`Analysis`:** `main.py` via absolute paths, `pathex` including `src/`, `datas` for `resources/`, a long explicit **`hiddenimports`** list (GUI/core/utils, pydicom, codecs, **`matplotlib.backends.backend_qtagg`**, PySide6, etc.), and **`excludes`** for `*.tests` (including **`pylinac.tests`** / common stack test packages when present), **`PIL.ImageTk` / `PIL._tkinter_finder`** (Tk unused; **`PIL.Image`** stays for I/O), plus shared lists in **`scripts/pyinstaller_exclude_lists.py`** (matplotlib backend/writer trims including non-`qtagg` Qt/cairo paths). The historical macOS-only PySide6 submodule trims (WebEngine, Multimedia, **QtPdf**, 3D/Quick, etc.) were a `PYINSTALLER_MACOS_SLIM` opt-in that measured **0 MB saved** (same-commit macOS A/B: 1,178,268 KB for both standard and slim `.app`) and were **retired 2026-08-22** (D1) — the names were never collected by the import graph, so removing the flag changed nothing. **`tests/test_pyinstaller_exclude_audit.py`** still fails CI if `src/` or `tests/` imports any excluded matplotlib backend, excluded PIL Tk helper, or any shared-listed module (AST scan; does not inspect third-party wheels). Size baselines / per-OS **`du`**: **`dev-docs/info/PYINSTALLER_BUNDLE_SIZE_AND_BASELINES.md`**.
-- **Distribution shape:** `EXE` with **`exclude_binaries=True`**, then **`COLLECT`**, then **`BUNDLE`** for **`DICOMViewerV3.app`** on macOS.
+- **Distribution shape:** `EXE` with **`exclude_binaries=True`**, then **`COLLECT`**, then **`BUNDLE`** for **`RadishDICOMViewer.app`** on macOS.
 
 Truncated excerpt (structure only—see the spec for the full lists):
 
@@ -82,7 +82,7 @@ a = Analysis(
 
 exe = EXE(..., exclude_binaries=True, upx=USE_UPX, console=False, ...)
 coll = COLLECT(exe, a.binaries, ..., upx=USE_UPX, ...)
-app = BUNDLE(coll, name="DICOMViewerV3.app", ...)
+app = BUNDLE(coll, name="RadishDICOMViewer.app", ...)
 ```
 
 ### Spec File Options Explained
@@ -90,7 +90,7 @@ app = BUNDLE(coll, name="DICOMViewerV3.app", ...)
 - **`datas`**: Includes non-Python files (like images, data files) that need to be bundled
 - **`hiddenimports`**: Explicitly includes modules that PyInstaller might not automatically detect
 - **`console=False`**: Creates a windowed application (no console window). Set to `True` for debugging
-- **`upx`**: In `DICOMViewerV3.spec`, **`EXE` and `COLLECT` use `upx=USE_UPX`** where **`USE_UPX = not IS_DARWIN`**: UPX runs on Windows/Linux when the tool is installed; on **macOS UPX is off** because packed Mach-O often breaks or complicates **codesign**, **stapling**, and **notarization** (see **`dev-docs/info/CODE_SIGNING_AND_NOTARIZATION.md`**).
+- **`upx`**: In `RadishDICOMViewer.spec`, **`EXE` and `COLLECT` use `upx=USE_UPX`** where **`USE_UPX = not IS_DARWIN`**: UPX runs on Windows/Linux when the tool is installed; on **macOS UPX is off** because packed Mach-O often breaks or complicates **codesign**, **stapling**, and **notarization** (see **`dev-docs/info/CODE_SIGNING_AND_NOTARIZATION.md`**).
 - **`icon`**: Path to an icon file (`.ico` for Windows, `.icns` for macOS)
 
 ### macOS PySide6 submodule excludes (retired — historical note)
@@ -99,33 +99,33 @@ The **`PYINSTALLER_MACOS_SLIM`** env flag and its **`MACOS_PYSIDE6_MODULE_EXCLUD
 
 ## Step 3: Build Executables
 
-**Note:** Make sure you've installed the build requirements (Step 1) and that the `DICOMViewerV3.spec` file exists in the project root before proceeding.
+**Note:** Make sure you've installed the build requirements (Step 1) and that the `RadishDICOMViewer.spec` file exists in the project root before proceeding.
 
-**CI vs local checks:** The **Build Executables** workflow runs a **full** `pyinstaller DICOMViewerV3.spec --clean --noconfirm` on **Windows, macOS, and Ubuntu** on every run. Locally you can sanity-check the toolchain without a full freeze:
+**CI vs local checks:** The **Build Executables** workflow runs a **full** `pyinstaller RadishDICOMViewer.spec --clean --noconfirm` on **Windows, macOS, and Ubuntu** on every run. Locally you can sanity-check the toolchain without a full freeze:
 
 ```bash
 pyinstaller --version
 python -m pytest tests/test_pyinstaller_exclude_audit.py -v
 ```
 
-A full local `pyinstaller DICOMViewerV3.spec --clean --noconfirm` remains the definitive check that the spec and hooks resolve on your machine.
+A full local `pyinstaller RadishDICOMViewer.spec --clean --noconfirm` remains the definitive check that the spec and hooks resolve on your machine.
 
 ### LGPL FFmpeg for cine export (release freezes)
 
 **File → Export Cine As…** AVI/MP4/MPG needs an FFmpeg CLI. The pinned **`imageio-ffmpeg`** wheel ships a **GPL** binary that PyInstaller must **not** bundle.
 
 1. **Release / CI:** Run `python scripts/build_lgpl_ffmpeg.py build` before `pyinstaller` (the **Build Executables** workflow does this). It stages `build/ffmpeg-lgpl/ffmpeg` (or `ffmpeg.exe`), `COPYING.LGPLv2.1`, optional `COPYING.LGPLv3` when the configuration includes `--enable-version3`, and `ffmpeg-lgpl-build-manifest.txt`.
-2. **Spec:** `DICOMViewerV3.spec` drops `imageio_ffmpeg/binaries/*` from the analysis output and, when the staged executable exists, adds `ffmpeg/` datas (executable plus any staged license/manifest files that are present).
+2. **Spec:** `RadishDICOMViewer.spec` drops `imageio_ffmpeg/binaries/*` from the analysis output and, when the staged executable exists, adds `ffmpeg/` datas (executable plus any staged license/manifest files that are present).
 3. **Runtime:** Frozen builds resolve the CLI at `sys._MEIPASS/ffmpeg/ffmpeg` (or `ffmpeg.exe` on Windows). Confirm that path on each OS when validating a freeze.
 4. **Post-freeze checks:** Ensure `dist/` contains no `imageio_ffmpeg/binaries/ffmpeg*` and run the bundled `ffmpeg -version` (CI enforces non-GPL configure flags).
-5. **macOS target:** On a Mac, the build sets `MACOSX_DEPLOYMENT_TARGET` to `MACOS_DEPLOYMENT_TARGET` in the script (macOS 15.0). Without it, FFmpeg targets the build machine's own macOS. `scripts/check_macos_minimum.py dist/DICOMViewerV3.app` checks the finished app, and `build.yml` runs it before signing.
+5. **macOS target:** On a Mac, the build sets `MACOSX_DEPLOYMENT_TARGET` to `MACOS_DEPLOYMENT_TARGET` in the script (macOS 15.0). Without it, FFmpeg targets the build machine's own macOS. `scripts/check_macos_minimum.py dist/RadishDICOMViewer.app` checks the finished app, and `build.yml` runs it before signing.
 6. **Local zero-binary freeze:** You may run PyInstaller without running the LGPL build; cine video formats will be unavailable unless the user supplies `ffmpeg` on `PATH` or via **`IMAGEIO_FFMPEG_EXE`**. GIF still works.
 
 Packager notice (tarball URL, digest, configure line): **`resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md`**. Regenerate **`THIRD_PARTY_LICENSES.md`** at release (`python scripts/generate_third_party_licenses.py --release`); it is gitignored.
 
 ### License texts and the VTK font
 
-`DICOMViewerV3.spec` runs two steps after the analysis:
+`RadishDICOMViewer.spec` runs two steps after the analysis:
 
 - **License texts:** `scripts/collect_bundled_licenses.py` adds a license text for every packaged library and system component. If the build stops with "License texts are incomplete", each line names a component and what to do. See [the inventory](BUNDLED_PACKAGES_AND_FONTS_LICENSES.md#license-texts-in-the-packaged-app). Outside CI this is only a warning; don't distribute such a build.
 - **VTK font:** `scripts/blank_vtk_font.py` packages a copy of VTK's text library without its "Arial" font. If the build stops with "Expected 4 files of VTK's Arial font", a VTK update changed the font data; check the new version before you change the script. To check a finished build, run `python scripts/blank_vtk_font.py --check dist`.
@@ -135,31 +135,31 @@ Packager notice (tarball URL, digest, configure line): **`resources/licenses/FFM
 1. Navigate to the project root directory
 2. Run PyInstaller:
    ```bash
-   pyinstaller DICOMViewerV3.spec
+   pyinstaller RadishDICOMViewer.spec
    ```
-3. The executable will be created at `dist/DICOMViewerV3.app`
+3. The executable will be created at `dist/RadishDICOMViewer.app`
 
 #### Measuring macOS bundle size
 
 After a local or CI build, measure the `.app` and drill into the bundle layout (same pattern as the **Build Executables** workflow **Log distribution sizes** step on **macos-latest**).
 
-**One-shot script (macOS/Linux/WSL with `bash`):** from the repo root, after a successful `pyinstaller DICOMViewerV3.spec`:
+**One-shot script (macOS/Linux/WSL with `bash`):** from the repo root, after a successful `pyinstaller RadishDICOMViewer.spec`:
 
 ```bash
 bash scripts/report-macos-bundle-size.sh
-# Optional: bash scripts/report-macos-bundle-size.sh path/to/DICOMViewerV3.app
+# Optional: bash scripts/report-macos-bundle-size.sh path/to/RadishDICOMViewer.app
 ```
 
 **Copy-paste commands:**
 
 ```bash
-du -sh dist/DICOMViewerV3.app
-du -sh dist/DICOMViewerV3.app/Contents/* | sort -h
-du -sh dist/DICOMViewerV3.app/Contents/MacOS/* 2>/dev/null | sort -h
-du -sh dist/DICOMViewerV3.app/Contents/Frameworks/* 2>/dev/null | sort -h
+du -sh dist/RadishDICOMViewer.app
+du -sh dist/RadishDICOMViewer.app/Contents/* | sort -h
+du -sh dist/RadishDICOMViewer.app/Contents/MacOS/* 2>/dev/null | sort -h
+du -sh dist/RadishDICOMViewer.app/Contents/Frameworks/* 2>/dev/null | sort -h
 # Largest children first (quick regression hints; CI logs the same idea for Frameworks/Resources)
-du -sh dist/DICOMViewerV3.app/Contents/Frameworks/* 2>/dev/null | sort -hr | head -10
-du -sh dist/DICOMViewerV3.app/Contents/Resources/* 2>/dev/null | sort -hr | head -10
+du -sh dist/RadishDICOMViewer.app/Contents/Frameworks/* 2>/dev/null | sort -hr | head -10
+du -sh dist/RadishDICOMViewer.app/Contents/Resources/* 2>/dev/null | sort -hr | head -10
 ```
 
 Use these to spot regressions (Qt frameworks, `Resources`, etc.) without uploading extra artifacts.
@@ -175,7 +175,7 @@ To create a distributable DMG file for macOS:
 
 2. Create the DMG:
    ```bash
-   create-dmg dist/DICOMViewerV3.app dist/
+   create-dmg dist/RadishDICOMViewer.app dist/
    ```
 
 ### For Windows
@@ -183,9 +183,9 @@ To create a distributable DMG file for macOS:
 1. Navigate to the project root directory
 2. Run PyInstaller:
    ```bash
-   pyinstaller DICOMViewerV3.spec
+   pyinstaller RadishDICOMViewer.spec
    ```
-3. On Windows, PyInstaller outputs a **folder** `dist/DICOMViewerV3/` containing `DICOMViewerV3.exe` and dependencies (see **Verify executable** in `.github/workflows/build.yml`).
+3. On Windows, PyInstaller outputs a **folder** `dist/RadishDICOMViewer/` containing `RadishDICOMViewer.exe` and dependencies (see **Verify executable** in `.github/workflows/build.yml`).
 
 #### Adding an Icon (Optional)
 
@@ -201,9 +201,9 @@ To create a distributable DMG file for macOS:
 1. Navigate to the project root directory
 2. Run PyInstaller:
    ```bash
-   pyinstaller DICOMViewerV3.spec
+   pyinstaller RadishDICOMViewer.spec
    ```
-3. The executable will be created at `dist/DICOMViewerV3` (executable file)
+3. The executable will be created at `dist/RadishDICOMViewer` (executable file)
 
 ### Decoder fixture smoke (all platforms)
 
@@ -214,9 +214,9 @@ After a local or CI PyInstaller build, validate that compressed-pixel decoders (
 python src/main.py --decoder-fixture-smoke tests/fixtures/dicom_decoder
 
 # Frozen executable (path varies by platform):
-dist/DICOMViewerV3/DICOMViewerV3.exe --decoder-fixture-smoke tests/fixtures/dicom_decoder   # Windows
-dist/DICOMViewerV3.app/Contents/MacOS/DICOMViewerV3 --decoder-fixture-smoke tests/fixtures/dicom_decoder   # macOS
-dist/DICOMViewerV3/DICOMViewerV3 --decoder-fixture-smoke tests/fixtures/dicom_decoder   # Linux
+dist/RadishDICOMViewer/RadishDICOMViewer.exe --decoder-fixture-smoke tests/fixtures/dicom_decoder   # Windows
+dist/RadishDICOMViewer.app/Contents/MacOS/RadishDICOMViewer --decoder-fixture-smoke tests/fixtures/dicom_decoder   # macOS
+dist/RadishDICOMViewer/RadishDICOMViewer --decoder-fixture-smoke tests/fixtures/dicom_decoder   # Linux
 ```
 
 The command prints JSON with `passed: true` when all nine reviewed synthetic fixtures decode to the expected pixel hashes. It also enforces the exact allowlisted GDCM stderr diagnostic for the 12-bit JPEG Extended fixture. No paths or PHI appear in the output.
@@ -234,7 +234,7 @@ python scripts/check_frozen_decoder.py \
 For release evidence, inventory GDCM assets in the bundle:
 
 ```bash
-python scripts/report_gdcm_bundle_inventory.py dist/DICOMViewerV3
+python scripts/report_gdcm_bundle_inventory.py dist/RadishDICOMViewer
 ```
 
 See [`GDCM_DECODER_PRODUCTIONIZATION_PLAN.md`](../plans/supporting/GDCM_DECODER_PRODUCTIONIZATION_PLAN.md) for the full release-validation checklist.
@@ -265,7 +265,7 @@ For maximum portability on Linux, you can create an AppImage:
 For distribution outside the Mac App Store, you should code sign your application:
 
 ```bash
-codesign --deep --force --verify --verbose --timestamp --sign "Developer ID Application: Your Name" dist/DICOMViewerV3.app
+codesign --deep --force --verify --verbose --timestamp --sign "Developer ID Application: Your Name" dist/RadishDICOMViewer.app
 ```
 
 **Requirements:**
@@ -279,7 +279,7 @@ For macOS Catalina (10.15) and later, you may need to notarize your application 
 1. Create an app-specific password in your Apple ID account
 2. Notarize using `xcrun notarytool`:
    ```bash
-   xcrun notarytool submit dist/DICOMViewerV3.app \
+   xcrun notarytool submit dist/RadishDICOMViewer.app \
        --apple-id your@email.com \
        --team-id YOUR_TEAM_ID \
        --password YOUR_APP_SPECIFIC_PASSWORD \
@@ -288,7 +288,7 @@ For macOS Catalina (10.15) and later, you may need to notarize your application 
 
 3. Staple the notarization ticket:
    ```bash
-   xcrun stapler staple dist/DICOMViewerV3.app
+   xcrun stapler staple dist/RadishDICOMViewer.app
    ```
 
 ### Windows
@@ -308,8 +308,8 @@ Code signing is tracked as a commercial-release item — see [`COMMERCIAL_RELEAS
    - **OV (Organization Validation)** certs — ~$150–300/year (Microsoft's current guidance, 2026-11). Private key must live on an HSM/USB token (CA/Browser Forum rule since June 2023). Standard Authenticode tool: `signtool sign /fd sha256 /tr <timestamp-url> /td sha256 ...`.
    - **EV (Extended Validation)** certs — ~$400+/year, hardware-token/HSM only.
    - **SmartScreen reality (verified 2026-09, [Microsoft SmartScreen reputation doc](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)):** SmartScreen is publisher-certificate + file-hash reputation-based. **For a new publisher certificate:** a signed app still shows a warning until reputation accumulates, and per Microsoft *"EV certificates no longer bypass SmartScreen"* — paying a premium for EV **solely** to avoid SmartScreen is no longer justified. Signing is still worthwhile (verified publisher name shown; with a *consistent* identity, certificate reputation can carry across releases so later signed builds may see no warning), but for a new certificate neither OV nor EV removes the first-launch warning on day one.
-   - Note on **UPX** (`DICOMViewerV3.spec` sets `USE_UPX = not IS_DARWIN`): UPX-compressed binaries *can* be Authenticode-signed, but the order matters — **pack with UPX first, then sign, then never touch the file again** (post-signature modifications invalidate the signature). Expect somewhat harsher AV heuristics on UPX-packed binaries regardless; if false positives become a problem, `USE_UPX=False` (larger `dist/`) is the fallback.
-   - Our layout is **one-folder**, so signing covers all `*.exe` / `*.dll` / pyd binaries in `dist/DICOMViewerV3/`, not just the launcher; use `signtool` with recursive enumeration (or script it) — see also onefile discussion in Step 5.
+   - Note on **UPX** (`RadishDICOMViewer.spec` sets `USE_UPX = not IS_DARWIN`): UPX-compressed binaries *can* be Authenticode-signed, but the order matters — **pack with UPX first, then sign, then never touch the file again** (post-signature modifications invalidate the signature). Expect somewhat harsher AV heuristics on UPX-packed binaries regardless; if false positives become a problem, `USE_UPX=False` (larger `dist/`) is the fallback.
+   - Our layout is **one-folder**, so signing covers all `*.exe` / `*.dll` / pyd binaries in `dist/RadishDICOMViewer/`, not just the launcher; use `signtool` with recursive enumeration (or script it) — see also onefile discussion in Step 5.
 3. **Azure Artifact Signing (formerly Trusted Signing) — recommended low-cost option** ([overview](https://learn.microsoft.com/en-us/azure/artifact-signing/overview), [quickstart](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart)). Microsoft's fully managed CA: certificates live in FIPS 140-3 HSMs. Pricing (2026-12): ≈**$9.99/month Basic (5,000 signatures)** / $99.99/month Premium (100,000), no pro-rata, requires a paid Azure subscription. Important: per Microsoft's docs, its certificates **also accumulate SmartScreen reputation over time** (no instant bypass) — the advantages here are low cost, no hardware token, and CI-friendly digest signing via the [azure/artifact-signing-action](https://github.com/Azure/artifact-signing-action) GitHub Action (Windows-hosted runners only, OIDC with `id-token: write`) — no PFX secrets to store. Availability (2026-12): **individuals USA/Canada only; organizations USA, Canada, EU, UK**. The most practical route for this repo if we're a US/Canada individual; OV cert if not.
 4. **SignPath — free for vetted open-source projects** ([SignPath open source/community program](https://signpath.io/solutions/open-source-community)). Managed signing-as-a-service with CI connectors (GitHub Actions), policy enforcement, audit trail, and Authenticode support — $0 for approved OSS projects (OSI-approved license, public repo, manual approval per release). Note the signing identity is the SignPath Foundation, so reputation accrues to their publisher identity.
 
@@ -318,7 +318,7 @@ Code signing is tracked as a commercial-release item — see [`COMMERCIAL_RELEAS
 **If/when signing is adopted (high-level steps):**
 
 1. Acquire the cert/service (options above; for Artifact Signing: create account → identity validation → Public Trust certificate profile → assign `Artifact Signing Certificate Profile Signer` role).
-2. Authenticode-sign every binary in `dist/DICOMViewerV3/` and any installer (e.g. MSI), always with an RFC 3161 timestamp server (`/tr http://timestamp.digicert.com /td sha256`) so the signature outlives the cert. An ordinary ZIP is not Authenticode-signable — publish a detached signature or a SHA-256 checksum file alongside the zip instead.
+2. Authenticode-sign every binary in `dist/RadishDICOMViewer/` and any installer (e.g. MSI), always with an RFC 3161 timestamp server (`/tr http://timestamp.digicert.com /td sha256`) so the signature outlives the cert. An ordinary ZIP is not Authenticode-signable — publish a detached signature or a SHA-256 checksum file alongside the zip instead.
 3. Extend `.github/workflows/build.yml` — for Artifact Signing, add the `azure/artifact-signing-action@v2` step on `windows-latest` with OIDC (`id-token: write`) and Azure credentials stored as repo secrets; never commit a PFX or password.
 4. Bump/release per [RELEASING.md](../RELEASING.md) and update this doc.
 
@@ -391,7 +391,7 @@ Consider creating distribution packages:
 
 ## Step 5: One-File vs One-Folder Distribution
 
-The project’s **`DICOMViewerV3.spec`** already uses a **one-folder** (`onedir`) layout: `EXE` with **`exclude_binaries=True`**, then **`COLLECT`**, then **`BUNDLE`** on macOS. Distribute the whole `dist/DICOMViewerV3/` directory (or the `.app` on macOS). The **Build Executables** workflow already packages this as a portable, no-install zip (`DICOMViewerV3-<version>-Windows.zip` — extract and run `DICOMViewerV3\DICOMViewerV3.exe`; no administrator rights required). The zip also carries `CHANGELOG.md` and a third-party notice at its root.
+The project’s **`RadishDICOMViewer.spec`** already uses a **one-folder** (`onedir`) layout: `EXE` with **`exclude_binaries=True`**, then **`COLLECT`**, then **`BUNDLE`** on macOS. Distribute the whole `dist/RadishDICOMViewer/` directory (or the `.app` on macOS). The **Build Executables** workflow already packages this as a portable, no-install zip (`RadishDICOMViewer-<version>-Windows.zip` — extract and run `RadishDICOMViewer\RadishDICOMViewer.exe`; no administrator rights required). The zip also carries `CHANGELOG.md` and a third-party notice at its root.
 
 The structural idea for the shipped one-folder build matches:
 
@@ -401,11 +401,11 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='DICOMViewerV3',
+    name='RadishDICOMViewer',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,  # DICOMViewerV3.spec uses upx=USE_UPX (UPX off on macOS)
+    upx=True,  # RadishDICOMViewer.spec uses upx=USE_UPX (UPX off on macOS)
     console=False,
 )
 
@@ -415,15 +415,15 @@ coll = COLLECT(
     a.zipfiles,
     a.datas,
     strip=False,
-    upx=True,  # DICOMViewerV3.spec uses upx=USE_UPX
+    upx=True,  # RadishDICOMViewer.spec uses upx=USE_UPX
     upx_exclude=[],
-    name='DICOMViewerV3',
+    name='RadishDICOMViewer',
 )
 ```
 
 ### Onefile investigation (2026-09): could we ship a single `.exe`?
 
-We investigated switching the Windows build to PyInstaller **onefile** mode (a single `DICOMViewerV3.exe` users can copy anywhere). Summary: **feasible but not currently recommended**; the existing one-folder zip is already fully portable and avoids the onefile trade-offs below.
+We investigated switching the Windows build to PyInstaller **onefile** mode (a single `RadishDICOMViewer.exe` users can copy anywhere). Summary: **feasible but not currently recommended**; the existing one-folder zip is already fully portable and avoids the onefile trade-offs below.
 
 **Pros** ([PyInstaller docs — What PyInstaller Does and How It Does It](https://pyinstaller.org/en/stable/operating-mode.html)):
 
@@ -443,9 +443,9 @@ We investigated switching the Windows build to PyInstaller **onefile** mode (a s
 
 **Work required if we ever adopt onefile (Windows only):**
 
-1. **Spec change** in `DICOMViewerV3.spec`: build a platform-conditional onefile `EXE` — remove `exclude_binaries=True`, pass `a.binaries`, `a.zipfiles`, `a.datas` directly to `EXE`, and skip `COLLECT`/`BUNDLE` on Windows. Keep the current one-folder path for macOS (and probably Linux/AppImage).
-2. **CI updates** in `.github/workflows/build.yml`: the Windows *Verify executable* step expects `dist/DICOMViewerV3/DICOMViewerV3.exe`; onefile outputs `dist/DICOMViewerV3.exe`. The packaging step (`python -m zipfile -c ... dist/DICOMViewerV3`) and artifact upload would need a onefile variant (or skip zipping and upload the raw exe).
-3. **Smoke-test path updates**: the decoder fixture smoke and GDCM inventory commands in this doc reference the one-folder path; onefile would run `dist/DICOMViewerV3.exe --decoder-fixture-smoke tests/fixtures/dicom_decoder`.
+1. **Spec change** in `RadishDICOMViewer.spec`: build a platform-conditional onefile `EXE` — remove `exclude_binaries=True`, pass `a.binaries`, `a.zipfiles`, `a.datas` directly to `EXE`, and skip `COLLECT`/`BUNDLE` on Windows. Keep the current one-folder path for macOS (and probably Linux/AppImage).
+2. **CI updates** in `.github/workflows/build.yml`: the Windows *Verify executable* step expects `dist/RadishDICOMViewer/RadishDICOMViewer.exe`; onefile outputs `dist/RadishDICOMViewer.exe`. The packaging step (`python -m zipfile -c ... dist/RadishDICOMViewer`) and artifact upload would need a onefile variant (or skip zipping and upload the raw exe).
+3. **Smoke-test path updates**: the decoder fixture smoke and GDCM inventory commands in this doc reference the one-folder path; onefile would run `dist/RadishDICOMViewer.exe --decoder-fixture-smoke tests/fixtures/dicom_decoder`.
 4. **App-code check**: resource loading already resolves `sys._MEIPASS` for bundled resources (`gui/main_window_theme.py` and similar loaders), which works identically in onefile — spot-check on a real build before shipping.
 5. **Re-verify AV/SmartScreen behaviour** on the packed onefile exe and measure startup regression on a cold machine.
 6. **Security posture note**: the [PHI/PII guardrails](../PHI_PII_REPOSITORY_GUARDRAILS.md) and release reporting assume a one-folder layout for bundle inventory (`scripts/report_gdcm_bundle_inventory.py`). The script itself is layout-agnostic (it walks a directory), but a onefile build has no static directory to point it at — inventory would need to run against a one-folder build or an extracted `_MEI*` dir, so keep shipping one-folder for release evidence.
@@ -463,7 +463,7 @@ If you want to quickly test without using the spec file (though the spec file is
 
 2. Then run PyInstaller directly:
    ```bash
-   pyinstaller --name=DICOMViewerV3 \
+   pyinstaller --name=RadishDICOMViewer \
        --windowed \
        --add-data "resources:resources" \
        --hidden-import=pydicom \
@@ -474,7 +474,7 @@ If you want to quickly test without using the spec file (though the spec file is
        src/main.py
    ```
 
-This creates a basic executable. The spec file approach (using `DICOMViewerV3.spec`) is recommended for production builds as it provides more control and is already configured for this project.
+This creates a basic executable. The spec file approach (using `RadishDICOMViewer.spec`) is recommended for production builds as it provides more control and is already configured for this project.
 
 ## Step 7: Automated Builds with GitHub Actions
 
@@ -530,7 +530,7 @@ A GitHub Actions workflow file is already included in the project at `.github/wo
 
 1. **Trigger automatically** when you push a version tag (e.g., `v1.0.0`)
 2. **Build on all platforms** simultaneously (Windows, macOS, Linux)
-3. **Upload artifacts** (**30-day** **`retention-days`** in **`build.yml`**; see **`dev-docs/info/GITHUB_ACTIONS_STORAGE_AND_BILLING.md`** for **GB-hour** artifact storage on small plans) for tag pushes and manual runs **without** **Publish to a GitHub Release** checked — **skipped** when a manual run publishes a release. Platform-specific artifact paths: **Windows** `dist/DICOMViewerV3*` (one-folder PyInstaller output; release assets use a **`DICOMViewerV3-*-Windows.zip`** instead), **macOS** a `.dmg` containing `DICOMViewerV3.app` plus the release documents, **Linux** the `.AppImage`. PyInstaller’s **`build/`** folder is **never** uploaded — reproduce analysis issues locally. Per-OS size commands and a **baseline table** template: **`dev-docs/info/PYINSTALLER_BUNDLE_SIZE_AND_BASELINES.md`**. **GitHub Releases** remain the long-lived distribution path.
+3. **Upload artifacts** (**30-day** **`retention-days`** in **`build.yml`**; see **`dev-docs/info/GITHUB_ACTIONS_STORAGE_AND_BILLING.md`** for **GB-hour** artifact storage on small plans) for tag pushes and manual runs **without** **Publish to a GitHub Release** checked — **skipped** when a manual run publishes a release. Platform-specific artifact paths: **Windows** `dist/RadishDICOMViewer*` (one-folder PyInstaller output; release assets use a **`RadishDICOMViewer-*-Windows.zip`** instead), **macOS** a `.dmg` containing `RadishDICOMViewer.app` plus the release documents, **Linux** the `.AppImage`. PyInstaller’s **`build/`** folder is **never** uploaded — reproduce analysis issues locally. Per-OS size commands and a **baseline table** template: **`dev-docs/info/PYINSTALLER_BUNDLE_SIZE_AND_BASELINES.md`**. **GitHub Releases** remain the long-lived distribution path.
 4. **Log bundle sizes** after each build (`du -sh` on `dist/` outputs; on macOS, drill-down under `.app/Contents/` plus **top 10 largest** entries under `Frameworks/` and `Resources/` via `sort -hr | head -10`) so regressions show up in the Actions log without uploading extra bytes.
 5. **Create releases** with executables attached when you push tags
 6. **Stage the offline documentation bundle** before freezing (`pip install --require-hashes -r requirements-docs.txt`, then `python scripts/build_offline_docs.py`), and **verify** the frozen output contains `resources/help/docs/index.html` — every run, including plain test builds, so Help → Documentation works offline in shipped executables. See [Release step: staging the offline doc bundle](#release-step-staging-the-offline-doc-bundle).
@@ -572,8 +572,8 @@ python scripts/generate_third_party_licenses.py \
     --python tmp/release-sbom-venv/bin/python --release --with-texts \
     --ignore pip setuptools wheel \
     --output tmp/release-evidence/THIRD_PARTY_LICENSES-local.md
-syft dir:dist/DICOMViewerV3 -o cyclonedx-json=tmp/release-evidence/bundle.cdx.json
-python scripts/release_sbom.py sanitize --bundle dist/DICOMViewerV3 \
+syft dir:dist/RadishDICOMViewer -o cyclonedx-json=tmp/release-evidence/bundle.cdx.json
+python scripts/release_sbom.py sanitize --bundle dist/RadishDICOMViewer \
     --input tmp/release-evidence/bundle.cdx.json
 export GRYPE_DB_CACHE_DIR="$PWD/tmp/release-evidence/grype-db"
 grype sbom:tmp/release-evidence/bundle.cdx.json \
@@ -658,9 +658,9 @@ GitHub Actions provides two ways to store and distribute your built executables:
 4. Click on the workflow run to view details
 5. Scroll down to the "Artifacts" section at the bottom
 6. Download the artifact for your platform:
-   - `DICOMViewerV3-Windows` (contains one-folder PyInstaller output)
-   - `DICOMViewerV3-macOS` (contains macOS `.dmg` with `DICOMViewerV3.app` and release documents)
-   - `DICOMViewerV3-Linux` (contains `DICOMViewerV3-<version>-x86_64.AppImage`)
+   - `RadishDICOMViewer-Windows` (contains one-folder PyInstaller output)
+   - `RadishDICOMViewer-macOS` (contains macOS `.dmg` with `RadishDICOMViewer.app` and release documents)
+   - `RadishDICOMViewer-Linux` (contains `RadishDICOMViewer-<version>-x86_64.AppImage`)
 
 **Note:** Artifacts are ZIP files. After downloading, extract them to access the executables.
 
@@ -743,7 +743,7 @@ The included workflow (`.github/workflows/build.yml`) provides:
    - Useful for testing before an official release
 
 2. **Releases**: Created when you push a version tag (`v*`) **or** when a manual run checks **Publish to a GitHub Release** and supplies `release_tag_name` (validated in the `prepare_release` job before the matrix builds).
-   - Windows release assets are a single **`DICOMViewerV3-*-Windows.zip`** (not loose `dist/` files).
+   - Windows release assets are a single **`RadishDICOMViewer-*-Windows.zip`** (not loose `dist/` files).
    - Tags with a semver pre-release suffix (`vX.Y.Z-…`) publish as **pre-releases** (derived from the tag name).
    - Permanent repository storage; rotate older release assets per [Release asset rotation](#release-asset-rotation-repository-storage-hygiene) above.
 
@@ -759,7 +759,7 @@ The workflow file (`.github/workflows/build.yml`) is configured to:
 - **Python version**: 3.12
 - **Trigger on**: Version tags (`v*`) and manual dispatch
 - **Install**: All dependencies from `requirements.txt` and `requirements-build.txt`
-- **Build**: Using `DICOMViewerV3.spec`
+- **Build**: Using `RadishDICOMViewer.spec`
 - **Output**: Executables in `dist/` directory
 
 ### Customizing the Workflow
@@ -864,7 +864,7 @@ Recommended workflow for testing before release:
 
 ```bash
 # 1. Test locally first
-pyinstaller DICOMViewerV3.spec --clean
+pyinstaller RadishDICOMViewer.spec --clean
 # Test the local build
 
 # 2. Push code and test with artifacts
@@ -959,7 +959,7 @@ If you get "ModuleNotFoundError" at runtime:
 2. **Check for dynamic imports**: Some modules are imported dynamically and PyInstaller can't detect them
 3. **Use `--debug=all`**: Run PyInstaller with debug output to see what's being included:
    ```bash
-   pyinstaller --debug=all DICOMViewerV3.spec
+   pyinstaller --debug=all RadishDICOMViewer.spec
    ```
 
 ### Large Executable Size
@@ -983,7 +983,7 @@ If the executable crashes or doesn't work:
 3. **Test in development mode**: Ensure the application works when run with `python src/main.py` first
 4. **Use `--log-level=DEBUG`**: Get detailed output during the build process:
    ```bash
-   pyinstaller --log-level=DEBUG DICOMViewerV3.spec
+   pyinstaller --log-level=DEBUG RadishDICOMViewer.spec
    ```
 
 ### PySide6/Qt Issues
@@ -1020,21 +1020,21 @@ You can create build scripts to automate the process:
 ### `build_mac.sh`
 ```bash
 #!/bin/bash
-pyinstaller DICOMViewerV3.spec
+pyinstaller RadishDICOMViewer.spec
 # Add code signing and notarization steps here
 ```
 
 ### `build_windows.bat`
 ```batch
 @echo off
-pyinstaller DICOMViewerV3.spec
+pyinstaller RadishDICOMViewer.spec
 REM Add code signing steps here
 ```
 
 ### `build_linux.sh`
 ```bash
 #!/bin/bash
-pyinstaller DICOMViewerV3.spec
+pyinstaller RadishDICOMViewer.spec
 # Add AppImage creation steps here
 ```
 
@@ -1049,7 +1049,7 @@ chmod +x build_mac.sh build_linux.sh
 
 **Recommendation: YES, include spec files in version control**
 
-The `DICOMViewerV3.spec` file should be committed to your Git repository. Here's why:
+The `RadishDICOMViewer.spec` file should be committed to your Git repository. Here's why:
 
 **Reasons to Include Spec Files:**
 
@@ -1061,12 +1061,12 @@ The `DICOMViewerV3.spec` file should be committed to your Git repository. Here's
 
 **Current Status:**
 
-The project's `.gitignore` file currently includes `*.spec` (line 33), which means spec files are being ignored. However, since this project includes a specific, important spec file (`DICOMViewerV3.spec`), you should:
+The project's `.gitignore` file currently includes `*.spec` (line 33), which means spec files are being ignored. However, since this project includes a specific, important spec file (`RadishDICOMViewer.spec`), you should:
 
 1. **Remove `*.spec` from `.gitignore`** (or make it more specific)
-2. **Add `DICOMViewerV3.spec` to Git**:
+2. **Add `RadishDICOMViewer.spec` to Git**:
    ```bash
-   git add -f DICOMViewerV3.spec
+   git add -f RadishDICOMViewer.spec
    git commit -m "Add PyInstaller spec file to version control"
    ```
 
@@ -1075,7 +1075,7 @@ The project's `.gitignore` file currently includes `*.spec` (line 33), which mea
 If you want to keep the general `*.spec` ignore pattern but include the specific file:
 
 1. Keep `*.spec` in `.gitignore`
-2. Use `git add -f DICOMViewerV3.spec` to force-add the specific file
+2. Use `git add -f RadishDICOMViewer.spec` to force-add the specific file
 3. The file will be tracked even though `*.spec` is ignored
 
 **What About Auto-Generated Spec Files?**
@@ -1087,7 +1087,7 @@ PyInstaller can auto-generate spec files when you run `pyinstaller` without a sp
 
 **Best Practice:**
 
-- ✅ **Include**: Project-specific, manually created spec files (like `DICOMViewerV3.spec`)
+- ✅ **Include**: Project-specific, manually created spec files (like `RadishDICOMViewer.spec`)
 - ❌ **Ignore**: Auto-generated spec files from PyInstaller
 - ✅ **Document**: Keep the spec file in the repository for reproducible builds
 
@@ -1105,7 +1105,7 @@ The following build-related files and directories should be in `.gitignore`:
 
 **What to Include:**
 
-- `DICOMViewerV3.spec` - Your project's build configuration
+- `RadishDICOMViewer.spec` - Your project's build configuration
 - `.github/workflows/build.yml` - GitHub Actions workflow
 - `requirements.txt` - Runtime dependencies
 - `requirements-build.txt` - Build dependencies
@@ -1122,7 +1122,7 @@ The following build-related files and directories should be in `.gitignore`:
   - Install build requirements from `requirements-build.txt` (includes PyInstaller)
 - **File size**: Executables will be large (typically 100-500 MB) due to bundled Python interpreter and libraries
 - **Startup time**: One-file executables may have slower startup times as they extract to a temporary directory
-- **Spec file**: The `DICOMViewerV3.spec` file should be committed to version control for reproducible builds
+- **Spec file**: The `RadishDICOMViewer.spec` file should be committed to version control for reproducible builds
 - **GitHub Actions**: A workflow file (`.github/workflows/build.yml`) is included for automated cross-platform builds
 - **macOS signing / notarization**: The spec sets **`upx=USE_UPX`** with **`USE_UPX = not IS_DARWIN`** (UPX off on macOS) for release builds that go through Apple’s notary tool; re-enable UPX on macOS only after you have verified signing and notarization end-to-end.
 
@@ -1137,5 +1137,5 @@ Populate `resources/help/docs/` before freezing. **Automated builds** (`.github/
 
 1. Install the docs requirements (`pip install --require-hashes -r requirements-docs.txt`).
 2. Run `python scripts/build_offline_docs.py` from the repo root. It runs `zensical build --strict` (any warning fails the release step), copies `site/` into `resources/help/docs/` (cleaned first), and verifies `index.html` plus every `mkdocs.yml` nav target is present.
-3. Run PyInstaller as usual (`pyinstaller DICOMViewerV3.spec --clean --noconfirm`). The existing `('resources', 'resources')` datas entry picks up `resources/help/docs/` with no spec changes.
+3. Run PyInstaller as usual (`pyinstaller RadishDICOMViewer.spec --clean --noconfirm`). The existing `('resources', 'resources')` datas entry picks up `resources/help/docs/` with no spec changes.
 4. Verify the frozen bundle contains `resources/help/docs/index.html` alongside the nav pages before distributing.

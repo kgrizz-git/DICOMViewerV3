@@ -41,7 +41,7 @@ This plan extends that work cross-platform and goes deeper.
 
 ### 2b. Data file audit
 
-- [ ] List all `datas` entries in `DICOMViewerV3.spec` and their sizes.
+- [ ] List all `datas` entries in `RadishDICOMViewer.spec` and their sizes.
 - [ ] Check for bundled test data, sample DICOMs, documentation, or dev-only files.
 - [ ] Check for duplicate font files (app bundles its own fonts via `bundled_fonts.py`; Qt may also include fonts).
 - [ ] Check if pylinac bundles reference images or calibration data that can be loaded on-demand instead.
@@ -61,7 +61,7 @@ This plan extends that work cross-platform and goes deeper.
   - `VTK_UNUSED_MODULE_EXCLUDES` — VTK modules not imported by `volume_renderer.py` or `volume_viewer_widget.py`.
   - `PYSIDE6_CROSS_PLATFORM_EXCLUDES` — WebEngine, 3D, Multimedia, etc. (superset of current macOS-only list, applied everywhere).
   - `QT_PLUGIN_EXCLUDES` — unused image format and SQL driver plugins.
-- [ ] ~~Update `DICOMViewerV3.spec` to apply cross-platform excludes unconditionally (not just macOS slim).~~ **Retired/superseded 2026-08-22 (D1):** the macOS slim flag (and the cross-platform generalization it implies) measured **0 MB saved** and was retired; the spec no longer carries a slim gate. The remaining shared exclude lists (matplotlib backends/writers, PIL/Tk) are retained and still audited by `tests/test_pyinstaller_exclude_audit.py`.
+- [ ] ~~Update `RadishDICOMViewer.spec` to apply cross-platform excludes unconditionally (not just macOS slim).~~ **Retired/superseded 2026-08-22 (D1):** the macOS slim flag (and the cross-platform generalization it implies) measured **0 MB saved** and was retired; the spec no longer carries a slim gate. The remaining shared exclude lists (matplotlib backends/writers, PIL/Tk) are retained and still audited by `tests/test_pyinstaller_exclude_audit.py`.
 - [ ] Extend `tests/test_pyinstaller_exclude_audit.py` to cover new excludes — verify no `src/` or `tests/` file imports excluded modules.
 
 ## Phase 4 — Advanced optimizations (if needed)
@@ -101,7 +101,7 @@ This plan extends that work cross-platform and goes deeper.
 | File | Change |
 |------|--------|
 | `scripts/pyinstaller_exclude_lists.py` | New cross-platform exclude lists |
-| `DICOMViewerV3.spec` | Apply cross-platform excludes |
+| `RadishDICOMViewer.spec` | Apply cross-platform excludes |
 | `tests/test_pyinstaller_exclude_audit.py` | Cover new excludes |
 | `.github/workflows/build.yml` | Size reporting step |
 | `dev-docs/info/PYINSTALLER_BUNDLE_SIZE_AND_BASELINES.md` | Updated baselines |

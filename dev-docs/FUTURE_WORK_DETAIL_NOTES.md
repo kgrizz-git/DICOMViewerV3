@@ -315,7 +315,7 @@ Suggested menu item wording: **"Show Instances Separately"** (or "Expand Multi-F
 
 ## File Association and "Open With" Integration
 
-This covers registering the app so that `.dcm` (and extension-less DICOM) files open in DICOM Viewer V3 by default or appear in OS "Open With" menus.
+This covers registering the app so that `.dcm` (and extension-less DICOM) files open in Radish DICOM Viewer by default or appear in OS "Open With" menus.
 
 ### Context
 
@@ -333,19 +333,19 @@ The simplest approach for a packaged release is registry entries written by a sm
 
 ```
 HKCU\Software\Classes\.dcm
-  (Default) = "DICOMViewerV3.dcm"
+  (Default) = "RadishDICOMViewer.dcm"
 
-HKCU\Software\Classes\DICOMViewerV3.dcm
+HKCU\Software\Classes\RadishDICOMViewer.dcm
   (Default) = "DICOM Image"
 
-HKCU\Software\Classes\DICOMViewerV3.dcm\DefaultIcon
-  (Default) = "C:\path\to\DICOMViewerV3.exe,0"
+HKCU\Software\Classes\RadishDICOMViewer.dcm\DefaultIcon
+  (Default) = "C:\path\to\RadishDICOMViewer.exe,0"
 
-HKCU\Software\Classes\DICOMViewerV3.dcm\shell\open\command
-  (Default) = "\"C:\path\to\DICOMViewerV3.exe\" \"%1\""
+HKCU\Software\Classes\RadishDICOMViewer.dcm\shell\open\command
+  (Default) = "\"C:\path\to\RadishDICOMViewer.exe\" \"%1\""
 
 HKCU\Software\RegisteredApplications
-  DICOMViewerV3 = "Software\Clients\Media\DICOMViewerV3\Capabilities"
+  RadishDICOMViewer = "Software\Clients\Media\RadishDICOMViewer\Capabilities"
 ```
 
 The `%1` is where Windows substitutes the path of the file the user opened.
@@ -354,8 +354,8 @@ The `%1` is where Windows substitutes the path of the file the user opened.
 
 Option 1 — ship a `register.bat` alongside the `.exe` that writes these keys using `reg add`:
 ```batch
-reg add "HKCU\Software\Classes\.dcm" /ve /d "DICOMViewerV3.dcm" /f
-reg add "HKCU\Software\Classes\DICOMViewerV3.dcm\shell\open\command" /ve /d "\"<exepath>\" \"%%1\"" /f
+reg add "HKCU\Software\Classes\.dcm" /ve /d "RadishDICOMViewer.dcm" /f
+reg add "HKCU\Software\Classes\RadishDICOMViewer.dcm\shell\open\command" /ve /d "\"<exepath>\" \"%%1\"" /f
 ie4uinit.exe -show
 ```
 (Replace `<exepath>` with the actual path at packaging time.)
@@ -418,12 +418,12 @@ macOS file association is declared in `Info.plist` inside the `.app` bundle. PyI
 </array>
 ```
 
-**Wiring this into PyInstaller** — in `DICOMViewerV3.spec`, pass an `info_plist` dict to the `BUNDLE()` call:
+**Wiring this into PyInstaller** — in `RadishDICOMViewer.spec`, pass an `info_plist` dict to the `BUNDLE()` call:
 
 ```python
 app = BUNDLE(
     exe,
-    name='DICOMViewerV3.app',
+    name='RadishDICOMViewer.app',
     icon='resources/icon.icns',
     bundle_identifier='com.yourname.dicomviewerv3',
     info_plist={
@@ -443,7 +443,7 @@ app = BUNDLE(
 
 **Registering with Launch Services** after placing the `.app`: macOS normally registers it automatically when the `.app` is in `/Applications` or opened for the first time. If not, run:
 ```bash
-/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/DICOMViewerV3.app
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/RadishDICOMViewer.app
 ```
 
 **`LSHandlerRank`**: `Alternate` = appears in Open With menu but doesn't steal the default from other apps (e.g. OsiriX). Use `Owner` to become the default for `.dcm`.
@@ -487,14 +487,14 @@ The drag-and-drop loading pipeline can be reused for both; the difference is jus
 
 ---
 
-### What Needs to Change in `DICOMViewerV3.spec`
+### What Needs to Change in `RadishDICOMViewer.spec`
 
 **macOS** — one dict added to the existing `info_plist` in `BUNDLE()`:
 
 ```python
 app = BUNDLE(
     coll,
-    name='DICOMViewerV3.app',
+    name='RadishDICOMViewer.app',
     icon='resources/icons/dvv6ldvv6ldvv6ld_edit-removebg-preview.icns',
     bundle_identifier='com.dicomviewer.v3',
     info_plist={
@@ -517,7 +517,7 @@ app = BUNDLE(
 )
 ```
 
-`LSHandlerRank: Alternate` means the app appears in "Open With" but does not steal the `.dcm` default from other installed DICOM viewers. No user prompt is needed for this — it is passive registration. The user still has to explicitly choose "Open With → DICOM Viewer V3" or right-click → "Get Info → Open with → Change All" to make it the default.
+`LSHandlerRank: Alternate` means the app appears in "Open With" but does not steal the `.dcm` default from other installed DICOM viewers. No user prompt is needed for this — it is passive registration. The user still has to explicitly choose "Open With → Radish DICOM Viewer" or right-click → "Get Info → Open with → Change All" to make it the default.
 
 **Windows** — PyInstaller does **not** write Windows registry entries. The `.spec` file and `EXE()`/`COLLECT()` blocks have no mechanism for file association. The spec itself needs no changes. Association must be done separately — see options below.
 
@@ -538,7 +538,7 @@ if sys.platform == 'win32':
 def _offer_file_association():
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
-                            r'Software\Classes\DICOMViewerV3.dcm'):
+                            r'Software\Classes\RadishDICOMViewer.dcm'):
             return  # already registered
     except FileNotFoundError:
         pass
@@ -546,7 +546,7 @@ def _offer_file_association():
     reply = QMessageBox.question(
         None,
         "Associate .dcm files?",
-        "Would you like to open DICOM (.dcm) files with DICOM Viewer V3 by default?\n\n"
+        "Would you like to open DICOM (.dcm) files with Radish DICOM Viewer by default?\n\n"
         "This registers the app for .dcm files on your account only (no admin required).",
         QMessageBox.Yes | QMessageBox.No,
         QMessageBox.Yes,
@@ -556,14 +556,14 @@ def _offer_file_association():
 
 def _register_dcm_association():
     import ctypes, winreg
-    exe = sys.executable  # path to DICOMViewerV3.exe
+    exe = sys.executable  # path to RadishDICOMViewer.exe
     icon = f"{exe},0"
     cmd  = f'"{exe}" "%1"'
     pairs = [
-        (r'Software\Classes\.dcm',                              '', 'DICOMViewerV3.dcm'),
-        (r'Software\Classes\DICOMViewerV3.dcm',                 '', 'DICOM Image'),
-        (r'Software\Classes\DICOMViewerV3.dcm\DefaultIcon',     '', icon),
-        (r'Software\Classes\DICOMViewerV3.dcm\shell\open\command', '', cmd),
+        (r'Software\Classes\.dcm',                              '', 'RadishDICOMViewer.dcm'),
+        (r'Software\Classes\RadishDICOMViewer.dcm',                 '', 'DICOM Image'),
+        (r'Software\Classes\RadishDICOMViewer.dcm\DefaultIcon',     '', icon),
+        (r'Software\Classes\RadishDICOMViewer.dcm\shell\open\command', '', cmd),
     ]
     for key, name, value in pairs:
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key) as k:
@@ -581,11 +581,11 @@ To unregister, delete the keys:
 def _unregister_dcm_association():
     import winreg
     for key in [
-        r'Software\Classes\DICOMViewerV3.dcm\shell\open\command',
-        r'Software\Classes\DICOMViewerV3.dcm\shell\open',
-        r'Software\Classes\DICOMViewerV3.dcm\shell',
-        r'Software\Classes\DICOMViewerV3.dcm\DefaultIcon',
-        r'Software\Classes\DICOMViewerV3.dcm',
+        r'Software\Classes\RadishDICOMViewer.dcm\shell\open\command',
+        r'Software\Classes\RadishDICOMViewer.dcm\shell\open',
+        r'Software\Classes\RadishDICOMViewer.dcm\shell',
+        r'Software\Classes\RadishDICOMViewer.dcm\DefaultIcon',
+        r'Software\Classes\RadishDICOMViewer.dcm',
         r'Software\Classes\.dcm',  # only delete if we own it
     ]:
         try:
@@ -594,7 +594,7 @@ def _unregister_dcm_association():
             pass
 ```
 
-> **Caution**: deleting `HKCU\Software\Classes\.dcm` will remove the association even if the user had originally set a different app. Consider checking the value first and only deleting if it equals `DICOMViewerV3.dcm`.
+> **Caution**: deleting `HKCU\Software\Classes\.dcm` will remove the association even if the user had originally set a different app. Consider checking the value first and only deleting if it equals `RadishDICOMViewer.dcm`.
 
 ---
 
@@ -613,6 +613,10 @@ def _unregister_dcm_association():
 The app-level `sys.argv` / `QFileOpenEvent` handling is the same regardless of packaging method and should be implemented first.
 
 ## Product Naming Exploration
+
+**Decided 2027-01-01: Radish DICOM Viewer**, or **Radish** for short. The notes below are the record of
+how the name was explored. Trademark and domain availability for the chosen name are still to be checked
+(see [`COMMERCIAL_RELEASE_READINESS.md`](COMMERCIAL_RELEASE_READINESS.md#naming)).
 
 - **Suggestions / best approaches**
   - Define naming constraints (clinical tone, uniqueness, pronunciation, domain availability).

@@ -4,7 +4,7 @@ Last updated: 2026-06-11
 
 ## Goal and success criteria
 
-Add `pylinac.nuclear.FourBarResolution` as the **second** nuclear-medicine QC test in DICOM Viewer V3, reusing the PlanarUniformity slice's runner/worker/dialog/export/figure plumbing. Because this is the first time the nuclear subsystem carries **two** tests with **different parameters and different result shapes**, the slice must also generalize the parts that were PlanarUniformity-specific — without regressing PlanarUniformity.
+Add `pylinac.nuclear.FourBarResolution` as the **second** nuclear-medicine QC test in Radish DICOM Viewer, reusing the PlanarUniformity slice's runner/worker/dialog/export/figure plumbing. Because this is the first time the nuclear subsystem carries **two** tests with **different parameters and different result shapes**, the slice must also generalize the parts that were PlanarUniformity-specific — without regressing PlanarUniformity.
 
 Success criteria:
 

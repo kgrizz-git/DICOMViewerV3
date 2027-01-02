@@ -12,8 +12,8 @@
 # repo_url / edit_uri align with USER_DOCS_GITHUB_PREFIX in src/utils/doc_urls.py
 # (same repo, main branch, user-docs/ paths).
 
-site_name: DICOM Viewer V3
-site_description: End-user documentation for DICOM Viewer V3
+site_name: Radish DICOM Viewer
+site_description: End-user documentation for Radish DICOM Viewer
 docs_dir: user-docs
 site_dir: site
 # Pinned flat-URL layout: the offline bundle resolver

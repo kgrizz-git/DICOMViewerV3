@@ -1,4 +1,4 @@
-# DICOM Viewer V3 — User documentation
+# Radish DICOM Viewer — User documentation
 
 **Last updated:** 2026-09-11
 

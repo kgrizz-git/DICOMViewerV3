@@ -41,10 +41,10 @@ that procedure. The GitHub release body starts from
       build before a mismatch can be released.
 - [ ] `vX.Y.Z` is pushed and the **Build Executables** workflow succeeds.
 - [ ] The GitHub Release assets exist for all three platforms:
-      `DICOMViewerV3-X.Y.Z-Windows.zip`,
-      `DICOMViewerV3-X.Y.Z-macOS.dmg`, and
-      `DICOMViewerV3-X.Y.Z-x86_64.AppImage`. A pre-release keeps its suffix in the name
-      (tag `v0.5.0-rc1` gives `DICOMViewerV3-0.5.0-rc1-Windows.zip`).
+      `RadishDICOMViewer-X.Y.Z-Windows.zip`,
+      `RadishDICOMViewer-X.Y.Z-macOS.dmg`, and
+      `RadishDICOMViewer-X.Y.Z-x86_64.AppImage`. A pre-release keeps its suffix in the name
+      (tag `v0.5.0-rc1` gives `RadishDICOMViewer-0.5.0-rc1-Windows.zip`).
 - [ ] Each archive contains `CHANGELOG.md` and a third-party notice
       (`THIRD_PARTY_LICENSES.md` when generated, otherwise
       `BUNDLED_PACKAGES_AND_FONTS_LICENSES.md`), and `LICENSE`.
@@ -57,12 +57,12 @@ that procedure. The GitHub release body starts from
 - [ ] Release notes are prepared from [RELEASE_NOTES_TEMPLATE.md](RELEASE_NOTES_TEMPLATE.md).
 - [ ] Each platform's downloaded executable is smoke-tested from the release page.
 - [ ] The macOS DMG is signed, notarized, and stapled: on an online Mac,
-      download `DICOMViewerV3-X.Y.Z-macOS.dmg` in a browser (so it is
-      quarantined), run `xcrun stapler validate DICOMViewerV3-X.Y.Z-macOS.dmg`
+      download `RadishDICOMViewer-X.Y.Z-macOS.dmg` in a browser (so it is
+      quarantined), run `xcrun stapler validate RadishDICOMViewer-X.Y.Z-macOS.dmg`
       and `spctl --assess --type open --context context:primary-signature
-      --verbose=2 DICOMViewerV3-X.Y.Z-macOS.dmg`, then mount it and run `xcrun
+      --verbose=2 RadishDICOMViewer-X.Y.Z-macOS.dmg`, then mount it and run `xcrun
       stapler validate` and `spctl --assess --type execute --verbose=2` on the
-      enclosed `DICOMViewerV3.app` (keep networking on: `stapler validate`
+      enclosed `RadishDICOMViewer.app` (keep networking on: `stapler validate`
       fetches the latest ticket from Apple's service). Separately, on a
       **fresh Mac or VM** that has never assessed or launched the app,
       download the DMG in a browser, disconnect all networking **before**
