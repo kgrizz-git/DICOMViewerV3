@@ -518,7 +518,7 @@ def test_avi_encode_requests_mpeg4_writer(tmp_path: Path) -> None:
         )
     kwargs = gw.call_args.kwargs
     assert kwargs.get("codec") == "mpeg4"
-    assert kwargs.get("quality") == 8
+    assert kwargs.get("quality") == 10
     assert kwargs.get("fps") == 12.0
     assert kwargs.get("ffmpeg_params") == ["-pix_fmt", "yuv420p"]
     mock_writer.append_data.assert_called()
@@ -542,7 +542,7 @@ def test_mp4_encode_requests_mpeg4_faststart_writer(tmp_path: Path) -> None:
         )
     kwargs = gw.call_args.kwargs
     assert kwargs.get("codec") == "mpeg4"
-    assert kwargs.get("quality") == 8
+    assert kwargs.get("quality") == 10
     assert kwargs.get("ffmpeg_params") == [
         "-pix_fmt",
         "yuv420p",
@@ -569,7 +569,7 @@ def test_mpg_encode_requests_mpeg2_ps_writer(tmp_path: Path) -> None:
         )
     kwargs = gw.call_args.kwargs
     assert kwargs.get("codec") == "mpeg2video"
-    assert kwargs.get("quality") == 8
+    assert kwargs.get("quality") == 10
     assert kwargs.get("ffmpeg_params") == ["-f", "mpeg", "-pix_fmt", "yuv420p"]
     mock_writer.close.assert_called_once()
 

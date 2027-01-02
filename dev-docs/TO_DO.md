@@ -247,7 +247,7 @@ Release blockers (license compliance, versioned executables) live in
 
 ### Layout, export & cine
 
-- [ ] **[P2]** **Cine export quality option.** AVI, MP4, and MPG now use quality 8 on imageio's 1-10 scale (`CINE_VIDEO_QUALITY`) instead of its default of 5, after the 2026-12-21 MSIX smoke saw visible compression. Add a quality setting to **Export Cine** so smaller files stay possible. H.264 is not available, because the LGPL FFmpeg has no encoder for it. Also check imageio's default of rescaling frames whose sides are not multiples of 16, which may soften them.
+- [ ] **[P2]** **Cine export quality option.** AVI, MP4, and MPG now use quality 10, the top of imageio's 1-10 scale (`CINE_VIDEO_QUALITY`) instead of its default of 5, after the 2026-12-21 MSIX smoke saw visible compression. Add a quality setting to **Export Cine** so smaller files stay possible. H.264 is not available, because the LGPL FFmpeg has no encoder for it. Also check imageio's default of rescaling frames whose sides are not multiples of 16, which may soften them.
 
 - [ ] **[P2]** Make right pane minimum width before collapsing 250 instead of 200
 
