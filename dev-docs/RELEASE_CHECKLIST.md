@@ -76,7 +76,8 @@ that procedure. The GitHub release body starts from
       whose binding modules (`QtWidgets.abi3.so`, `Shiboken.abi3.so`) are built
       with `minos 15.0` and whose Qt frameworks with `minos 13.0` (checked
       2027-01-01 in the PyPI wheels), so the expected
-      floor is macOS 15. Launch the release DMG on the oldest macOS you intend to support
+      floor is macOS 15. `build.yml` fails if any file in the app is built for a newer
+      macOS than that (`scripts/check_macos_minimum.py`). Launch the release DMG on the oldest macOS you intend to support
       before stating a floor. The maintainer's oldest available Mac is a MacBook Air
       on macOS 15.8; a pass there verifies 15.8, not 15.0, so state the tested
       version.

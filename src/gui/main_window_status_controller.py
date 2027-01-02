@@ -67,6 +67,10 @@ class MainWindowStatusController:
         )
         status_bar.addPermanentWidget(self.pixel_info_label, stretch=1)
 
+        # File names and DICOM units are free text; show them literally.
+        for label in (self.file_study_label, self.zoom_preset_label, self.pixel_info_label):
+            label.setTextFormat(Qt.TextFormat.PlainText)
+
     def set_file_study(self, message: str) -> None:
         """Set the left file/study segment."""
         self.file_study_label.setText(message)

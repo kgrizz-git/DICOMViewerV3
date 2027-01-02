@@ -19,6 +19,7 @@ Requirements:
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -81,7 +82,10 @@ class QuickWindowLevelDialog(QDialog):
         layout.setSpacing(8)
 
         # Window Center
-        self._center_label = QLabel(f"Window Center ({unit}):" if unit else "Window Center:")
+        # The unit comes from the DICOM file; show it literally (format set before text).
+        self._center_label = QLabel()
+        self._center_label.setTextFormat(Qt.TextFormat.PlainText)
+        self._center_label.setText(f"Window Center ({unit}):" if unit else "Window Center:")
         layout.addWidget(self._center_label)
         self._center_spinbox = QDoubleSpinBox()
         self._center_spinbox.setRange(*center_range)
@@ -91,7 +95,9 @@ class QuickWindowLevelDialog(QDialog):
         layout.addWidget(self._center_spinbox)
 
         # Window Width
-        self._width_label = QLabel(f"Window Width ({unit}):" if unit else "Window Width:")
+        self._width_label = QLabel()
+        self._width_label.setTextFormat(Qt.TextFormat.PlainText)
+        self._width_label.setText(f"Window Width ({unit}):" if unit else "Window Width:")
         layout.addWidget(self._width_label)
         self._width_spinbox = QDoubleSpinBox()
         self._width_spinbox.setRange(*width_range)

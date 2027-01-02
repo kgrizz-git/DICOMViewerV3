@@ -1,6 +1,6 @@
 # Detailed source module tree
 
-**Last updated:** 2026-12-02
+**Last updated:** 2027-01-01
 **Purpose:** On-demand file-level navigation. Paths in this document are repository-relative. Read [`../SOURCE_LAYOUT.md`](../SOURCE_LAYOUT.md) first for bootstrap and signal-wiring rules, then read only the relevant domain below.
 
 ## Application shell
@@ -36,7 +36,7 @@ Mixin forwarding seams: `tests/test_main_mixin_delegation.py` (see [`../SOURCE_L
 | Study index (core) | `src/core/study_index/` (`sqlcipher_store`, `index_service`, `port.py`, `portability`, `index_*_thread.py`, `metadata_extract`, `fts_doc`) |
 | Study index (GUI) | `src/gui/study_index_consent.py`, `study_index_info.py`; dialogs `study_index_search_dialog.py`, `study_index_search_panels.py` (mixin), `study_index_search_model.py`, `study_index_missing_studies_dialog.py`, `study_index_about_dialog.py`, `study_index_dialog_common.py`, `study_index_passphrase_warning_dialog.py` |
 | SR / navigation | `src/core/study_navigation_handlers.py`, `src/core/sr_*.py`, `src/core/rdsr_*.py` |
-| QA/cine/projection | `src/gui/qa_app_facade.py`, `src/core/cine_app_facade.py`, `src/core/projection_app_facade.py` |
+| QA/cine/projection | `src/gui/qa_app_facade.py`, `src/gui/qa_app_batch_flows.py`, `src/gui/qa_app_results.py`, `src/core/cine_app_facade.py`, `src/core/projection_app_facade.py` |
 
 ## Qt interface and feature controllers
 
@@ -54,7 +54,7 @@ Mixin forwarding seams: `tests/test_main_mixin_delegation.py` (see [`../SOURCE_L
 
 | Area | Key paths |
 |---|---|
-| Pylinac/medical physics | `src/qa/`; app entry points in `src/gui/qa_app_facade.py` |
+| Pylinac/medical physics | `src/qa/`; app entry points and single-run orchestration in `src/gui/qa_app_facade.py`; batch/compare workflows in `src/gui/qa_app_batch_flows.py`; preflight, result UI and exports in `src/gui/qa_app_results.py` |
 | Config persistence | `src/utils/config_manager.py`, `src/utils/config/` feature mixins |
 | Diagnostics | `src/utils/debug_flags.py` (all flags default to `False`) |
 | User-doc links | `src/utils/doc_urls.py` |

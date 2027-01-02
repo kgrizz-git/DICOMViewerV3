@@ -27,7 +27,7 @@ def _message_box(monkeypatch, response: int) -> MagicMock:
     message_box = MagicMock(return_value=box)
     message_box.Icon = QMessageBox.Icon
     message_box.StandardButton = QMessageBox.StandardButton
-    monkeypatch.setattr("gui.qa_app_facade.QMessageBox", message_box)
+    monkeypatch.setattr("gui.qa_app_results.QMessageBox", message_box)
     return box
 
 

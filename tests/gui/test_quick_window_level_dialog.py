@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from PySide6.QtCore import Qt
 
 from gui.dialogs.quick_window_level_dialog import QuickWindowLevelDialog
 
@@ -45,3 +46,11 @@ def test_accept_clamps_nonpositive_width_to_one(qapp) -> None:
     dlg._width_spinbox.setValue(0.0)
     dlg._on_accept()
     assert applied[0][1] == 1.0
+
+
+@pytest.mark.qt
+def test_unit_labels_show_text_literally(qapp) -> None:
+    dlg = QuickWindowLevelDialog(unit="<b>HU</b>")
+    for label in (dlg._center_label, dlg._width_label):
+        assert label.textFormat() == Qt.TextFormat.PlainText
+        assert "(<b>HU</b>)" in label.text()

@@ -137,7 +137,8 @@ can still open patch and security updates. A security update to 6.12 or later fa
 `tests/test_dependabot_lock_recompile.py` until someone reviews it: check `minos`
 first, as the pin comment in `requirements.in` says. Don't wait for an alert about Qt
 itself: PyPI may list no vulnerability for PySide6 when Qt does, so check
-[Qt's own list](https://wiki.qt.io/List_of_known_vulnerabilities_in_Qt_products).
+[Qt's own list](https://www.qt.io/security-advisories).
+[`security/qt-advisories.md`](../security/qt-advisories.md) records the last review.
 The recompile workflow runs only for pull requests
 that Dependabot opened from a `dependabot/pip/`
 branch in this repository, and compiles with `--untrusted-inputs`, which

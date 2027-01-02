@@ -210,6 +210,18 @@ def test_pip_check_findings_fails_lowercase_canonical_pyside6_lines(
     assert others == [sync._OTHER_CONFLICT]
 
 
+def test_pip_check_distinguishes_unrelated_names_containing_qt_prefix() -> None:
+    lines = [
+        "notpyside6helper 1.0 has requirement dependency>=2, but you have dependency 1.0.",
+        "somepkg 1.0 requires notshiboken6helper, which is not installed.",
+    ]
+
+    fatal, others = sync.classify_pip_conflicts(lines)
+
+    assert fatal == []
+    assert others == [sync._OTHER_CONFLICT, sync._OTHER_CONFLICT]
+
+
 def _broken_fake_site_packages(tmp_path: Path) -> Path:
     site = tmp_path / "site-packages"
     dist = site / "pyside6-6.12.1.dist-info"
