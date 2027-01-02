@@ -48,7 +48,7 @@ For each macOS, Windows, and Linux target:
 - [ ] **Manual (release environment):** Create a clean, requirements-only release environment.
       Record Python, OS, CPU, exact wheel filenames/SHA-256 values, and installed package versions;
       do not record local paths. CI does not provide this record.
-- [ ] Run the focused synthetic tests before packaging, then build with `DICOMViewerV3.spec`.
+- [ ] Run the focused synthetic tests before packaging, then build with `RadishDICOMViewer.spec`.
 - [ ] **CI-automated:** Run the frozen executable, not the build interpreter:
 
   ```text

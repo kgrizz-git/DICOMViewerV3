@@ -4,7 +4,7 @@ Last updated: 2026-06-12
 
 ## Goal and success criteria
 
-Integrate the six remaining `pylinac.nuclear` tests into DICOM Viewer V3's Nuclear Medicine QC workflow, reusing the shipped planar scaffolding (per-class `NuclearOptions` tagged union, dispatcher runner, options/result dialogs, JSON/CSV/PNG export). The tests differ in inputs and result shapes, so this plan sequences them **by scaffolding impact** — ship the trivial ones fast, then the new-UI ones, then the one that breaks single-file assumptions.
+Integrate the six remaining `pylinac.nuclear` tests into Radish DICOM Viewer's Nuclear Medicine QC workflow, reusing the shipped planar scaffolding (per-class `NuclearOptions` tagged union, dispatcher runner, options/result dialogs, JSON/CSV/PNG export). The tests differ in inputs and result shapes, so this plan sequences them **by scaffolding impact** — ship the trivial ones fast, then the new-UI ones, then the one that breaks single-file assumptions.
 
 Tests in scope: `CenterOfRotation`, `TomographicResolution`, `MaxCountRate`, `TomographicUniformity`, `TomographicContrast`, `SimpleSensitivity`.
 

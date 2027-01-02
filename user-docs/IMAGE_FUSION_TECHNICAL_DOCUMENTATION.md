@@ -18,7 +18,7 @@ For the math and accuracy discussion, jump to [Architecture Overview](#architect
 
 ## Overview
 
-The DICOM Viewer V3 image fusion feature allows overlaying functional imaging (PET/SPECT) on anatomical imaging (CT/MR) from different series within the same study. This document provides detailed technical information about the fusion algorithms, options, error sources, and accuracy estimates.
+The Radish DICOM Viewer image fusion feature allows overlaying functional imaging (PET/SPECT) on anatomical imaging (CT/MR) from different series within the same study. This document provides detailed technical information about the fusion algorithms, options, error sources, and accuracy estimates.
 
 **Other user guides:** See the hub [USER_GUIDE.md](USER_GUIDE.md) (MPR, pylinac QA, and this fusion doc). In the app: **Help → Quick Start Guide** or **Help → Documentation**.
 

@@ -1,6 +1,6 @@
 # GitHub Releases, Versions, and Tags Guide
 
-This guide explains Git tags, semantic versioning, and GitHub releases, and how they work together in the DICOM Viewer V3 project.
+This guide explains Git tags, semantic versioning, and GitHub releases, and how they work together in the Radish DICOM Viewer project.
 
 ## Table of Contents
 
@@ -277,9 +277,9 @@ A GitHub Release page includes:
 - **Release title**: Usually matches the tag
 - **Release notes**: Description of changes
 - **Assets**: Downloadable files
-  - `DICOMViewerV3.exe` (Windows)
-  - `DICOMViewerV3.app` (macOS)
-  - `DICOMViewerV3-x86_64.AppImage` (Linux)
+  - `RadishDICOMViewer.exe` (Windows)
+  - `RadishDICOMViewer.app` (macOS)
+  - `RadishDICOMViewer-x86_64.AppImage` (Linux)
 - **Source code**: Link to the tagged commit
 
 ### Accessing Releases
@@ -334,9 +334,9 @@ Your Repository
 │
 └── GitHub Releases (created from tags)
     ├── Release v3.0.0
-    │   ├── DICOMViewerV3-3.0.0-x86_64.AppImage
-    │   ├── DICOMViewerV3.exe
-    │   └── DICOMViewerV3.app
+    │   ├── RadishDICOMViewer-3.0.0-x86_64.AppImage
+    │   ├── RadishDICOMViewer.exe
+    │   └── RadishDICOMViewer.app
     ├── Release v3.0.1
     │   └── (executables...)
     └── Release v3.1.0
@@ -382,10 +382,10 @@ When you push the tag, GitHub Actions automatically:
 
 1. **Detects the tag**: `v3.1.0` matches the `v*` pattern
 2. **Builds executables**:
-   - Windows: `DICOMViewerV3.exe`
-   - macOS: `DICOMViewerV3.app`
-   - Linux: `DICOMViewerV3` (executable)
-3. **Creates AppImage**: `DICOMViewerV3-3.1.0-x86_64.AppImage`
+   - Windows: `RadishDICOMViewer.exe`
+   - macOS: `RadishDICOMViewer.app`
+   - Linux: `RadishDICOMViewer` (executable)
+3. **Creates AppImage**: `RadishDICOMViewer-3.1.0-x86_64.AppImage`
 4. **Creates GitHub Release**: From tag `v3.1.0`
 5. **Attaches all files**: All executables and AppImage to the release
 
@@ -403,7 +403,7 @@ Your workflow extracts the version number from the tag:
 ```bash
 # Tag: v3.1.0
 # Extracted version: 3.1.0
-# AppImage name: DICOMViewerV3-3.1.0-x86_64.AppImage
+# AppImage name: RadishDICOMViewer-3.1.0-x86_64.AppImage
 ```
 
 The workflow uses this logic:
@@ -620,6 +620,6 @@ git diff v3.0.0..v3.1.0 --stat
 
 - **Tag format**: Your workflow expects tags starting with `v` (e.g., `v3.0.0`)
 - **Version extraction**: The workflow automatically extracts `3.0.0` from `v3.0.0`
-- **File naming**: AppImages are named `DICOMViewerV3-3.0.0-x86_64.AppImage`
+- **File naming**: AppImages are named `RadishDICOMViewer-3.0.0-x86_64.AppImage`
 - **Automatic releases**: Pushing a tag automatically creates a release
 - **Artifacts vs Releases**: Artifacts are temporary (90 days), releases are permanent

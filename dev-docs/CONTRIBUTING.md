@@ -1,4 +1,4 @@
-# Contributing to DICOM Viewer V3
+# Contributing to Radish DICOM Viewer
 
 This guide is for **human contributors**: workflows, hooks, CI expectations, and release hygiene. **AI agents and Cursor** should continue to follow **[`AGENTS.md`](../AGENTS.md)** for venv commands, the `src/` module map, signal-wiring rules, and product-oriented display notes.
 

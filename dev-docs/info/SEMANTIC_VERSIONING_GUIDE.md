@@ -1,6 +1,6 @@
 # Semantic Versioning (SemVer) Comprehensive Guide
 
-This guide provides a detailed explanation of Semantic Versioning (SemVer) based on the official specification at [semver.org](https://semver.org/), and explains how to apply it to your DICOM Viewer V3 project.
+This guide provides a detailed explanation of Semantic Versioning (SemVer) based on the official specification at [semver.org](https://semver.org/), and explains how to apply it to your Radish DICOM Viewer project.
 
 ## Table of Contents
 
@@ -67,7 +67,7 @@ The Semantic Versioning specification (SemVer) consists of 11 rules. Here they a
 - Documented separately (e.g., API documentation, README)
 - A combination of both
 
-**For DICOM Viewer V3:**
+**For Radish DICOM Viewer:**
 - Your public API includes:
   - Command-line interface (if any)
   - File formats supported (input/output)
@@ -512,7 +512,7 @@ Your public API includes anything that users or other software depend on:
    - Default settings
    - Error handling
 
-### For DICOM Viewer V3
+### For Radish DICOM Viewer
 
 **Public API includes:**
 - Supported DICOM file formats and structures

@@ -1,4 +1,4 @@
-# DICOM Viewer V3 — Competitive feature gap analysis
+# Radish DICOM Viewer — Competitive feature gap analysis
 
 **Created:** 2026-06-02  
 **Purpose:** Compare this desktop viewer to common alternatives, record gaps, recommend priority tiers, and link to [`dev-docs/TO_DO.md`](../TO_DO.md) checkboxes.  
@@ -10,7 +10,7 @@
 
 ## Executive summary
 
-DICOM Viewer V3 is **strong** for a Python/PySide6 desktop tool in **PET/CT fusion**, **3D volume rendering (VTK)**, **local study index + FTS search**, **pylinac QA**, and **structured-report browsing (partial)**. Compared with **RadiAnt**, **Horos/OsiriX**, **MicroDicom**, and **Weasis**, the largest **general-viewer** gaps are:
+Radish DICOM Viewer is **strong** for a Python/PySide6 desktop tool in **PET/CT fusion**, **3D volume rendering (VTK)**, **local study index + FTS search**, **pylinac QA**, and **structured-report browsing (partial)**. Compared with **RadiAnt**, **Horos/OsiriX**, **MicroDicom**, and **Weasis**, the largest **general-viewer** gaps are:
 
 1. **PACS / DICOM networking** (query/retrieve, send, DICOMweb)  
 2. **Hanging protocols and prior comparison** (auto layout + current/prior)  

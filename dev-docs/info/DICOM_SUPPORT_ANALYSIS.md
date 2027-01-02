@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-This document analyzes the current state of DICOM support in the DICOM Viewer V3 application, focusing on:
+This document analyzes the current state of DICOM support in the Radish DICOM Viewer application, focusing on:
 - **Color DICOM Support**: ✅ Significantly improved - Color detection, YBR to RGB conversion, and color-aware window/level all implemented
 - **Enhanced DICOM Support**: ✅ Fully supported with Enhanced Multi-frame detection and handling
 - **Modality Support**: ✅ Full support for DX, RF, XA, and US modalities (RF and XA overlay configuration added in Priority 1 fixes)
@@ -587,7 +587,7 @@ The following files have been modified:
 
 ## 7. Conclusion
 
-The DICOM Viewer V3 has:
+The Radish DICOM Viewer has:
 - ✅ **Strong support** for Enhanced Multi-frame DICOM
 - ✅ **Comprehensive support** for color DICOM (color detection, YBR conversion, and color-aware window/level all implemented)
 - ✅ **Full support** for RF and XA modalities (overlay configuration enabled)

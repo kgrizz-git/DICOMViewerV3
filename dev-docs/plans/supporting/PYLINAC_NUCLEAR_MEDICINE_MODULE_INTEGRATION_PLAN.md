@@ -17,7 +17,7 @@ S1 still owns verifying exception types, the exact `results_data()` payload shap
 
 ## Goal and success criteria
 
-Integrate selected `pylinac.nuclear` analyses into DICOM Viewer V3's automated QA workflows without weakening the existing ACR CT/MRI pylinac integration. The first shipped slice should be deliberately manual and traceable: the user selects a nuclear medicine QC test, supplies the correct DICOM input(s), reviews explicit assumptions, runs the analysis off the UI thread, and can export normalized JSON with enough provenance to reproduce the run.
+Integrate selected `pylinac.nuclear` analyses into Radish DICOM Viewer's automated QA workflows without weakening the existing ACR CT/MRI pylinac integration. The first shipped slice should be deliberately manual and traceable: the user selects a nuclear medicine QC test, supplies the correct DICOM input(s), reviews explicit assumptions, runs the analysis off the UI thread, and can export normalized JSON with enough provenance to reproduce the run.
 
 Success criteria:
 

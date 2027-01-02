@@ -63,7 +63,7 @@ MRI analysis figures for each low-contrast slice are produced by the same path a
 
 ## Parameters you can change (`ACRMRILarge.analyze`)
 
-In **DICOM Viewer V3**, the MRI options dialog now surfaces and persists all three
+In **Radish DICOM Viewer**, the MRI options dialog now surfaces and persists all three
 low-contrast knobs below:
 
 - **`low_contrast_method`**
@@ -84,7 +84,7 @@ Fine-tuning of phantom localization (**`x_adjustment`**, **`y_adjustment`**, **`
 
 ---
 
-## Compare mode (DICOM Viewer V3)
+## Compare mode (Radish DICOM Viewer)
 
 The viewer can run **up to three** independent low-contrast analyses on the **same** DICOM stack in one batch (**Tools → ACR MRI (pylinac)…** → enable **Compare low-contrast settings**). Each row is a full **`ACRMRILarge.analyze(...)`** with its own **`low_contrast_method`**, **`low_contrast_visibility_threshold`**, and **`low_contrast_visibility_sanity_multiplier`**; the pylinac analyzer is **re-instantiated per run** so internal state does not leak between parameter sets.
 
