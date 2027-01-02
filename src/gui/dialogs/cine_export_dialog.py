@@ -150,6 +150,7 @@ class CineExportDialog(QDialog):
         )
 
         self._quality_combo = QComboBox()
+        self._quality_combo.setAccessibleName("Quality")
         for label, quality in CINE_VIDEO_QUALITY_CHOICES:
             self._quality_combo.addItem(label, quality)
         self._quality_combo.setToolTip(

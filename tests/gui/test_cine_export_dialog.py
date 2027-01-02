@@ -66,6 +66,7 @@ def test_quality_choice_is_returned_and_disabled_only_for_gif(qapp) -> None:
         None, default_fps=10.0, total_frames=3, loop_start=None, loop_end=None
     )
     combo = dlg._quality_combo
+    assert combo.accessibleName() == "Quality"
     for label, quality in (("Best", 10), ("Balanced", 8), ("Smaller file", 5)):
         combo.setCurrentText(label)
         assert dlg.build_options().video_quality == quality

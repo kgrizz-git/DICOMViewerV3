@@ -9,6 +9,7 @@ import pytest
 from PIL import Image
 from pydicom.dataset import Dataset
 from PySide6.QtWidgets import QDialog, QMessageBox
+from qt_widget_scope import widget_scope
 
 from gui.actions import dialog_actions
 from gui.dialogs.cine_export_dialog import CineExportOptions
@@ -20,11 +21,6 @@ def _app(**overrides):
     for key, value in overrides.items():
         setattr(app, key, value)
     return app
-
-
-def _progress_dialog_double() -> MagicMock:
-    """A progress dialog class whose instances are never cancelled."""
-    return MagicMock(return_value=MagicMock(wasCanceled=MagicMock(return_value=False)))
 
 
 @pytest.mark.qt
@@ -124,7 +120,6 @@ def test_cine_export_passes_the_chosen_quality_to_the_encoder(qapp, monkeypatch,
     box = MagicMock()
     monkeypatch.setattr(dialog_actions, "CineExportDialog", MagicMock(return_value=dialog))
     monkeypatch.setattr(dialog_actions, "QMessageBox", box)
-    monkeypatch.setattr(dialog_actions, "QProgressDialog", _progress_dialog_double())
     monkeypatch.setattr(
         dialog_actions,
         "rasterize_cine_export_frame",
@@ -150,7 +145,8 @@ def test_cine_export_passes_the_chosen_quality_to_the_encoder(qapp, monkeypatch,
         _export_app_facade=SimpleNamespace(prompt_save_path=MagicMock(return_value=str(target))),
     )
 
-    dialog_actions.open_export_cine_video(app)
+    with widget_scope():
+        dialog_actions.open_export_cine_video(app)
 
     encode.assert_called_once()
     assert encode.call_args.args[1:4] == (str(target), "MP4", 12.0)
