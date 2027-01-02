@@ -166,18 +166,17 @@
       "purpose": "Advisory local source/sink data-flow review.",
       "install_scope": "user-local executable",
       "install_reference": "dev-docs/SECURITY_TOOLS_CLI_GUIDE.md",
-      "tested_version": "3.3.0",
+      "tested_version": "5.5.0",
       "enforcement": [
-        "manual advisory",
-        "main pre-push advisory"
+        "manual advisory"
       ],
       "network_policy": "offline-runtime-no-account-no-scm",
       "entrypoints": [
-        "scripts/privacy_tool_review.py",
-        "scripts/run_conditional_privacy_reviews.py"
+        "scripts/privacy_tool_review.py"
       ],
       "tracked_configuration": [
-        "security/hounddog-project.json"
+        "security/hounddog-project.json",
+        "security/hounddog-baseline.json"
       ]
     },
     {

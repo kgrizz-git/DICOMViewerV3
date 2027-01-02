@@ -11,6 +11,7 @@ requires a human visual review before separately updating the reviewed manifest.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -32,6 +33,16 @@ EXIT_CODES = {
 }
 
 
+def _tested_version(tool_id: str) -> str:
+    """Return the reviewed version that the security tool inventory records."""
+    inventory = json.loads(
+        (ROOT / "security" / "security-tool-inventory.json").read_text(encoding="utf-8")
+    )
+    return next(
+        tool["tested_version"] for tool in inventory["tools"] if tool["id"] == tool_id
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -39,6 +50,11 @@ def main() -> int:
         "hounddog", help="Local advisory source/sink dataflow scan"
     )
     hounddog_parser.add_argument("--timeout", type=float, default=300)
+    hounddog_parser.add_argument(
+        "--update-baseline",
+        action="store_true",
+        help="Record all current flows as reviewed. Review the new ones first.",
+    )
     phiscan_parser = subparsers.add_parser(
         "phiscan", help="Scan only staged data-like Git blobs"
     )
@@ -60,6 +76,9 @@ def main() -> int:
         result = run_hounddog(
             ROOT,
             config_path=ROOT / "security" / "hounddog-project.json",
+            baseline_path=ROOT / "security" / "hounddog-baseline.json",
+            required_version=_tested_version("hounddog"),
+            update_baseline=args.update_baseline,
             timeout=args.timeout,
         )
     elif args.command == "phiscan":

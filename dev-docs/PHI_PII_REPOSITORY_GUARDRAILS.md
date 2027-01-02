@@ -1,6 +1,6 @@
 # PHI / PII Repository Guardrails
 
-**Last updated:** 2026-09-30
+**Last updated:** 2027-01-02
 
 **Audience:** contributors and coding agents who add, generate, inspect, or export files in this repository.
 
@@ -143,10 +143,9 @@ OCR/metadata review uses the isolated environment when present and otherwise
 uses locally available Tesseract/ExifTool. Findings and missing optional tools
 remain advisory; the artifact/hash/human-review gate remains blocking.
 
-A proposed `main` push runs Hounddog only after all blocking pre-push gates pass.
-This is preferable to a generic last-run timestamp: staged asset reviews are
-bound directly to current index bytes, while the fast source-wide data-flow scan
-is rerun at the promotion boundary. The local SonarQube pre-commit reminder
+No hook runs Hounddog. Run it by hand before a release, and after changing
+logging, exports, redaction, or how patient fields are handled; see the
+[Security Tools CLI Guide](SECURITY_TOOLS_CLI_GUIDE.md). The local SonarQube pre-commit reminder
 appears after five commits without a scan; pre-push requires the scanned
 revision to match each pushed ref tip exactly. The 14-day scan-age reminder
 remains advisory at pre-push.

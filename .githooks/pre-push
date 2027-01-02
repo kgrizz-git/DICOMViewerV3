@@ -69,13 +69,6 @@ fi
 printf '%s\n' "$PUSH_UPDATES" | \
   "$PY_BIN" "$REPO_ROOT/scripts/git-hook-security-gate.py" --hook-type pre-push || exit 1
 
-# Hounddog is fast, local-only, and advisory. Run it only after every blocking
-# gate passes and only for a proposed main update; never upload or connect it.
-if [[ "$PUSH_UPDATES" == *" refs/heads/main "* ]]; then
-  echo "[privacy advisory] Running local Hounddog data-flow review..."
-  "$PY_BIN" "$REPO_ROOT/scripts/privacy_tool_review.py" hounddog || true
-fi
-
 # Keep the existing age/cadence message advisory. It can flag an
 # old analyzer even when the scanned commit still matches the pushed ref.
 echo "[sonarqube][age] Checking local analysis cadence..."

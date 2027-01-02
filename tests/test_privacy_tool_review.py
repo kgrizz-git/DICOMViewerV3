@@ -123,38 +123,204 @@ def test_protected_workspace_cleans_up_on_error() -> None:
     assert not workspace.exists()
 
 
-def test_hounddog_enforces_local_no_git_and_redacts(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
+KNOWN = f"v1:{'a' * 64}"
+OTHER = f"v1:{'b' * 64}"
+
+
+def _flow(fingerprint: object) -> dict[str, object]:
+    return {
+        "fingerprint": fingerprint,
+        "severity": "info",
+        "scope": "MATCHED-CANARY",
+        "data_sink_id": "logs",
+        "code_segment": {
+            "rel_file_path": "core/a.py", "line_start": 7, "content": "MATCHED-CANARY"
+        },
+        "data_elements": [{"data_element_id": "username", "traces": ["MATCHED-CANARY"]}],
+    }
+
+
+def _run_hounddog(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    flows: list[object],
+    *,
+    installed: str = "5.5.0",
+    version_exit: int = 0,
+    update_baseline: bool = False,
+    exit_code: int = 0,
+    format_version: object = 1,
+) -> tuple[common.PrivacyToolResult, list[tuple[list[str], dict[str, str]]]]:
     config = tmp_path / "config.json"
     config.write_text(
         json.dumps(
-            {"data_elements": ["medical-record-number"], "data_sinks": ["logs"]}
+            {
+                "data_elements": ["medical-record-number"],
+                "data_sinks": ["logs"],
+            }
         ),
         encoding="utf-8",
     )
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(json.dumps({"fingerprints": [KNOWN]}), encoding="utf-8")
+    monkeypatch.setenv("HOUNDDOG_API_KEY", "synthetic")
     monkeypatch.setattr(hounddog, "resolve_executable", lambda _name: "hounddog-tool")
-    observed: list[list[str]] = []
+    observed: list[tuple[list[str], dict[str, str]]] = []
 
-    def fake_run(command: list[str], **_kwargs: object) -> CommandResult:
-        observed.append(command)
+    def fake_run(
+        command: list[str], *, environment: dict[str, str], **_kwargs: object
+    ) -> CommandResult:
+        observed.append((command, environment))
         if "--version" in command:
-            return CommandResult(0, "3.3.0", "")
+            return CommandResult(version_exit, installed, "")
         report = Path(command[command.index("--output-path") + 1])
         report.write_text(
-            json.dumps({"dataflows": [{"content": "MATCHED-CANARY"}]}), encoding="utf-8"
+            json.dumps({"format_version": format_version, "dataflows": flows}),
+            encoding="utf-8",
         )
         report.chmod(0o600)
-        return CommandResult(0, "MATCHED-CANARY", "")
+        return CommandResult(exit_code, "MATCHED-CANARY", "")
 
     monkeypatch.setattr(hounddog, "run_command", fake_run)
-    result = hounddog.run_hounddog(tmp_path, config_path=config)
+    result = hounddog.run_hounddog(
+        tmp_path,
+        config_path=config,
+        baseline_path=baseline,
+        required_version="5.5.0",
+        update_baseline=update_baseline,
+    )
+    return result, observed
+
+
+def test_hounddog_enforces_local_no_git_and_redacts(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    result, observed = _run_hounddog(monkeypatch, tmp_path, [_flow(OTHER)])
 
     assert result.status is ToolStatus.FINDINGS
-    assert "--no-git" in observed[-1]
-    assert "--include-data-element" in observed[-1]
-    assert "--include-data-sink" in observed[-1]
+    command = observed[-1][0]
+    for flag in (
+        "--local", "--no-error-reports", "--no-git",
+        "--include-data-element", "--include-data-sink",
+    ):
+        assert flag in command
     assert "MATCHED-CANARY" not in result.summary()
+    for _command, environment in observed:
+        assert "HOUNDDOG_API_KEY" not in environment
+        assert environment["HOUNDDOG_DISABLE_AUTOUPDATE"] == "1"
+        data_dir = Path(environment["HOUNDDOG_CLI_DATA_DIR"])
+        assert data_dir.parent.name.startswith("dvv-hounddog-")
+        assert not data_dir.parent.exists()
+
+
+@pytest.mark.parametrize(
+    "installed,version_exit",
+    [
+        ("3.3.0", 0),
+        ("5.5.1", 0),
+        ("5.5.0-beta.1", 0),
+        ("error: cannot load 5.5.0", 0),
+        ("5.5.0", 1),
+        ("", 0),
+    ],
+)
+def test_hounddog_version_mismatch_stops_with_instruction(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    installed: str,
+    version_exit: int,
+) -> None:
+    result, observed = _run_hounddog(monkeypatch, tmp_path, [], installed=installed, version_exit=version_exit)
+
+    assert result.status is ToolStatus.ERROR
+    assert result.reason == "version-mismatch"
+    assert len(observed) == 1  # only --version ran
+    message = capsys.readouterr().err
+    assert "needs 5.5.0" in message
+    assert f"{hounddog.RELEASES_URL}/5.5.0" in message
+
+
+def test_hounddog_reports_only_flows_missing_from_the_baseline(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    result, _ = _run_hounddog(monkeypatch, tmp_path, [_flow(KNOWN)])
+    assert result.status is ToolStatus.CLEAN
+    assert result.categories == {"baseline": 1}
+    assert capsys.readouterr().out == ""
+
+    flows = [_flow(KNOWN), _flow(OTHER), _flow(None), "malformed"]
+    result, _ = _run_hounddog(monkeypatch, tmp_path, flows)
+    assert result.status is ToolStatus.FINDINGS
+    assert result.finding_count == 3
+    assert result.categories == {"new": 3, "baseline": 1}
+    output = capsys.readouterr().out
+    assert "new flow src/core/a.py:7 username -> logs" in output
+    assert "MATCHED-CANARY" not in output
+
+
+def test_hounddog_baseline_changes_only_on_request(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    baseline = tmp_path / "baseline.json"
+    _run_hounddog(monkeypatch, tmp_path, [_flow(OTHER)])
+    assert json.loads(baseline.read_text(encoding="utf-8"))["fingerprints"] == [KNOWN]
+
+    result, _ = _run_hounddog(
+        monkeypatch, tmp_path, [_flow(OTHER), _flow(None)], update_baseline=True
+    )
+    assert result.reason == "fingerprint-missing"
+    assert json.loads(baseline.read_text(encoding="utf-8"))["fingerprints"] == [KNOWN]
+
+    result, _ = _run_hounddog(
+        monkeypatch, tmp_path, [_flow(OTHER)], update_baseline=True
+    )
+    assert result.reason == "baseline-updated"
+    assert json.loads(baseline.read_text(encoding="utf-8")) == {
+        "hounddog_version": "5.5.0",
+        "fingerprints": [OTHER],
+    }
+
+
+def test_hounddog_missing_baseline_is_an_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    config = tmp_path / "config.json"
+    config.write_text('{"data_elements": [], "data_sinks": []}', encoding="utf-8")
+    monkeypatch.setattr(hounddog, "resolve_executable", lambda _name: "hounddog-tool")
+    result = hounddog.run_hounddog(
+        tmp_path,
+        config_path=config,
+        baseline_path=tmp_path / "missing.json",
+        required_version="5.5.0",
+    )
+    assert result.status is ToolStatus.ERROR
+    assert result.reason == "config-invalid"
+
+
+def test_hooks_do_not_run_hounddog() -> None:
+    hooks = Path(__file__).resolve().parent.parent / ".githooks"
+    for hook in hooks.iterdir():
+        assert "hounddog" not in hook.read_text(encoding="utf-8").lower()
+
+
+def test_hounddog_tool_failure_is_an_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    result, _ = _run_hounddog(monkeypatch, tmp_path, [], exit_code=1)
+    assert result.status is ToolStatus.ERROR
+    assert result.reason == "tool-error"
+
+
+@pytest.mark.parametrize("format_version", [2, True, 1.0, "1", None])
+def test_hounddog_unknown_report_format_is_an_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, format_version: object
+) -> None:
+    result, _ = _run_hounddog(
+        monkeypatch, tmp_path, [], format_version=format_version
+    )
+    assert result.status is ToolStatus.ERROR
+    assert result.reason == "report-invalid"
 
 
 def test_phiscan_uses_staged_materialization_and_private_config(

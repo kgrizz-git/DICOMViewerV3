@@ -359,6 +359,33 @@ The wrapper emits only counts/categories and exits `0` clean, `1` findings,
 `2` error, or `3` skip. Hounddog must remain local, `--no-git`, no-account, and
 advisory. Media/DICOM results require human review before repository admission.
 
+Hounddog is a standalone executable on `PATH`, not a Python package. The wrapper
+runs only the version in `security/security-tool-inventory.json` (`tested_version`).
+With any other version it scans nothing, reports `reason=version-mismatch`, and
+says which release to install; it never installs one. Download the asset for your
+platform from the [release page](https://github.com/hounddogai/hounddog/releases),
+compare it with `SHA256SUMS`, and put it on `PATH` as `hounddog`. The wrapper
+passes `--local` and `--no-error-reports`, turns off self-updates, and keeps
+Hounddog's results database in the temporary workspace so it is deleted too.
+
+Hounddog is optional and no hook runs it. Run it before a release, and after
+changing logging, exports, redaction, or how patient fields are handled.
+
+It reports only flows that are not in `security/hounddog-baseline.json`, each as
+`file:line data-type -> destination`, without code or values. Read the code at
+each new flow. Fix it if it is a leak. If it is harmless, record the current
+flows as reviewed and commit the file:
+
+```bash
+python scripts/privacy_tool_review.py hounddog --update-baseline
+```
+
+The baseline holds one fingerprint per flow, so moving code does not change it,
+but a new log line does, even in the same function. The first baseline has 51
+flows. All carry the local username from the redactor in
+`src/utils/privacy/redaction.py`, which reads it in order to remove it. New log
+lines that use the redactor can appear as new flows for the same reason.
+
 ### Enforce scans for `main` via Git hooks
 
 Keep `.githooks/` **tracked in git** (do not gitignore it) so everyone gets the same hook logic.
@@ -403,9 +430,6 @@ Behavior:
   the ignored local SonarQube timestamp and prints an additional non-blocking
   age/cadence reminder. Scan the final commit before pushing; see
   [DEVELOPER_SETUP.md](DEVELOPER_SETUP.md).
-  The same successful `main` path also runs local/no-account Hounddog after the
-  blocking suite and before the SonarQube freshness reminder. Hounddog findings
-  remain advisory and no report is retained.
 
 ---
 
@@ -634,4 +658,4 @@ trufflehog filesystem . --no-update --no-verification
 
 **Document Version:** 1.0  
 **Created:** 2026-03-22  
-**Last Updated:** 2027-01-01
+**Last Updated:** 2027-01-02
