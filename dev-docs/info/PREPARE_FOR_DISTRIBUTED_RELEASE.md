@@ -1,6 +1,6 @@
 # Prepare for distributed release — rename + Mac App Store
 
-**Last updated:** 2026-12-27
+**Last updated:** 2027-01-01
 **Status:** Draft — planning doc; no code changes yet.
 
 This note captures the process for the distribution-readiness tracks that are
@@ -141,13 +141,22 @@ channel (2026-12-04 MS docs) — MSIX is the lower-effort of its two forms.
 ### Concrete Microsoft Store checklist
 
 - [x] Create free Individual Store developer account (maintainer confirmed 2026-12-27).
-- [ ] Reserve the app name in Partner Center (needs the rename decision from §1 first).
-- [ ] Copy the package identity name, publisher, and publisher display name that
-      Partner Center assigns into the MSIX manifest, replacing the prototype values.
+- [x] Reserve the app name in Partner Center: Radish DICOM Viewer (2027-01-01). Microsoft
+      removes a reservation that is not used within three months.
+- [x] Copy the package identity name, publisher, and publisher display name that
+      Partner Center assigns into `STORE_IDENTITY` in `scripts/build_msix_manifest.py`, with
+      the reserved name as `display_name`. Every value must match exactly.
+- [ ] Release a final version of 1.0.0 or later. The Store does not accept a package
+      version whose first number is 0, and `--store` refuses pre-release versions
+      ([package requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements)).
+- [ ] Run `build.yml` with `build_store_msix` checked, and download
+      `RadishDICOMViewer-msix-store-upload`. It is unsigned on purpose: Microsoft signs it.
 - [ ] Produce a full-trust MSIX from `dist/RadishDICOMViewer/` (manifest + makeappx)
       and verify with the Windows App Certification Kit locally.
       **Plan:** [MSIX packaging prototype](../plans/supporting/MSIX_PACKAGING_PROTOTYPE_PLAN.md)
-- [ ] Prepare Store listing metadata + privacy policy + age rating.
+- [ ] Prepare Store listing metadata + privacy policy + age rating. Pricing, properties,
+      age rating, and listing text are saved in Partner Center (2027-01-01). Screenshots of
+      at least 1366 x 768 that show the new name are still needed.
 - [ ] Submit, respond to certification feedback, keep the GitHub Releases zip/
       dmg as the parallel direct-download channel.
 

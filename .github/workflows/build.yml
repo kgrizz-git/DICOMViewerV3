@@ -30,6 +30,11 @@ on:
         required: false
         type: boolean
         default: false
+      build_store_msix:
+        description: 'Also pack the unsigned Microsoft Store upload, after the MSIX prototype passes. Needs a final version of 1.0.0 or later. It does not submit anything. Ignored when publish_to_release is set.'
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   prepare_release:
@@ -1196,7 +1201,7 @@ jobs:
   msix_prototype:
     name: MSIX prototype (Windows)
     needs: build
-    if: github.event_name == 'workflow_dispatch' && inputs.build_msix_prototype == true && inputs.publish_to_release != true
+    if: github.event_name == 'workflow_dispatch' && (inputs.build_msix_prototype == true || inputs.build_store_msix == true) && inputs.publish_to_release != true
     runs-on: windows-latest
     timeout-minutes: 45
     permissions:
@@ -1235,10 +1240,13 @@ jobs:
           }
           $makeappx = Find-Tool 'makeappx.exe'
           $signtool = Find-Tool 'signtool.exe'
+          $makepri = Find-Tool 'makepri.exe'
           Write-Host "makeappx: $makeappx"
           Write-Host "signtool: $signtool"
+          Write-Host "makepri: $makepri"
           "makeappx=$makeappx" >> $env:GITHUB_OUTPUT
           "signtool=$signtool" >> $env:GITHUB_OUTPUT
+          "makepri=$makepri" >> $env:GITHUB_OUTPUT
 
       - name: Stage manifest and assets (dist stays byte-identical)
         id: stage
@@ -1264,6 +1272,24 @@ jobs:
           Write-Host "input dist fingerprint: $inputHash"
           "input_hash=$inputHash" >> $env:GITHUB_OUTPUT
           "input_dist_sha256: $inputHash" | Out-File -FilePath "$env:MSIX_BUILD_DIR/summary.txt" -Encoding utf8 -Append
+
+      # Before the long steps, so a beta version fails early.
+      - name: Stage Microsoft Store package
+        if: inputs.build_store_msix == true
+        shell: pwsh
+        run: |
+          python scripts/build_msix_manifest.py --dist dist/RadishDICOMViewer --out-dir "$env:MSIX_BUILD_DIR/store-stage" --store
+          if ($LASTEXITCODE -ne 0) { throw 'Store package staging failed' }
+
+      - name: Index icon variants (resources.pri)
+        shell: pwsh
+        env:
+          MAKEPRI: ${{ steps.tools.outputs.makepri }}
+        run: |
+          foreach ($name in @('stage', 'store-stage')) {
+            $dir = "$env:MSIX_BUILD_DIR/$name"
+            if (Test-Path $dir) { ./scripts/index_msix_icons.ps1 -Stage $dir -MakePri $env:MAKEPRI }
+          }
 
       - name: Check for UPX-packed binaries (non-UPX variant check)
         shell: pwsh
@@ -1537,6 +1563,29 @@ jobs:
           Get-AppxPackage -Name 'RadishDICOMViewer*' | Remove-AppxPackage -ErrorAction SilentlyContinue
           if ($reinstall -ne 'ok') { Finish 'reinstall-failed' 'reinstall of the same package failed' $false }
           Finish 'timeout-still-running' 'process alive under package identity; treated as pass' $true
+
+      # Same app files as the prototype that just passed, with the Partner Center identity.
+      # Left unsigned: Microsoft signs the package after certification.
+      - name: Pack Microsoft Store upload
+        if: inputs.build_store_msix == true
+        shell: pwsh
+        env:
+          MAKEAPPX: ${{ steps.tools.outputs.makeappx }}
+        run: |
+          $out = $env:MSIX_BUILD_DIR
+          & $env:MAKEAPPX pack /d "$out/store-stage" /p "$out/RadishDICOMViewer-Store.msix" /o
+          if ($LASTEXITCODE -ne 0) { throw 'makeappx pack failed for the Store package' }
+          $hash = (Get-FileHash "$out/RadishDICOMViewer-Store.msix" -Algorithm SHA256).Hash
+          "store_package_sha256: $hash" | Out-File "$out/summary.txt" -Encoding utf8 -Append
+
+      - name: Upload Microsoft Store package
+        if: inputs.build_store_msix == true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: RadishDICOMViewer-msix-store-upload
+          path: build/msix/RadishDICOMViewer-Store.msix
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Remove signing certificate (cleanup)
         if: always()
