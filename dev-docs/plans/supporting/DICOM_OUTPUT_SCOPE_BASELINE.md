@@ -27,8 +27,8 @@ boundary in place.
 
 | ID | Organization / source | Reviewed material | Link / locator | Retrieved | Status |
 |---|---|---|---|---|---|
-| E-01 | DICOMViewerV3 project repository | Current DICOM writer implementations and their focused regressions | `src/gui/export_manager.py`, `src/core/mpr_dicom_export.py`, `tests/test_mpr_dicom_export.py` | 2026-09-01 | Repository implementation evidence only; it does not establish an external DICOM requirement or an IOD/profile claim. |
-| E-02 | DICOMViewerV3 project repository | User-reachable DICOM-export descriptions | `user-docs/USER_GUIDE_EXPORT.md`, `user-docs/USER_GUIDE_ANONYMIZATION.md`, `user-docs/USER_GUIDE_MPR.md` | 2026-09-01 | Used only to identify documented entry points and scope wording. |
+| E-01 | RadishDICOMViewer project repository | Current DICOM writer implementations and their focused regressions | `src/gui/export_manager.py`, `src/core/mpr_dicom_export.py`, `tests/test_mpr_dicom_export.py` | 2026-09-01 | Repository implementation evidence only; it does not establish an external DICOM requirement or an IOD/profile claim. |
+| E-02 | RadishDICOMViewer project repository | User-reachable DICOM-export descriptions | `user-docs/USER_GUIDE_EXPORT.md`, `user-docs/USER_GUIDE_ANONYMIZATION.md`, `user-docs/USER_GUIDE_MPR.md` | 2026-09-01 | Used only to identify documented entry points and scope wording. |
 
 ## User-reachable DICOM writers
 

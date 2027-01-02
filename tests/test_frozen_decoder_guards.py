@@ -64,7 +64,7 @@ def test_review_only_libjpeg_shapes(relative: str, review_only: bool) -> None:
 @pytest.mark.parametrize(
     "value",
     [
-        "Contents/MacOS/DICOMViewerV3",
+        "Contents/MacOS/RadishDICOMViewer",
         "_internal/gdcm/libgdcmMSFF.dylib",
         "_internal/pylibjpeg/libjpeg.py",
         "./relative/path",

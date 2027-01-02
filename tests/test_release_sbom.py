@@ -154,7 +154,7 @@ def test_record_wheel_requires_one_stanza(tmp_path: Path) -> None:
 
 
 def _bom(tmp_path: Path) -> dict:
-    bundle = tmp_path / "dist" / "DICOMViewerV3"
+    bundle = tmp_path / "dist" / "RadishDICOMViewer"
     return {
         "bomFormat": "CycloneDX",
         "metadata": {"component": {"name": str(bundle), "bom-ref": "root"}},
@@ -196,7 +196,7 @@ def test_sanitize_strips_components_and_repairs_graph(tmp_path: Path) -> None:
             "--output",
             str(out),
             "--bundle",
-            str(tmp_path / "dist" / "DICOMViewerV3"),
+            str(tmp_path / "dist" / "RadishDICOMViewer"),
             "--strip-components",
             "pip,cyclonedx-bom",
         ]
@@ -206,7 +206,7 @@ def test_sanitize_strips_components_and_repairs_graph(tmp_path: Path) -> None:
     cleaned = json.loads(out.read_text())
     assert [c["name"] for c in cleaned["components"]] == ["python-gdcm"]
     assert cleaned["dependencies"] == [{"ref": "root", "dependsOn": ["gdcm"]}]
-    assert cleaned["metadata"]["component"]["name"] == "DICOMViewerV3"
+    assert cleaned["metadata"]["component"]["name"] == "RadishDICOMViewer"
     location = cleaned["evidence"][0]["occurrences"][0]["location"]
     assert location == "Contents/Frameworks/libgdcm.dylib"
     assert str(tmp_path) not in out.read_text()

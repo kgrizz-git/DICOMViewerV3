@@ -1,4 +1,4 @@
-# Architecture — DICOM Viewer V3
+# Architecture — Radish DICOM Viewer
 
 **Last updated:** 2026-11-07
 **Audience:** Engineers and AI agents. This is the top-level map; file-level detail lives in **[`dev-docs/SOURCE_LAYOUT.md`](dev-docs/SOURCE_LAYOUT.md)**.

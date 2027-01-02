@@ -115,7 +115,7 @@ PyInstaller one-folder output specifically**.
 | Store submission extras | Privacy policy URL is **always required** for Win32/Desktop Bridge apps; full-trust use needs a written justification; age-rating (IARC) questionnaire; screenshots; name reservation | Needs a privacy policy (already a Tier 1 readiness item) |
 
 **Pipeline sketch (when the time comes):** `build.yml` Windows job already
-produces `dist/DICOMViewerV3/`; add (1) an `AppxManifest.xml` with our identity +
+produces `dist/RadishDICOMViewer/`; add (1) an `AppxManifest.xml` with our identity +
 `mediumIL` full trust (file associations deferred until the app handles
 activation arguments), (2) `makeappx pack` for CI builds
 (`/nv` to skip manifest validation for the test package), (3) local

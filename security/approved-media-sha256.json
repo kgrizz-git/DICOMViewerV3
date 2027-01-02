@@ -1,18 +1,19 @@
 {
   "purpose": "Reviewed binary, extensionless, DICOM, image, PDF, PostScript, archive, and document-package assets. Any new or changed entry requires PHI and burned-in-text review before its SHA-256 or image-tree hash is added.",
   "image_trees": {
-    "resources/icons": "450eafffd1efef7b5c2118ee257d020c45bf0a46762efedcd05394ccd7d8d2d6"
+    "resources/icons": "9dd213d045aee128f7fa4b8f408be8e2097c3a1e86e8329eb2d44a69eaf737cd",
+    "branding": "13229d9bac646390e5c0c9612de21569e75a54f8a84ef0fd0b752232585f9b86"
   },
   "files": {
     ".agents/skills/theme-factory/theme-showcase.pdf": "3e126eca9fe99088051f7cb984c97cedb31c7d9e09ce0ba5d61bd01e70a0d253",
     ".claude/skills/theme-factory/theme-showcase.pdf": "3e126eca9fe99088051f7cb984c97cedb31c7d9e09ce0ba5d61bd01e70a0d253",
-    ".coveragerc": "14c7aae3c792624e702df322962c1eed4fec3776b8ad11b6a5eaa4aeb52da659",
+    ".coveragerc": "a645153808a887e069ae37440ab5fd0e9dc6e03042c33aece946295f6919acf2",
     ".githooks/commit-msg": "62239dd5f122d2ee89763a066c2764ab6f6c4158658385dde67d1d3115fa75e3",
     ".githooks/pre-commit": "7cac5790d27f96c83463832820c8d96f60c8cf29dbfdb08650dfe3cddebeab8a",
     ".githooks/pre-push": "c9aa2435064b2245a91c0d00e2c6316eb9311d5e5d512e301e6d8b8f6818da8d",
     ".python-version": "5b703ca38d3fd391f3e889f7ba893f94b921ff9e7b7e5d8d6622d5f7daca7049",
-    "AppDir/DICOMViewerV3.png": "fa8c775adafddafdcd9194a6904bd1d15cd2def16550203cdf609f0933254c27",
-    "LICENSE": "b1097a20e3cc2ff0e0f159496447b14abdff57cf4c3b050c34f0d2e00826691c",
+    "AppDir/RadishDICOMViewer.png": "74cbc8eec498c29dd936a985be73fffdb841faf31dfdfc95ba686b22659593ef",
+    "LICENSE": "f27f470ad5ffbc4c0edb428e2646343a160e6f78196d950a3b1aafea073eb0ae",
     "data/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "dev-docs/perf-baselines/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "resources/cursors/magnifier.png": "648cf28945e62a725046bf0477372e5a5b92509596511482fec71c3d5bd8313a",
@@ -114,9 +115,22 @@
     "tests/fixtures/dicom_nuclear/synthetic_nm_planar_uniformity.dcm": "653f25626163a06bf7b5c8f5e27bf1693da3e53e8c35255364c176f70d6b9766",
     "tests/fixtures/dicom_rdsr/synthetic_ct_dose_comprehensive_sr.dcm": "8c1de35c4a4cb16d24964b239a465e46bb96c40b0924eeda706b93604da1c14d",
     "tests/fixtures/dicom_rdsr/synthetic_ct_dose_xray_rdsr.dcm": "ce261f5d1cb9cc4fe6f3b923c2ccb18ec78a921d7ebc5e18c977f63eaf599146",
-    "windows/msix/assets/Square150x150Logo.png": "f1e9653ce6b464cb319c9b1d8f69e6ccc655ad4aef3c640c3f2308a68270db76",
-    "windows/msix/assets/Square44x44Logo.png": "f6699ac50345ee918eff94ffd476d07956ac9cc13acdd8e7bc5f620e0f32d197",
-    "windows/msix/assets/StoreLogo.png": "f45c96e26f19869a7d5a33149a2a6147460240e16cf032111bf4e08e1629b704",
+    "windows/msix/assets/Square150x150Logo.png": "b9f15b75a49b3ab4cd44a0a4e27af628e11eea4debbce7fd989c587a5b171d03",
+    "windows/msix/assets/Square150x150Logo.scale-200.png": "72a6f1e89190997f7f767c4f0db44e23d9fc60e262692c153e26c122f6556eef",
+    "windows/msix/assets/Square44x44Logo.png": "162774a569a62bf18bbb00ebe06bbbfa610dd6f20761a02a2a08511a91a999b1",
+    "windows/msix/assets/Square44x44Logo.scale-200.png": "c78348562180c259f928443c55462a0ba1fa326438ae84c164505e2e05de8c52",
+    "windows/msix/assets/Square44x44Logo.targetsize-16_altform-lightunplated.png": "b67879580c144952f52eb0b1f1e89d6d78c07f4a00f5c0a560b382a811cac538",
+    "windows/msix/assets/Square44x44Logo.targetsize-16_altform-unplated.png": "b67879580c144952f52eb0b1f1e89d6d78c07f4a00f5c0a560b382a811cac538",
+    "windows/msix/assets/Square44x44Logo.targetsize-24_altform-lightunplated.png": "a086c7b177557dd2139e73ebc7646fbfe6826654abbfbe7da7b2d5f0edfbbb29",
+    "windows/msix/assets/Square44x44Logo.targetsize-24_altform-unplated.png": "a086c7b177557dd2139e73ebc7646fbfe6826654abbfbe7da7b2d5f0edfbbb29",
+    "windows/msix/assets/Square44x44Logo.targetsize-256_altform-lightunplated.png": "f918d3e8d75174cf68cc80a487604c60cdddad8723f4300adc8bede7c77821b2",
+    "windows/msix/assets/Square44x44Logo.targetsize-256_altform-unplated.png": "f918d3e8d75174cf68cc80a487604c60cdddad8723f4300adc8bede7c77821b2",
+    "windows/msix/assets/Square44x44Logo.targetsize-32_altform-lightunplated.png": "5e2671d97f2ca984a83472568620d9bd00c754588aa757abcd3e2851fb9c8d73",
+    "windows/msix/assets/Square44x44Logo.targetsize-32_altform-unplated.png": "5e2671d97f2ca984a83472568620d9bd00c754588aa757abcd3e2851fb9c8d73",
+    "windows/msix/assets/Square44x44Logo.targetsize-48_altform-lightunplated.png": "877eb748afc8c4a68b13a763ea5c1850b8cd9587c214f81122d115b2b170e5a4",
+    "windows/msix/assets/Square44x44Logo.targetsize-48_altform-unplated.png": "877eb748afc8c4a68b13a763ea5c1850b8cd9587c214f81122d115b2b170e5a4",
+    "windows/msix/assets/StoreLogo.png": "f5b44863eb62686eb69dbb26ca67691fe91a0be39bdf1ff041db7b704f990fd9",
+    "windows/msix/assets/StoreLogo.scale-200.png": "5b6b73e3218d7eef90bb0000e74293eec2a53f3838dc89df2e9520bcca343d0a",
     "tests/fixtures/dicom_rdsr/synthetic_enhanced_xray_rdsr.dcm": "e06e35f0909e008e33688d64a9e737344264db1a2c13269d4b974a9a1fc14e32"
   }
 }

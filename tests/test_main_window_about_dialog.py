@@ -32,7 +32,7 @@ from version import __version__ as APP_VERSION
 
 def _find_about_dialog() -> QDialog | None:
     for widget in QApplication.topLevelWidgets():
-        if isinstance(widget, QDialog) and widget.windowTitle() == "About DICOM Viewer V3":
+        if isinstance(widget, QDialog) and widget.windowTitle() == "About Radish DICOM Viewer":
             return widget
     return None
 

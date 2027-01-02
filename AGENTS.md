@@ -3,7 +3,7 @@ description:
 alwaysApply: true
 ---
 
-# Agent instructions – DICOM Viewer V3
+# Agent instructions – Radish DICOM Viewer
 
 **Last updated:** 2027-01-01
 

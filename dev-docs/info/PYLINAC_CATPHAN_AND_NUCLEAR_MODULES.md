@@ -1,6 +1,6 @@
 # PyLinac CatPhan (CT/CBCT) and Nuclear (NM/SPECT) modules
 
-**Purpose:** Summarize upstream **pylinac** capabilities that are **not** wired into DICOM Viewer V3 today, so integrators know **what analyses exist**, **what inputs they expect**, and **where demo or reference data comes from**.
+**Purpose:** Summarize upstream **pylinac** capabilities that are **not** wired into Radish DICOM Viewer today, so integrators know **what analyses exist**, **what inputs they expect**, and **where demo or reference data comes from**.
 
 **Primary references (public docs):**
 
@@ -202,6 +202,6 @@ python -c "from pylinac.nuclear import PlanarUniformity; PlanarUniformity('path/
 
 ---
 
-## 4. Relation to DICOM Viewer V3
+## 4. Relation to Radish DICOM Viewer
 
 CatPhan, Quart, and Nuclear analyses remain **library-level** options for this product until explicitly scoped in `src/qa` and the Tools menu. For current integration status, see [PYLINAC_INTEGRATION_OVERVIEW.md](PYLINAC_INTEGRATION_OVERVIEW.md).

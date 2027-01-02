@@ -1,4 +1,4 @@
-# ruff configuration for DICOM Viewer V3.
+# ruff configuration for Radish DICOM Viewer.
 # Run: ruff check src/ tests/ scripts/
 # Auto-fix: ruff check --fix src/ tests/ scripts/
 

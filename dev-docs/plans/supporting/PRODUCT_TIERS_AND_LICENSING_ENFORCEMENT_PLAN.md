@@ -120,7 +120,7 @@ upgrade by dropping in a license file (no re-download).
     "issued_to": "<name/org/email>",
     "issued_at": "<ISO date>",
     "expires_at": "<ISO date | null>",     // null = perpetual; set for TRIAL
-    "product": "DICOMViewerV3",
+    "product": "RadishDICOMViewer",
     "max_version": "<semver | null>",       // optional: limit to versions released during a maintenance window
     "machine_id": "<hash | null>"           // optional node-binding (§8)
   }
@@ -166,7 +166,7 @@ upgrade by dropping in a license file (no re-download).
 ---
 
 ## 5. Packaging & release impact
-- One `DICOMViewerV3.spec` PyInstaller build for all tiers (no `--define`-style variants).
+- One `RadishDICOMViewer.spec` PyInstaller build for all tiers (no `--define`-style variants).
 - Embed the **public** key as a resource; **never** ship the private key.
 - About dialog + EULA already on the compliance plan's radar — add tier/license display there.
 - Coordinate with [`VERSIONED_RELEASE_PLAN.md`](VERSIONED_RELEASE_PLAN.md): the version
@@ -227,7 +227,7 @@ upgrade by dropping in a license file (no re-download).
 | `src/gui/dialogs/about_dialog.py` | Tier/expiry display, Manage-license, Buy/Trial CTAs |
 | `src/gui/dialogs/upsell_dialog.py` | **New** — locked-feature upsell |
 | gated feature call sites (export, MPR, fusion, 3D, study index, SR, QA, …) | Route through `entitlements.is_enabled` |
-| `DICOMViewerV3.spec` | Bundle public key resource |
+| `RadishDICOMViewer.spec` | Bundle public key resource |
 | `dev-docs/info/COMMERCIAL_LICENSE_MODEL.md` | **New** — business-model & tier decision record (shared with compliance plan) |
 | `dev-docs/TO_DO.md` | Link this plan under Release / Product |
 

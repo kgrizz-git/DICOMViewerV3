@@ -1,4 +1,4 @@
-"""Launcher for DICOM Viewer V3. Run this from the project root directory."""
+"""Launcher for Radish DICOM Viewer. Run this from the project root directory."""
 import runpy
 import sys
 from pathlib import Path

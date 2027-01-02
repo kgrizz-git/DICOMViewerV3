@@ -1,7 +1,7 @@
 # Investigation Report: Pylinac MRI "Sagittal Distortions: {}"
 
 ## Issue Description
-When running the ACR MRI Large (pylinac) analysis in DICOM Viewer V3, the generated PDF report and internal result summaries show:
+When running the ACR MRI Large (pylinac) analysis in Radish DICOM Viewer, the generated PDF report and internal result summaries show:
 `Sagittal Distortions: {}`
 
 The user is questioning why this field is returning empty brackets and whether it should contain more content.

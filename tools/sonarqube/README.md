@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-10-24
 
-This directory holds the **local** SonarQube analysis settings for DICOM Viewer V3
+This directory holds the **local** SonarQube analysis settings for Radish DICOM Viewer
 ([`sonar-project.properties`](sonar-project.properties)). Analysis is submitted
 with [`scripts/run_local_sonarqube.py`](../../scripts/run_local_sonarqube.py).
 Setup overview: [`dev-docs/DEVELOPER_SETUP.md`](../../dev-docs/DEVELOPER_SETUP.md).

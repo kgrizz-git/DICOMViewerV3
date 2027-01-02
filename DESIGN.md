@@ -1,7 +1,7 @@
-# DESIGN.md — MPDV Design Specification
+# DESIGN.md — Radish Design Specification
 
-**Project:** Medical Physics DICOM Viewer (MPDV)  
-**Last updated:** 2026-08-20<br>
+**Project:** Radish DICOM Viewer  
+**Last updated:** 2027-01-01<br>
 **Status:** Active — maintained alongside the [UX Assessment Remediation Plan](dev-docs/plans/supporting/UX_ASSESSMENT_REMEDIATION_AND_DESIGN_SYSTEM_PLAN.md)
 
 This document is the single source of truth for visual design, interaction design, and naming conventions across the application. All UI code and QSS changes must be consistent with what is defined here. When this document conflicts with the code, update the code; when the code introduces a new pattern, document it here before the change is merged.
@@ -12,7 +12,7 @@ This document is the single source of truth for visual design, interaction desig
 
 ## 0. Design Inspirations
 
-MPDV does not follow any single design system wholesale — it is a Qt desktop application, not a web or mobile app, so direct adoption of web-first systems like M3 is impractical. Instead, specific ideas and philosophies are borrowed from three well-regarded systems. This section records what we take from each and why, so future contributors understand the reasoning behind design decisions rather than treating them as arbitrary.
+Radish does not follow any single design system wholesale — it is a Qt desktop application, not a web or mobile app, so direct adoption of web-first systems like M3 is impractical. Instead, specific ideas and philosophies are borrowed from three well-regarded systems. This section records what we take from each and why, so future contributors understand the reasoning behind design decisions rather than treating them as arbitrary.
 
 ---
 
@@ -37,7 +37,7 @@ M3's elevation and surface-tinting model (where surfaces at different "heights" 
 ### 0.2 IBM Carbon Design System
 **Reference:** https://carbondesignsystem.com/
 
-Carbon is the design system behind IBM's enterprise software products — dashboards, data tools, developer consoles. Of the three systems listed here, it is the most relevant to MPDV because it was explicitly designed for **data-dense, technical, professional UIs** — the same category as a medical imaging viewer.
+Carbon is the design system behind IBM's enterprise software products — dashboards, data tools, developer consoles. Of the three systems listed here, it is the most relevant to Radish because it was explicitly designed for **data-dense, technical, professional UIs** — the same category as a medical imaging viewer.
 
 **What we borrow:**
 
@@ -64,7 +64,7 @@ Apple's HIG covers macOS, iOS, and cross-platform conventions. Even on Windows a
 - **Hide rather than disable.** HIG recommends removing menu items that don't apply in the current context, rather than graying them out. It is more aggressive on this point than M3 or Carbon. Applied here: "Delete Selected" and "Delete All" should only be visible when there are ROIs to delete.
 - **Toolbar conventions.** HIG strongly recommends icon-only or icon+label toolbars — text-only toolbars are not a recognized HIG pattern on any platform. This underpins the priority placed on adding toolbar icons (B1 in the remediation plan).
 - **Keyboard shortcut hygiene.** HIG documents platform-standard shortcuts that must not be overridden — Cmd/Ctrl+A for Select All, Cmd/Ctrl+C for Copy, etc. The shortcut conflict audit (`§6`) follows this principle.
-- **Toolbar tooltips must show shortcuts.** HIG and most platform guidelines agree: hovering a toolbar button should show its name and keyboard shortcut. Currently none of MPDV's toolbar tooltips show shortcuts; this is tracked as fix C8.
+- **Toolbar tooltips must show shortcuts.** HIG and most platform guidelines agree: hovering a toolbar button should show its name and keyboard shortcut. Currently none of Radish's toolbar tooltips show shortcuts; this is tracked as fix C8.
 
 **What we don't take from HIG:**
 
@@ -74,7 +74,7 @@ HIG's visual style (rounded corners, translucency, system font, system controls)
 
 ### 0.4 Summary: What each system contributes
 
-| System | Primary contribution to MPDV |
+| System | Primary contribution to Radish |
 |---|---|
 | Material Design 3 | Color role system (tokens), severity feedback, progressive disclosure |
 | IBM Carbon | Dense professional aesthetic, token naming, menu structure, icon library |
@@ -90,14 +90,20 @@ When a design decision is debated in the future, checking what these three syste
 
 | Context | Name |
 |---|---|
-| Window title bar | `MPDV` |
-| About dialog | `Medical Physics DICOM Viewer (MPDV)` |
-| Short label (icon tooltip, taskbar) | `MPDV` |
-| Setup / installer display name | `Medical Physics DICOM Viewer` |
-| Python package `name` field | `mpdv` |
+| Window title bar | `Radish DICOM Viewer` |
+| About dialog | `Radish DICOM Viewer` |
+| Short label (macOS menu bar, everyday use) | `Radish` |
+| Setup / installer display name | `Radish DICOM Viewer` |
+| Build, app, and package file names | `RadishDICOMViewer` |
 
-> **Rationale:** The assessment identified two competing names ("DICOM Viewer V3" and "Medical Physics DICOM Viewer / MPDV"). A single canonical name reduces confusion and signals a professional product.  
-> **Decision pending** — update this section once the name is finalized and strike the draft note.
+> **Decided 2027-01-01.** The app was called "DICOM Viewer V3" before. Settings and credential
+> storage still use `DICOMViewerV3`, so that existing users keep their settings and study index.
+
+### 1.2 Logo
+
+The logo is the teal radish trefoil with the Sora wordmark. The app icon is
+`resources/icons/app-icon.*`. Banners, other sizes, and the alternates live in
+[`branding/`](branding/README.md).
 
 ---
 

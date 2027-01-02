@@ -308,12 +308,12 @@ def verify_venv(venv: Path, interpreter: str | None = None) -> tuple[list[str], 
 
 def print_verification_warnings(warnings: list[str]) -> None:
     for warning in warnings:
-        print(f"DICOM Viewer dependency check warning: {warning}", file=sys.stderr)
+        print(f"Radish DICOM Viewer dependency check warning: {warning}", file=sys.stderr)
 
 
 def print_verification_failure(problems: list[str]) -> None:
     for problem in problems:
-        print(f"DICOM Viewer dependency check failed: {problem}", file=sys.stderr)
+        print(f"Radish DICOM Viewer dependency check failed: {problem}", file=sys.stderr)
 
 
 def install_and_sync(repo_root: Path, venv: Path, digest: str) -> int:
@@ -351,12 +351,12 @@ def main() -> int:
     repo_root = Path(__file__).resolve().parent.parent
     venv = project_venv(repo_root)
     if venv is None:
-        print("DICOM Viewer dependency check: activate this repository's .venv or venv.", file=sys.stderr)
+        print("Radish DICOM Viewer dependency check: activate this repository's .venv or venv.", file=sys.stderr)
         return 1
     try:
         digest = requirements_digest(repo_root)
     except OSError as exc:
-        print_redacted(f"DICOM Viewer dependency check failed: {exc}", file=sys.stderr)
+        print_redacted(f"Radish DICOM Viewer dependency check failed: {exc}", file=sys.stderr)
         return 1
     if stamp_matches(venv, digest):
         if args.check:
@@ -369,7 +369,7 @@ def main() -> int:
         return 0
     if args.check:
         print(
-            "DICOM Viewer dependencies changed or are not recorded. "
+            "Radish DICOM Viewer dependencies changed or are not recorded. "
             "Run: python scripts/sync_dev_environment.py",
             file=sys.stderr,
         )

@@ -1,5 +1,5 @@
 """
-DICOM Viewer V3 - Main Application Entry Point
+Radish DICOM Viewer - Main Application Entry Point
 
 This module is the main entry point for the DICOM viewer application.
 It initializes the application, creates the main window, and sets up
@@ -100,7 +100,7 @@ class DICOMViewerApp(
     ROIWorkflowMixin,
 ):
     """
-    Main application class for DICOM Viewer.
+    Main application class for Radish DICOM Viewer.
 
     Coordinates all components and handles application logic.
     """
@@ -140,7 +140,7 @@ class DICOMViewerApp(
 
     def __init__(self):
         """
-        Initialize the DICOM Viewer application.
+        Initialize the Radish DICOM Viewer application.
 
         Initialization order is significant and must be preserved:
 

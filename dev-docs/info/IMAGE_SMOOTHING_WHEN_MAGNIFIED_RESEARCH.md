@@ -156,4 +156,4 @@ See the implementation plan: `dev-docs/plans/completed/IMAGE_SMOOTHING_IMPLEMENT
 
 ---
 
-*Document created for DICOM Viewer V3 to guide implementation of optional image smoothing when magnified, with simple behavior during zoom/pan and smoother behavior when idle.*
+*Document created for Radish DICOM Viewer to guide implementation of optional image smoothing when magnified, with simple behavior during zoom/pan and smoother behavior when idle.*

@@ -197,7 +197,7 @@ class CustomizationHandlers:
                 self._main_window,
                 "Import Failed",
                 "Failed to import tag export presets.\n\n"
-                "Please verify that the file is a valid DICOM Viewer V3 tag presets file.",
+                "Please verify that the file is a valid Radish DICOM Viewer tag presets file.",
             )
             return
 

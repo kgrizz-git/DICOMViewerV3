@@ -2,13 +2,13 @@
 
 **End-user guide (menus, inputs, exports):** [USER_GUIDE_QA_PYLINAC.md](../../user-docs/USER_GUIDE_QA_PYLINAC.md) in `user-docs/`.
 
-This document outlines how **pylinac** could be integrated into DICOM Viewer V3 to provide **automated QA analysis of phantoms**, with a primary focus on **ACR CT/CBCT and MRI phantoms** and secondary support for **CatPhan** models.
+This document outlines how **pylinac** could be integrated into Radish DICOM Viewer to provide **automated QA analysis of phantoms**, with a primary focus on **ACR CT/CBCT and MRI phantoms** and secondary support for **CatPhan** models.
 
 **Actionable Stage 1 checklist:** [PYLINAC_AND_AUTOMATED_QA_STAGE1_PLAN.md](../plans/completed/PYLINAC_AND_AUTOMATED_QA_STAGE1_PLAN.md).
 
 **Scan-extent tolerance + reproducibility metadata (shipped; archived plan):** [PYLINAC_SCAN_EXTENT_TOLERANCE_AND_REPRODUCIBILITY_PLAN.md](../plans/completed/PYLINAC_SCAN_EXTENT_TOLERANCE_AND_REPRODUCIBILITY_PLAN.md).
 
-**What is already in the codebase vs planned:** see [Integration status (pylinac in DICOMViewerV3)](#integration-status-pylinac-in-dicomviewerv3) (living section—update it as integration progresses).
+**What is already in the codebase vs planned:** see [Integration status (pylinac in Radish)](#integration-status-pylinac-in-radish) (living section—update it as integration progresses).
 
 **Pylinac ACR hub (read in this order):**
 
@@ -26,7 +26,7 @@ This document outlines how **pylinac** could be integrated into DICOM Viewer V3 
 
 The goals are:
 - **Leverage pylinac** for robust, validated phantom analysis rather than re‑implementing QA physics.
-- **Keep DICOMViewerV3 modular**: pylinac is an optional analysis backend, not a core dependency for basic viewing.
+- **Keep Radish modular**: pylinac is an optional analysis backend, not a core dependency for basic viewing.
 - **Provide a clear multi‑phase roadmap**: from proof‑of‑concept (PoC) to advanced QA workflows.
 
 ### Progressive automation: manual-first, pipeline later
@@ -35,7 +35,7 @@ Integration can start with **low automation** and still deliver value: the user 
 
 ---
 
-## Integration status (pylinac in DICOMViewerV3)
+## Integration status (pylinac in Radish)
 
 **Living section:** keep this block current whenever pylinac-backed behavior is added, extended, or intentionally out of scope.
 
@@ -86,7 +86,7 @@ This is a **snapshot** of pylinac usage in **application code** (`src/qa`, Tools
 
 ### Pylinac docs coverage snapshot (public docs TOC)
 
-Compared against pylinac’s public docs TOC (wording may vary slightly by release; **the runtime version is pinned** — see [Verified pylinac package version](#verified-pylinac-package-version)), the app currently wires **ACR CT** and **ACR MRI Large** only. Additional documented areas not currently exposed in DICOMViewerV3 include:
+Compared against pylinac’s public docs TOC (wording may vary slightly by release; **the runtime version is pinned** — see [Verified pylinac package version](#verified-pylinac-package-version)), the app currently wires **ACR CT** and **ACR MRI Large** only. Additional documented areas not currently exposed in Radish include:
 
 - **Main modules not exposed**: Calibration (TG-51/TRS-398), Starshot, VMAT, CatPhan, "Cheese" phantoms, GE Helios, Quart, Log Analyzer, Picket Fence, Winston-Lutz (single + multi-target), Planar Imaging, Field Profile Analysis, Field Analysis, Nuclear. **Details (tests, inputs, demo data):** [PYLINAC_CATPHAN_AND_NUCLEAR_MODULES.md](PYLINAC_CATPHAN_AND_NUCLEAR_MODULES.md).
 - **ACR-class capabilities not yet exposed in UI/runner surface**: zip-based load paths (`from_zip`), broader `analyze(...)` tuning knobs (e.g. x/y/angle and ROI/scale adjustments where supported), and subimage plotting/saving helpers (e.g. `plot_analyzed_subimage`, `save_analyzed_subimage`) as first-class app features.
@@ -124,9 +124,9 @@ Pylinac is an open‑source Python library for **radiation therapy and imaging Q
 
 These capabilities map well to medical physics QA workflows and can sit **on top of** the existing DICOM viewing functionality.
 
-### 1.2 Relevance to DICOMViewerV3
+### 1.2 Relevance to Radish
 
-DICOMViewerV3 already provides:
+Radish already provides:
 - Robust **DICOM loading and organization** (`DICOMLoader`, `DICOMOrganizer`, `DICOMParser`).
 - **Image processing** (`DICOMProcessor`, multi‑frame handling, window/level, projections).
 - A rich **PySide6 GUI** (menus, dialogs, overlays, measurement and ROI tools).
@@ -135,7 +135,7 @@ Pylinac adds:
 - **Domain‑specific QA analysis** of standardized phantoms (ACR CT, CatPhan, etc.).
 - **Automated scoring and reporting**, reducing user effort and variability.
 
-Because pylinac is also Python‑based, and DICOMViewerV3 already uses **pydicom**, **numpy**, and **matplotlib**, the dependency and data‑flow alignment is favorable.
+Because pylinac is also Python‑based, and Radish already uses **pydicom**, **numpy**, and **matplotlib**, the dependency and data‑flow alignment is favorable.
 
 ---
 
@@ -184,7 +184,7 @@ From a dependency standpoint, integration mostly means **adding pylinac + SciPy/
   - Plots and analyzed overlays.
   - Optional PDF reports.
 
-**What DICOMViewerV3 will handle:**
+**What Radish will handle:**
 - Selecting which **series** or **folder** to analyze.
 - Providing a **GUI workflow** (menu actions, dialogs, progress reporting).
 - Displaying **summaries and images** from pylinac.
@@ -213,7 +213,7 @@ Every pylinac-backed run should be **auditable**: a physicist or script must be 
 
 ### 2.5 ACR CT phantom datasets (`ACRCT`): slices, z‑coverage, and thickness
 
-These notes summarize how **pylinac** treats **Gammex 464 / ACR CT** stacks so integrators can preflight series from DICOM Viewer V3. Authoritative API and offset constants: [pylinac ACR phantoms](https://pylinac.readthedocs.io/en/latest/acr.html).
+These notes summarize how **pylinac** treats **Gammex 464 / ACR CT** stacks so integrators can preflight series from Radish DICOM Viewer. Authoritative API and offset constants: [pylinac ACR phantoms](https://pylinac.readthedocs.io/en/latest/acr.html).
 
 **No fixed slice count for CT.** Pylinac does **not** document a required “exact *N* slices” for **`ACRCT`** (unlike **ACR MRI Large**, where the same module doc states **11 axial slices**, or **12** with sagittal, per the MRI guidance). In source, **`ACRCT`** sets **`min_num_images = 4`**, which is a **bare minimum** for the loader—not a claim that four slices suffice for meaningful QA.
 
@@ -237,7 +237,7 @@ This section gives the **high‑level phases**; details and PoC flows are in Sec
 
 ### Phase 1 – Proof‑of‑Concept (ACR‑First, Minimal UI)
 
-**Goal:** Demonstrate end‑to‑end ACR analysis (CT and MRI) from inside DICOMViewerV3 with minimal new UI.
+**Goal:** Demonstrate end‑to‑end ACR analysis (CT and MRI) from inside Radish with minimal new UI.
 
 - **Assume explicit human choices in Phase 1:** user confirms **phantom type / modality**, **data scope** (active series or folder), and any **slice or echo** needed when a single stack is ambiguous—see **Progressive automation** above; avoid blocking the PoC on auto‑detection.
 - Add optional dependencies (`pylinac`, `scipy`, `scikit-image`).
@@ -288,7 +288,7 @@ This section gives a **more concrete design** for the initial ACR‑focused PoC 
 - **Primary phantoms**: ACR CT phantom and ACR MRI phantom.
 - **Secondary phantom (optional extension)**: CatPhan (e.g., `CatPhan504`).
 - **Data source**:
-  - Preferred: The current series (set of DICOM files) already loaded in DICOMViewerV3.
+  - Preferred: The current series (set of DICOM files) already loaded in Radish.
   - Fallback: A folder chooser that points pylinac to a directory of DICOMs.
 - **UI constraints**:
   - Keep it simple: a new menu action + one analysis dialog.

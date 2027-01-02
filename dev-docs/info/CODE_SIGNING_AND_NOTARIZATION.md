@@ -1,6 +1,6 @@
 # Code Signing and Notarization Guide for macOS
 
-This guide explains how to code sign and notarize your DICOM Viewer V3 macOS application for distribution outside the Mac App Store. Code signing and notarization are required to avoid Gatekeeper warnings and security issues on macOS 10.15 (Catalina) and later.
+This guide explains how to code sign and notarize your Radish DICOM Viewer macOS application for distribution outside the Mac App Store. Code signing and notarization are required to avoid Gatekeeper warnings and security issues on macOS 10.15 (Catalina) and later.
 
 **Mac App Store distribution is a separate track** and is not covered here; see [`PREPARE_FOR_DISTRIBUTED_RELEASE.md`](PREPARE_FOR_DISTRIBUTED_RELEASE.md) §2.
 
@@ -15,7 +15,7 @@ missing. The first signed CI rehearsal was verified on 2026-12-19 (run
 `50448618484`) and the first signed beta `v0.5.0-beta.2` was published
 2026-12-19 (run `50512953655`). The PyInstaller spec
 keeps **UPX off on macOS** (`USE_UPX = not IS_DARWIN`) so the layout stays
-compatible with signing — see **`DICOMViewerV3.spec`** and
+compatible with signing — see **`RadishDICOMViewer.spec`** and
 **`dev-docs/info/PYINSTALLER_BUNDLE_SIZE_AND_BASELINES.md`**.
 
 For channel strategy and the Windows-side comparison (Microsoft Store MSIX vs
@@ -127,7 +127,7 @@ codesign --deep --force --verify --verbose \
   --options runtime \
   --timestamp \
   --entitlements scripts/macos/entitlements.plist \
-  dist/DICOMViewerV3.app
+  dist/RadishDICOMViewer.app
 ```
 
 **Note:** The `--deep` flag is deprecated but still works. For better practice, you might want to sign individual components first, but `--deep` is simpler for PyInstaller apps.
@@ -160,7 +160,7 @@ codesign --deep --force --verify --verbose \
   --options runtime \
   --timestamp \
   --entitlements scripts/macos/entitlements.plist \
-  dist/DICOMViewerV3.app
+  dist/RadishDICOMViewer.app
 ```
 
 ## Step 4: Verify Code Signing
@@ -168,12 +168,12 @@ codesign --deep --force --verify --verbose \
 Verify the app is properly signed:
 
 ```bash
-codesign --verify --verbose dist/DICOMViewerV3.app
+codesign --verify --verbose dist/RadishDICOMViewer.app
 ```
 
 Check the signature details:
 ```bash
-codesign -dv --verbose=4 dist/DICOMViewerV3.app
+codesign -dv --verbose=4 dist/RadishDICOMViewer.app
 ```
 
 You should see information about the certificate and signature.
@@ -184,7 +184,7 @@ Apple requires a ZIP file (not the .app directly) for notarization:
 
 ```bash
 cd dist
-ditto -c -k --keepParent DICOMViewerV3.app DICOMViewerV3.zip
+ditto -c -k --keepParent RadishDICOMViewer.app RadishDICOMViewer.zip
 cd ..
 ```
 
@@ -195,7 +195,7 @@ cd ..
 Submit for notarization using `xcrun notarytool` (the modern method):
 
 ```bash
-xcrun notarytool submit dist/DICOMViewerV3.zip \
+xcrun notarytool submit dist/RadishDICOMViewer.zip \
   --apple-id "your@email.com" \
   --team-id "YOUR_TEAM_ID" \
   --password "YOUR_APP_SPECIFIC_PASSWORD" \
@@ -213,7 +213,7 @@ xcrun notarytool submit dist/DICOMViewerV3.zip \
 If you don't want to wait, submit without `--wait` and get a submission ID:
 
 ```bash
-xcrun notarytool submit dist/DICOMViewerV3.zip \
+xcrun notarytool submit dist/RadishDICOMViewer.zip \
   --apple-id "your@email.com" \
   --team-id "YOUR_TEAM_ID" \
   --password "YOUR_APP_SPECIFIC_PASSWORD"
@@ -257,7 +257,7 @@ notarization half of the macOS dependency.
 After successful notarization, staple the ticket to your app:
 
 ```bash
-xcrun stapler staple dist/DICOMViewerV3.app
+xcrun stapler staple dist/RadishDICOMViewer.app
 ```
 
 **Why staple?** Stapling attaches the notarization ticket directly to the app, so it works even when offline.
@@ -267,7 +267,7 @@ xcrun stapler staple dist/DICOMViewerV3.app
 Verify the staple was successful:
 
 ```bash
-xcrun stapler validate dist/DICOMViewerV3.app
+xcrun stapler validate dist/RadishDICOMViewer.app
 ```
 
 You should see: **"The validate action worked!"**
@@ -279,10 +279,10 @@ You should see: **"The validate action worked!"**
 Test that everything works with Gatekeeper:
 
 ```bash
-spctl --assess --verbose --type execute dist/DICOMViewerV3.app
+spctl --assess --verbose --type execute dist/RadishDICOMViewer.app
 ```
 
-This should return: **"dist/DICOMViewerV3.app: accepted"**
+This should return: **"dist/RadishDICOMViewer.app: accepted"**
 
 ## Complete Automation Script
 
@@ -296,8 +296,8 @@ CERT_NAME="Developer ID Application: Your Name (TEAM_ID)"
 APPLE_ID="your@email.com"
 TEAM_ID="YOUR_TEAM_ID"
 APP_PASSWORD="YOUR_APP_SPECIFIC_PASSWORD"
-APP_PATH="dist/DICOMViewerV3.app"
-ZIP_PATH="dist/DICOMViewerV3.zip"
+APP_PATH="dist/RadishDICOMViewer.app"
+ZIP_PATH="dist/RadishDICOMViewer.zip"
 ENTITLEMENTS="scripts/macos/entitlements.plist"
 
 echo "========================================="
@@ -330,8 +330,8 @@ fi
 echo ""
 echo "Step 3: Creating ZIP for notarization..."
 cd dist
-rm -f DICOMViewerV3.zip
-ditto -c -k --keepParent DICOMViewerV3.app DICOMViewerV3.zip
+rm -f RadishDICOMViewer.zip
+ditto -c -k --keepParent RadishDICOMViewer.app RadishDICOMViewer.zip
 cd ..
 
 if [ $? -ne 0 ]; then
@@ -462,7 +462,7 @@ advised ~75 notarizations/day.
 
 **Solution:** This is usually harmless, but you can clean it:
 ```bash
-xattr -cr dist/DICOMViewerV3.app
+xattr -cr dist/RadishDICOMViewer.app
 ```
 
 Then re-sign and re-notarize.
@@ -472,8 +472,8 @@ Then re-sign and re-notarize.
 **Problem:** Even after notarization, Gatekeeper still shows warnings.
 
 **Solutions:**
-- Make sure you stapled the ticket: `xcrun stapler staple dist/DICOMViewerV3.app`
-- Verify with: `spctl --assess --verbose --type execute dist/DICOMViewerV3.app`
+- Make sure you stapled the ticket: `xcrun stapler staple dist/RadishDICOMViewer.app`
+- Verify with: `spctl --assess --verbose --type execute dist/RadishDICOMViewer.app`
 - Check that notarization actually succeeded (check logs)
 - Try clearing Gatekeeper cache: `sudo rm -rf /Library/Caches/com.apple.kext.caches`
 
@@ -553,26 +553,26 @@ codesign --deep --force --verify --verbose \
   --options runtime \
   --timestamp \
   --entitlements scripts/macos/entitlements.plist \
-  dist/DICOMViewerV3.app
+  dist/RadishDICOMViewer.app
 
 # Verify signature
-codesign --verify --verbose dist/DICOMViewerV3.app
+codesign --verify --verbose dist/RadishDICOMViewer.app
 
 # Create ZIP
-ditto -c -k --keepParent dist/DICOMViewerV3.app dist/DICOMViewerV3.zip
+ditto -c -k --keepParent dist/RadishDICOMViewer.app dist/RadishDICOMViewer.zip
 
 # Notarize
-xcrun notarytool submit dist/DICOMViewerV3.zip \
+xcrun notarytool submit dist/RadishDICOMViewer.zip \
   --apple-id "your@email.com" \
   --team-id "YOUR_TEAM_ID" \
   --password "YOUR_APP_SPECIFIC_PASSWORD" \
   --wait
 
 # Staple
-xcrun stapler staple dist/DICOMViewerV3.app
+xcrun stapler staple dist/RadishDICOMViewer.app
 
 # Verify
-xcrun stapler validate dist/DICOMViewerV3.app
-spctl --assess --verbose --type execute dist/DICOMViewerV3.app
+xcrun stapler validate dist/RadishDICOMViewer.app
+spctl --assess --verbose --type execute dist/RadishDICOMViewer.app
 ```
 

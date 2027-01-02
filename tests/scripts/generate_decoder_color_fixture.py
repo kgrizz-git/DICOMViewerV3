@@ -235,7 +235,7 @@ def build_fixture(cjpeg: str) -> FileDataset:
     dataset.SeriesDescription = "Synthetic RGB JPEG decoder fixture"
     dataset.SeriesNumber = 1
     dataset.InstanceNumber = 1
-    dataset.Manufacturer = "DICOMViewerV3 synthetic fixture"
+    dataset.Manufacturer = "RadishDICOMViewer synthetic fixture"
     dataset.BurnedInAnnotation = "NO"
     dataset.Rows = height
     dataset.Columns = width

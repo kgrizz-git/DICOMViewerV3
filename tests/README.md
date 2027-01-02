@@ -1,4 +1,4 @@
-# Tests — DICOM Viewer V3
+# Tests — Radish DICOM Viewer
 
 Run tests from the **project root** with the virtual environment activated (see [AGENTS.md](../AGENTS.md) and [dev-docs/DEVELOPER_SETUP.md](../dev-docs/DEVELOPER_SETUP.md)).
 

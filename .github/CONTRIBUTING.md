@@ -1,4 +1,4 @@
-# Contributing to DICOM Viewer V3
+# Contributing to Radish DICOM Viewer
 
 The full contributor guide lives at
 **[dev-docs/CONTRIBUTING.md](../dev-docs/CONTRIBUTING.md)** — environment setup,
