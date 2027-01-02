@@ -61,10 +61,10 @@ _MSG_FFMPEG_MISSING = (
     "IMAGEIO_FFMPEG_EXE environment variable to the ffmpeg executable."
 )
 
-# imageio's 1-10 scale (10 is best; its default is 5) for AVI, MP4, and MPG. At 5,
-# imageio-ffmpeg gives FFmpeg ``-qscale:v 16`` of 31, which shows visible compression,
-# and 8 (``6``) still smooths away most fine image noise. 10 gives 1, the least
-# compression on this scale. Files grow with quality. GIF does not use it.
+# Quality for AVI, MP4, and MPG on imageio's 1-10 scale (10 is best; its default is 5).
+# imageio-ffmpeg turns it into FFmpeg's ``-qscale:v``, where 1 is best and 31 is worst:
+# 5 gives 16 (visible compression), 8 gives 6 (most fine image noise is lost), and 10
+# gives 1. Files grow with quality. GIF does not use it.
 CINE_VIDEO_QUALITY = 10
 
 FfmpegSource = Literal["user_env", "bundled", "path", "dev_wheel", "missing"]

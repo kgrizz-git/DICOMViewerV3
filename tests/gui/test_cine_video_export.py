@@ -647,6 +647,7 @@ def test_encode_gif_does_not_resolve_ffmpeg_or_touch_env(
     resolve_mock.assert_not_called()
     assert "IMAGEIO_FFMPEG_EXE" not in os.environ
     assert gw.call_args.kwargs["format"] == "GIF"
+    assert "quality" not in gw.call_args.kwargs
 
 
 def test_encode_user_env_does_not_overwrite_imageio_ffmpeg_exe(
