@@ -166,7 +166,7 @@
       "purpose": "Advisory local source/sink data-flow review.",
       "install_scope": "user-local executable",
       "install_reference": "dev-docs/SECURITY_TOOLS_CLI_GUIDE.md",
-      "tested_version": "3.3.0",
+      "tested_version": "5.5.0",
       "enforcement": [
         "manual advisory",
         "main pre-push advisory"

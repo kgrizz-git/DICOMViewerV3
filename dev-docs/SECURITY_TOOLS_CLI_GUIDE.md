@@ -359,6 +359,20 @@ The wrapper emits only counts/categories and exits `0` clean, `1` findings,
 `2` error, or `3` skip. Hounddog must remain local, `--no-git`, no-account, and
 advisory. Media/DICOM results require human review before repository admission.
 
+Hounddog is a standalone executable on `PATH`, not a Python package. The wrapper
+runs only the version in `security/security-tool-inventory.json` (`tested_version`).
+With any other version it scans nothing, reports `reason=version-mismatch`, and
+says which release to install; it never installs one. Download the asset for your
+platform from the [release page](https://github.com/hounddogai/hounddog/releases),
+compare it with `SHA256SUMS`, and put it on `PATH` as `hounddog`. The wrapper
+passes `--local` and `--no-error-reports`, turns off self-updates, and keeps
+Hounddog's results database in the temporary workspace so it is deleted too.
+
+`reviewed_sources` in `security/hounddog-project.json` lists origins that a person
+checked and found harmless. A flow counts as `reviewed` instead of `dataflow` only
+if every value in it starts at a listed data element and file. Add an entry only
+after reading the code at that origin, and give the reason.
+
 ### Enforce scans for `main` via Git hooks
 
 Keep `.githooks/` **tracked in git** (do not gitignore it) so everyone gets the same hook logic.
@@ -634,4 +648,4 @@ trufflehog filesystem . --no-update --no-verification
 
 **Document Version:** 1.0  
 **Created:** 2026-03-22  
-**Last Updated:** 2027-01-01
+**Last Updated:** 2027-01-02

@@ -22,5 +22,12 @@
     "openai",
     "stderr",
     "stdout"
+  ],
+  "reviewed_sources": [
+    {
+      "data_element": "username",
+      "path": "utils/privacy/redaction.py",
+      "reason": "The redactor reads the local username so it can remove it from text. Hounddog follows it into every redacted log line."
+    }
   ]
 }
