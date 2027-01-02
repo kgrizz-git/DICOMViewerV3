@@ -163,6 +163,13 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Check commit emails
+        # Same allowlist as the pre-push hook, over the full history. A private
+        # address that reaches main fails main and every branch containing it.
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python scripts/git_hook_pre_push_privacy.py --root . --history "$HEAD_SHA"
+
       - name: Run Gitleaks full-history scan (redacted wrapper)
         # Local timing on this repo is ~1s; uses scripts/check_gitleaks_history.py so
         # findings are category-only and respect security/approved-gitleaks-fingerprints.json.
