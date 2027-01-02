@@ -2,7 +2,7 @@
 
 **Status:** CI/docs path implemented; first signed beta `v0.5.0-beta.2` published 2026-12-19; licensing and cross-platform QA remain<br>
 **Priority:** P0<br>
-**Last updated:** 2026-12-30<br>
+**Last updated:** 2027-01-01<br>
 **TO_DO ref:** Release / Product — "Make versioned release with executables"
 
 ---

@@ -1,6 +1,6 @@
 # Release distribution & trust research — Windows and macOS stores, code signing
 
-**Last updated:** 2026-12-27
+**Last updated:** 2027-01-01
 **Status:** Research note — feeds [RELEASING.md](../RELEASING.md),
 [PREPARE_FOR_DISTRIBUTED_RELEASE.md](PREPARE_FOR_DISTRIBUTED_RELEASE.md),
 [BUILDING_EXECUTABLES.md](BUILDING_EXECUTABLES.md) Step 4, and

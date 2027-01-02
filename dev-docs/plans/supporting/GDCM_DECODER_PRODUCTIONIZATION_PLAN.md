@@ -1,7 +1,7 @@
 # GDCM Decoder Release Validation Plan
 
 **Status:** In progress — release evidence and cross-platform validation remaining
-**Last updated:** 2026-12-15  
+**Last updated:** 2027-01-01  
 **Priority:** P0 — commercial-release Tier 0 blocker  
 **Branch:** `plan/gdcm-decoder-productionization`  
 **TO_DO ref:** Release / Product → “Replace GPL `pylibjpeg-libjpeg` with selected `python-gdcm` + verify decode”

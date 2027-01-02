@@ -1,6 +1,6 @@
 # PyInstaller bundle size — baselines and per-OS measurement
 
-**Last updated:** 2026-08-22
+**Last updated:** 2027-01-01
 
 This note supports reproducible **size tracking** for **Windows**, **macOS**, and **Linux** outputs from `RadishDICOMViewer.spec`, and explains how rough **“what if we did not exclude X?”** estimates work.
 

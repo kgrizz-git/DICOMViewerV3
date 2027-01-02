@@ -1,6 +1,6 @@
 # Prepare for distributed release — rename + Mac App Store
 
-**Last updated:** 2026-12-27
+**Last updated:** 2027-01-01
 **Status:** Draft — planning doc; no code changes yet.
 
 This note captures the process for the distribution-readiness tracks that are

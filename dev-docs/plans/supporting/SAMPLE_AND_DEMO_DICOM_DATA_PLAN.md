@@ -1,7 +1,7 @@
 # In-App Sample and Demo DICOM Data Menu Plan
 
 **Status:** Draft — Phase 0 gates pending; supports the **P2** item in [`dev-docs/TO_DO.md`](../../TO_DO.md) (Automated QA & pylinac)
-**Last updated:** 2026-12-24
+**Last updated:** 2027-01-01
 **Related:** [`user-docs/USER_GUIDE_QA_PYLINAC.md`](../../../user-docs/USER_GUIDE_QA_PYLINAC.md#reference-data-for-pylinac-catphan-quart-nm--nmqc), [`dev-docs/info/PYLINAC_CATPHAN_AND_NUCLEAR_MODULES.md`](../../info/PYLINAC_CATPHAN_AND_NUCLEAR_MODULES.md), [`dev-docs/PHI_PII_REPOSITORY_GUARDRAILS.md`](../../PHI_PII_REPOSITORY_GUARDRAILS.md), `src/utils/doc_urls.py`, `src/gui/main_window_menu_builder.py`
 
 ---

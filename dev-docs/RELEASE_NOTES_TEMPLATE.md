@@ -1,6 +1,6 @@
 # Release Notes Template
 
-**Last updated:** 2026-12-28
+**Last updated:** 2027-01-01
 
 Copy this file into the GitHub Release body and replace each bracket
 placeholder with its release-specific value. Replace every `X.Y.Z` with the

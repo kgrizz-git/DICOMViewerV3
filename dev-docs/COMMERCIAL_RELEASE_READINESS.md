@@ -1,7 +1,7 @@
 # Commercial Release Readiness — Master Gate
 
 **Status:** Active — the single "can we sell this yet?" checklist
-**Last updated:** 2026-12-28
+**Last updated:** 2027-01-01
 **Owner:** product/release
 
 > **Purpose.** One place to see everything that must be true **before charging money** for

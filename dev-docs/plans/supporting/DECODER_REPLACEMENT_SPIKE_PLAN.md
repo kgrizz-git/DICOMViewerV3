@@ -1,7 +1,7 @@
 # Decoder Replacement Spike Plan (`pylibjpeg-libjpeg` GPL removal)
 
 **Status:** Spike complete — GDCM selected; productionization and frozen-build verification pending
-**Last updated:** 2026-07-29
+**Last updated:** 2027-01-01
 **Priority:** P0 — Tier 0 hard blocker for commercial release
 **TO_DO ref:** Release / Product → [Commercial Release Readiness](../../COMMERCIAL_RELEASE_READINESS.md) item #1
 

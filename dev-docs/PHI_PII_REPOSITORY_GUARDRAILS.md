@@ -1,6 +1,6 @@
 # PHI / PII Repository Guardrails
 
-**Last updated:** 2026-09-30
+**Last updated:** 2027-01-01
 
 **Audience:** contributors and coding agents who add, generate, inspect, or export files in this repository.
 
