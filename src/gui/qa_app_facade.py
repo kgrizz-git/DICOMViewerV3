@@ -1,9 +1,10 @@
 """
 ACR CT/MRI pylinac QA flows for DICOMViewerApp.
 
-Hosts preflight, single-run worker, MRI compare batch, result dialogs, and QA
-export logic previously on ``DICOMViewerApp`` in ``main.py``. Signal slots stay
-on the app as thin delegates (see ``app_signal_wiring`` for ACR menu actions).
+Keeps single-run entry points and shared worker/retry orchestration here.
+Batch/compare flows live in ``qa_app_batch_flows``; preflight, result dialogs,
+and exports live in ``qa_app_results``. Existing facade methods delegate to
+those modules, preserving the application signal and callback contracts.
 
 Inputs:
     - ``DICOMViewerApp`` reference: ``main_window``, ``file_dialog``,
@@ -19,35 +20,24 @@ Requirements:
 
 from __future__ import annotations
 
-import json
 import os
 import tempfile
 import uuid
 from collections.abc import Callable
-from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 
 from pydicom.dataset import Dataset
-from PySide6.QtCore import Qt, QTimer, QUrl
-from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QInputDialog, QMessageBox, QProgressDialog
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QMessageBox, QProgressDialog
 
+from gui import qa_app_batch_flows, qa_app_results
 from gui.dialogs.acr_ct_qa_dialog import prompt_acr_ct_options
 from gui.dialogs.acr_mri_qa_dialog import prompt_acr_mri_options
-from gui.dialogs.ct_batch_result_dialog import create_ct_batch_result_dialog
-from gui.dialogs.ct_batch_select_dialog import prompt_batch_series_selection
-from gui.dialogs.mri_compare_result_dialog import create_mri_compare_result_dialog
 from gui.dialogs.nuclear_qa_dialog import prompt_nuclear_options
 from gui.progress_dialog_utils import close_progress_dialog
-from gui.qa_ct_batch_export import (
-    save_ct_batch_csv,
-    save_ct_batch_json,
-    save_ct_batch_xlsx,
-)
 from gui.qa_module_image_tempdir import (
     assign_module_images_out_dir,
-    cleanup_batch_worker_temp_dirs,
 )
 from qa.analysis_types import (
     CTBatchResult,
@@ -57,14 +47,7 @@ from qa.analysis_types import (
     QAResult,
     is_physical_scan_extent_failure,
 )
-from qa.mri_compare_export import build_mri_compare_json_document
-from qa.preflight import collect_slice_position_warnings, modality_preflight_warning
-from qa.qa_export import (
-    build_metrics_csv,
-    build_single_run_document,
-    extract_low_contrast_cnr_values,
-)
-from qa.qa_xlsx_export import build_qa_workbook
+from qa.preflight import modality_preflight_warning
 from utils.config.qa_nuclear_config import (
     CENTER_OF_ROTATION_CLASS,
     FOUR_BAR_RESOLUTION_CLASS,
@@ -119,13 +102,11 @@ _NUCLEAR_CLASS_ROUTING = {
         "qa-nuclear-simple-sensitivity",
     ),
 }
-from qa.worker import QAAnalysisWorker, QABatchWorker, QACTBatchWorker
+from qa.worker import QAAnalysisWorker, QACTBatchWorker
 from version import __version__ as APP_VERSION
 
 _BTN_USE_FOCUSED_SERIES = "Use Focused Series"
 _BTN_CHOOSE_FOLDER = "Choose Folder"
-
-_UTC_TIMESTAMP_FMT = "%Y%m%dT%H%M%SZ"
 
 class QAAppFacade:
     """Cohesive ACR QA / pylinac entry paths cut from ``DICOMViewerApp``."""
@@ -144,147 +125,26 @@ class QAAppFacade:
         modality: str,
     ) -> list[str]:
         """Collect Stage 1c preflight warnings (slice order, modality, folder mode)."""
-        warnings: list[str] = []
-        if folder_path:
-            warnings.append(
-                "Slice geometry was not verified from DICOM tags (folder input). "
-                "Ensure axial stack order matches what pylinac expects."
-            )
-        elif use_focused and datasets:
-            warnings.extend(collect_slice_position_warnings(datasets))
-        modality_warn = modality_preflight_warning(modality, expected_modality)
-        if modality_warn:
-            warnings.append(modality_warn)
-        return warnings
+        return qa_app_results.build_preflight_warnings(
+            expected_modality, use_focused, folder_path, datasets, modality
+        )
 
     def user_confirms_preflight(self, warnings: list[str]) -> bool:
         """If warnings exist, show them and return True only if the user continues."""
-        app = self._app
-        if not warnings:
-            return True
-        text = "Preflight warnings:\n\n- " + "\n- ".join(warnings)
-        text += "\n\nContinue with analysis?"
-        box = QMessageBox(app.main_window)
-        box.setWindowTitle("QA preflight")
-        box.setText(text)
-        box.setIcon(QMessageBox.Icon.Warning)
-        box.setStandardButtons(
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
-        )
-        box.setDefaultButton(QMessageBox.StandardButton.No)
-        box.setWindowFlags(box.windowFlags() | Qt.WindowType.WindowStaysOnTopHint)
-        box.activateWindow()
-        box.raise_()
-        return box.exec() == int(QMessageBox.StandardButton.Yes)
+        return qa_app_results.user_confirms_preflight(self._app, warnings)
 
     def show_qa_result_dialog(self, title: str, result: QAResult) -> None:
-        """Show a compact final status dialog for Stage 1 QA runs.
-
-        Nuclear runs use a dedicated per-frame table dialog; ACR runs use the
-        shared status message box (which includes PDF / stock-pylinac lines that
-        do not apply to nuclear).
-        """
-        app = self._app
-        profile = result.pylinac_analysis_profile or {}
-        if profile.get("module") == "pylinac.nuclear" or str(
-            result.analysis_type
-        ).startswith("nuclear_"):
-            from gui.dialogs.nuclear_result_dialog import show_nuclear_result_dialog
-
-            show_nuclear_result_dialog(app.main_window, title, result)
-            return
-        status_text = "Completed successfully." if result.success else "Analysis failed."
-        warning_text = ""
-        if result.warnings:
-            warning_text = "\nWarnings:\n- " + "\n- ".join(result.warnings[:5])
-        error_text = ""
-        if result.errors:
-            error_text = "\nErrors:\n- " + "\n- ".join(result.errors[:5])
-        pdf_text = f"\nPDF: {result.pdf_report_path}" if result.pdf_report_path else "\nPDF: not generated"
-        profile = result.pylinac_analysis_profile or {}
-        vanilla_note = ""
-        if profile:
-            vanilla_note = (
-                "\nStock pylinac mode: "
-                + ("yes" if profile.get("vanilla_pylinac") else "no")
-            )
-        nonvanilla = ""
-        if not profile.get("vanilla_equivalent", True):
-            nonvanilla = (
-                "\nNon-stock pylinac path: see JSON field pylinac_analysis_profile."
-            )
-        cnr_text = self._format_low_contrast_cnr_summary(result)
-        summary = (
-            f"{status_text}\n"
-            f"Study UID: {result.study_uid or '(folder run)'}\n"
-            f"Series UID: {result.series_uid or '(folder run)'}\n"
-            f"Input images: {result.num_images}\n"
-            f"Pylinac: {result.pylinac_version or 'unknown'}"
-            f"{vanilla_note}"
-            f"{pdf_text}"
-            f"{nonvanilla}"
-            f"{cnr_text}"
-            f"{warning_text}"
-            f"{error_text}"
-        )
-        box = QMessageBox(app.main_window)
-        box.setWindowTitle(title)
-        box.setText(summary)
-        box.setIcon(QMessageBox.Icon.Information if result.success else QMessageBox.Icon.Warning)
-        box.setWindowFlags(box.windowFlags() | Qt.WindowType.WindowStaysOnTopHint)
-        box.activateWindow()
-        box.raise_()
-        box.exec()
+        """Show a compact final status dialog for Stage 1 QA runs."""
+        qa_app_results.show_qa_result_dialog(self._app, title, result)
 
     @staticmethod
     def _format_low_contrast_cnr_summary(result: QAResult) -> str:
-        """Format the F1 CNR intermediates (object mean / bg mean / bg σ / CNR).
-
-        Returns an empty string when the metrics are absent (e.g. MRI runs or a
-        pylinac version whose attributes drifted), so it is safe to append to
-        the shared status summary unconditionally.
-        """
-        obj_mean, bg_mean, bg_std, cnr = extract_low_contrast_cnr_values(result.metrics)
-        lines: list[str] = []
-        if obj_mean is not None:
-            lines.append(f"Object ROI mean: {obj_mean:.2f}")
-        if bg_mean is not None:
-            lines.append(f"Background mean: {bg_mean:.2f}")
-        if bg_std is not None:
-            lines.append(f"Background noise (σ): {bg_std:.2f}")
-        if cnr is not None:
-            lines.append(f"CNR: {cnr:.2f}")
-        if not lines:
-            return ""
-        return "\nCNR intermediates:\n- " + "\n- ".join(lines)
+        """Format the F1 CNR intermediates (object mean / bg mean / bg σ / CNR)."""
+        return qa_app_results.format_low_contrast_cnr_summary(result)
 
     def offer_open_single_run_pdf(self, result: QAResult) -> None:
-        """
-        After a successful single CT/MRI pylinac run, ask whether to open the PDF.
-
-        Compare mode exposes **Open PDF** on the results window; single-run
-        flow uses this modal prompt so behavior is consistent when a PDF path
-        was chosen before analysis.
-        """
-        if not result.success:
-            return
-        path = (result.pdf_report_path or "").strip()
-        if not path:
-            return
-        app = self._app
-        box = QMessageBox(app.main_window)
-        box.setWindowTitle("Open PDF report")
-        box.setText("Open the pylinac PDF report now?")
-        box.setIcon(QMessageBox.Icon.Question)
-        box.setStandardButtons(
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
-        )
-        box.setDefaultButton(QMessageBox.StandardButton.Yes)
-        box.setWindowFlags(box.windowFlags() | Qt.WindowType.WindowStaysOnTopHint)
-        box.activateWindow()
-        box.raise_()
-        if box.exec() == int(QMessageBox.StandardButton.Yes):
-            self.open_path_in_system_viewer(path)
+        """After a successful single CT/MRI pylinac run, ask whether to open the PDF."""
+        qa_app_results.offer_open_single_run_pdf(self._app, self, result)
 
     def export_qa_results(
         self,
@@ -292,45 +152,8 @@ class QAAppFacade:
         default_stem: str,
         inputs: dict[str, Any] | None = None,
     ) -> None:
-        """
-        Offer a single save dialog for a finished QA run as JSON, CSV, or XLSX.
-
-        One prompt with all three filters (defaults to XLSX). The format is
-        chosen by the saved file's extension: ``.csv`` writes a
-        headline-first ``metric,value`` CSV; ``.xlsx``
-        writes a workbook (Summary/Detail/Images sheets -- see
-        ``qa.qa_xlsx_export.build_qa_workbook``) with the analyzed CT image
-        embedded when one was captured for this run; anything else writes the
-        JSON document.
-        """
-        app = self._app
-        timestamp = datetime.now(UTC).strftime(_UTC_TIMESTAMP_FMT)
-        path = app._prompt_save_path(
-            "Save QA Results (XLSX, JSON, or CSV)",
-            f"{default_stem}-{timestamp}.xlsx",
-            "Excel Files (*.xlsx);;JSON Files (*.json);;CSV Files (*.csv)",
-            remember_pylinac_output_dir=True,
-        )
-        if not path:
-            return
-        if path.lower().endswith(".csv"):
-            with open(path, "w", encoding="utf-8", newline="") as handle:
-                handle.write(build_metrics_csv(result))
-            app.main_window.update_status(f"Saved QA CSV: {path}")
-            return
-        if path.lower().endswith(".xlsx"):
-            workbook = build_qa_workbook([result], app_version=APP_VERSION)
-            workbook.save(path)
-            app.main_window.update_status(f"Saved QA XLSX: {path}")
-            return
-        if not path.lower().endswith(".json"):
-            path = f"{path}.json"
-        payload = build_single_run_document(
-            result, app_version=APP_VERSION, inputs=inputs
-        )
-        with open(path, "w", encoding="utf-8") as handle:
-            json.dump(payload, handle, indent=2)
-        app.main_window.update_status(f"Saved QA JSON: {path}")
+        """Offer a single save dialog for a finished QA run as JSON, CSV, or XLSX."""
+        qa_app_results.export_qa_results(self._app, result, default_stem, inputs)
 
     def export_qa_json(
         self,
@@ -339,23 +162,7 @@ class QAAppFacade:
         inputs: dict[str, Any] | None = None,
     ) -> None:
         """Offer JSON export for a finished Stage 1 QA run."""
-        app = self._app
-        timestamp = datetime.now(UTC).strftime(_UTC_TIMESTAMP_FMT)
-        json_path = app._prompt_save_path(
-            "Save QA Results JSON",
-            f"{default_stem}-{timestamp}.json",
-            "JSON Files (*.json)",
-            remember_pylinac_output_dir=True,
-        )
-        if not json_path:
-            return
-
-        payload = build_single_run_document(
-            result, app_version=APP_VERSION, inputs=inputs
-        )
-        with open(json_path, "w", encoding="utf-8") as handle:
-            json.dump(payload, handle, indent=2)
-        app.main_window.update_status(f"Saved QA JSON: {json_path}")
+        qa_app_results.export_qa_json(self._app, result, default_stem, inputs)
 
     def offer_extent_retry(
         self,
@@ -368,67 +175,10 @@ class QAAppFacade:
         json_default_stem: str,
     ) -> None:
         """After a strict scan-extent failure, offer a relaxed retry (one tier)."""
-        app = self._app
-        mb = QMessageBox(app.main_window)
-        mb.setWindowTitle("Scan extent")
-        mb.setText(
-            "Pylinac reported that the DICOM stack does not fully cover the "
-            "phantom module positions (strict z-extent check). This sometimes "
-            "happens when tags round slightly short of the true range.\n\n"
-            "Retry with a small tolerance? This uses viewer integration mode and is recorded "
-            "in the JSON export."
-        )
-        b_retry = mb.addButton(
-            "Retry with 1.0 mm tolerance", QMessageBox.ButtonRole.ActionRole
-        )
-        b_choose = mb.addButton(
-            "Choose tolerance…", QMessageBox.ButtonRole.ActionRole
-        )
-        mb.addButton(QMessageBox.StandardButton.Close)
-        mb.setIcon(QMessageBox.Icon.Question)
-        mb.setWindowFlags(mb.windowFlags() | Qt.WindowType.WindowStaysOnTopHint)
-        mb.activateWindow()
-        mb.raise_()
-        mb.exec()
-        clicked = mb.clickedButton()
-        tol: float | None = None
-        if clicked == b_retry:
-            tol = 1.0
-        elif clicked == b_choose:
-            val, ok = QInputDialog.getDouble(
-                app.main_window,
-                "Scan extent tolerance",
-                "Tolerance (mm):",
-                1.0,
-                0.5,
-                2.0,
-                2,
-            )
-            if ok:
-                tol = float(val)
-        if tol is None:
-            return
-        new_req = replace(
-            request,
-            scan_extent_tolerance_mm=tol,
-            vanilla_pylinac=False,
-            qa_attempt=request.qa_attempt + 1,
-            parent_attempt_outcome="failed_strict_extent",
-            module_images_out_dir=None,
-        )
-        merged: dict[str, Any] = dict(json_inputs or {})
-        merged["scan_extent_tolerance_mm"] = tol
-        merged["vanilla_pylinac"] = False
-        merged["qa_attempt"] = new_req.qa_attempt
-        merged["parent_attempt_outcome"] = new_req.parent_attempt_outcome
-        self.start_qa_worker(
-            new_req,
-            progress_title=progress_title,
-            progress_label=progress_label,
-            result_dialog_title=result_dialog_title,
-            json_default_stem=json_default_stem,
-            json_inputs=merged,
-            allow_extent_retry=False,
+        qa_app_results.offer_extent_retry(
+            self._app, self, request, json_inputs,
+            progress_title=progress_title, progress_label=progress_label,
+            result_dialog_title=result_dialog_title, json_default_stem=json_default_stem,
         )
 
     def start_qa_worker(
@@ -651,149 +401,36 @@ class QAAppFacade:
         )
 
     def open_acr_ct_batch_analysis(self) -> None:
-        """
-        Open the Stage 1 batch ACR CT (pylinac) analysis flow (Feature 2).
-
-        Prompts a checkbox-list series selection (plus "Add folder..."),
-        collects one shared CT options set applied to every selected series,
-        then runs ``QACTBatchWorker`` and shows the batch summary dialog. No
-        per-series modal -- all failures are collected into the final dialog.
-        """
-        app = self._app
-        selection = prompt_batch_series_selection(
-            app.main_window,
-            app.dicom_organizer,
-            app._file_series_coordinator.get_file_path_for_dataset,
-            open_folder=lambda: app.file_dialog.open_folder(app.main_window),
-        )
-        if selection is None:
-            return
-        requests, labels = selection
-
-        vanilla_def = app.config_manager.get_acr_qa_vanilla_pylinac()
-        embed_def = app.config_manager.get_acr_qa_embed_module_images_in_xlsx()
-        ct_opts = prompt_acr_ct_options(
-            app.main_window, vanilla_pylinac_default=vanilla_def,
-            embed_module_images_default=embed_def,
-        )
-        if ct_opts is None:
-            return
-        ct_scan_tol, ct_origin_slice, ct_vanilla, ct_embed = ct_opts
-        app.config_manager.set_acr_qa_vanilla_pylinac(ct_vanilla)
-        app.config_manager.set_acr_qa_embed_module_images_in_xlsx(ct_embed)
-
-        requests = [
-            replace(
-                req,
-                origin_slice=ct_origin_slice,
-                scan_extent_tolerance_mm=float(ct_scan_tol),
-                vanilla_pylinac=ct_vanilla,
-                embed_module_images_in_xlsx=ct_embed,
-            )
-            for req in requests
-        ]
-
-        self.start_ct_batch_worker(requests, labels)
+        """Open the Stage 1 batch ACR CT (pylinac) analysis flow (Feature 2)."""
+        qa_app_batch_flows.open_acr_ct_batch_analysis(self._app, self)
 
     def start_ct_batch_worker(
         self,
         requests: list[QARequest],
         labels: list[str],
     ) -> None:
-        """
-        Launch a ``QACTBatchWorker`` for a batch ACR CT run.
-
-        Shows an N-of-M progress dialog updated on ``series_completed``, then
-        the batch summary dialog on ``batch_result_ready``.
-        """
-        app = self._app
-        total = len(requests)
-        progress = QProgressDialog(
-            f"Running ACR CT batch analysis (0 of {total})...",
-            "Cancel",
-            0,
-            total,
-            app.main_window,
-        )
-        progress.setWindowTitle("ACR CT Phantom Analysis — Batch")
-        progress.setWindowModality(Qt.WindowModality.WindowModal)
-        progress.setWindowFlags(progress.windowFlags() | Qt.WindowType.WindowStaysOnTopHint)
-        progress.show()
-        progress.activateWindow()
-        progress.raise_()
-
-        worker = QACTBatchWorker(requests, labels, app_version=APP_VERSION)
-        app._qa_ct_batch_worker = worker
-
-        def on_cancel() -> None:
-            worker.cancel()
-            app.main_window.update_status(
-                "ACR CT batch analysis cancelled (best-effort); finishing in-flight series."
-            )
-
-        progress.canceled.connect(on_cancel)
-
-        def on_series_completed(done: int, total_: int, _result: QAResult) -> None:
-            progress.setValue(done)
-            progress.setLabelText(f"Running ACR CT batch analysis ({done} of {total_})...")
-
-        def on_batch_result(batch: CTBatchResult) -> None:
-            close_progress_dialog(progress)
-            self.show_ct_batch_result_dialog(worker, batch)
-
-        worker.series_completed.connect(on_series_completed)
-        worker.batch_result_ready.connect(on_batch_result)
-        worker.finished.connect(lambda: close_progress_dialog(progress))
-        worker.start()
+        """Launch a ``QACTBatchWorker`` for a batch ACR CT run."""
+        qa_app_batch_flows.start_ct_batch_worker(self._app, self, requests, labels)
 
     def show_ct_batch_result_dialog(
         self,
         worker: QACTBatchWorker,
         batch: CTBatchResult,
     ) -> None:
-        """
-        Show the non-modal batch summary and keep its worker temp dirs until
-        this dialog is destroyed. A late destroy clears the app slot only
-        while that slot still points at this dialog.
-        """
-        app = self._app
-        if not batch.run_results:
-            cleanup_batch_worker_temp_dirs(worker)
-            return
-
-        if app._ct_batch_result_dialog is not None:
-            app._ct_batch_result_dialog.close()
-        dialog = create_ct_batch_result_dialog(
-            app.main_window,
-            batch,
-            on_save_xlsx_clicked=lambda: self.export_ct_batch_xlsx(batch),
-            on_save_json_clicked=lambda: self.export_ct_batch_json(batch),
-            on_save_csv_clicked=lambda: self.export_ct_batch_csv(batch),
-        )
-
-        def on_dialog_destroyed(*_args: Any) -> None:
-            """Leave a replacement dialog in the slot when this one is destroyed late."""
-            if app._ct_batch_result_dialog is dialog:
-                app._ct_batch_result_dialog = None
-            cleanup_batch_worker_temp_dirs(worker)
-
-        dialog.destroyed.connect(on_dialog_destroyed)
-        app._ct_batch_result_dialog = dialog
-        dialog.activateWindow()
-        dialog.raise_()
-        dialog.show()
+        """Show the non-modal batch summary and keep its worker temp dirs until"""
+        qa_app_batch_flows.show_ct_batch_result_dialog(self._app, self, worker, batch)
 
     def export_ct_batch_xlsx(self, batch: CTBatchResult) -> None:
         """Offer XLSX export for a finished ACR CT batch (Feature 3 reuse)."""
-        save_ct_batch_xlsx(self._app, batch)
+        qa_app_batch_flows.export_ct_batch_xlsx(self._app, batch)
 
     def export_ct_batch_json(self, batch: CTBatchResult) -> None:
         """Offer JSON export for a finished ACR CT batch (per-run document array)."""
-        save_ct_batch_json(self._app, batch)
+        qa_app_batch_flows.export_ct_batch_json(self._app, batch)
 
     def export_ct_batch_csv(self, batch: CTBatchResult) -> None:
         """Offer headline-first CSV export for a finished ACR CT batch."""
-        save_ct_batch_csv(self._app, batch)
+        qa_app_batch_flows.export_ct_batch_csv(self._app, batch)
 
     def open_acr_mri_phantom_analysis(self) -> None:
         """Open the Stage 1 ACR MRI Large (pylinac) analysis flow."""
@@ -1044,102 +681,18 @@ class QAAppFacade:
         *,
         json_inputs: dict[str, Any] | None,
     ) -> None:
-        """
-        Launch a QABatchWorker for compare-mode MRI analysis.
-
-        Shows a progress dialog, then on completion calls the compare result
-        dialog and JSON export.
-
-        Args:
-            base_request: Base QARequest carrying shared options (DICOM paths,
-                echo, scan-extent, etc.).  The first run's LC config overrides
-                the LC fields on this request inside the batch runner.
-            compare_request: MRICompareRequest with 1-3 LcRunConfig rows.
-            json_inputs: Dict of top-level inputs to embed in the compare JSON.
-        """
-        app = self._app
-        n_runs = len(compare_request.run_configs)
-        progress = QProgressDialog(
-            f"Running ACR MRI Large compare analysis ({n_runs} run(s))...",
-            "Cancel",
-            0,
-            0,
-            app.main_window,
+        """Launch a QABatchWorker for compare-mode MRI analysis."""
+        qa_app_batch_flows.start_mri_batch_worker(
+            self._app, self, base_request, compare_request, json_inputs=json_inputs
         )
-        progress.setWindowTitle("ACR MRI Phantom Analysis — Compare Mode")
-        progress.setWindowModality(Qt.WindowModality.WindowModal)
-        progress.setWindowFlags(progress.windowFlags() | Qt.WindowType.WindowStaysOnTopHint)
-        progress.show()
-        progress.activateWindow()
-        progress.raise_()
-
-        state = {"cancelled": False}
-
-        def on_cancel() -> None:
-            state["cancelled"] = True
-            app.main_window.update_status("QA batch analysis cancelled (best-effort).")
-            progress.close()
-
-        progress.canceled.connect(on_cancel)
-
-        app._qa_batch_worker = QABatchWorker(
-            base_request, compare_request, app_version=APP_VERSION
-        )
-
-        def on_batch_result(batch: MRIBatchResult) -> None:
-            if state["cancelled"]:
-                app.main_window.update_status(
-                    "Ignored late QA batch result after cancellation."
-                )
-                return
-            close_progress_dialog(progress)
-            self.show_mri_compare_result_dialog(batch, json_inputs=json_inputs)
-
-        app._qa_batch_worker.batch_result_ready.connect(on_batch_result)
-        app._qa_batch_worker.finished.connect(lambda: close_progress_dialog(progress))
-        app._qa_batch_worker.start()
 
     def note_mri_compare_dialog_closed(self, *_args: Any) -> None:
         """Clear compare-results dialog reference after WA_DeleteOnClose."""
-        self._app._mri_compare_result_dialog = None
+        qa_app_batch_flows.note_mri_compare_dialog_closed(self._app, *_args)
 
     def open_path_in_system_viewer(self, path: str) -> None:
-        """
-        Open a file path with the OS default application (PDF viewer, etc.).
-
-        Uses ``QDesktopServices.openUrl`` on the next event-loop tick (via
-        ``QTimer.singleShot``) so the UI stays responsive; falls back to
-        ``os.startfile`` / ``xdg-open`` if Qt cannot launch the handler.
-        """
-        app = self._app
-        resolved = os.path.normpath(os.path.abspath(path))
-        if not os.path.isfile(resolved):
-            QMessageBox.warning(
-                app.main_window,
-                "Open file",
-                f"File not found:\n{resolved}",
-            )
-            return
-
-        def deferred_open() -> None:
-            """Run after the event loop idles — avoids Qt/UI re-entrancy freezes with ShellExecute."""
-            if QDesktopServices.openUrl(QUrl.fromLocalFile(resolved)):
-                return
-            try:
-                try:
-                    os.startfile(resolved)  # type: ignore[attr-defined]
-                except AttributeError:
-                    import subprocess
-
-                    subprocess.Popen(["xdg-open", resolved])
-            except Exception:
-                QMessageBox.warning(
-                    app.main_window,
-                    "Open file",
-                    "Could not open the file. Details were withheld to protect private data.",
-                )
-
-        QTimer.singleShot(0, deferred_open)
+        """Open a file path with the OS default application (PDF viewer, etc.)."""
+        qa_app_results.open_path_in_system_viewer(self._app, path)
 
     def show_mri_compare_result_dialog(
         self,
@@ -1147,70 +700,15 @@ class QAAppFacade:
         *,
         json_inputs: dict[str, Any] | None = None,
     ) -> None:
-        """
-        Show a non-modal compare summary matching plan section 1.6.
-
-        Presents a table (metrics × runs) including low-contrast score,
-        pylinac ``vanilla_equivalent`` (from ``pylinac_analysis_profile``),
-        LC parameters, and warning summaries; a details area lists full
-        warnings/errors. User saves JSON via **Save comparison JSON**;
-        **Open PDF** appears when a combined PDF path exists.
-
-        Args:
-            batch: MRIBatchResult from ``QABatchWorker``.
-            json_inputs: Top-level inputs dict for optional JSON export.
-        """
-        app = self._app
-        if not batch.run_configs:
-            return
-
-        if app._mri_compare_result_dialog is not None:
-            app._mri_compare_result_dialog.close()
-            app._mri_compare_result_dialog = None
-
-        dialog = create_mri_compare_result_dialog(
-            app.main_window,
-            batch,
-            on_save_json_clicked=lambda: self.export_mri_compare_json(
-                batch, json_inputs
-            ),
-            on_open_pdf=self.open_path_in_system_viewer,
-            on_destroyed=self.note_mri_compare_dialog_closed,
+        """Show a non-modal compare summary matching plan section 1.6."""
+        qa_app_batch_flows.show_mri_compare_result_dialog(
+            self._app, self, batch, json_inputs=json_inputs
         )
-        app._mri_compare_result_dialog = dialog
-        dialog.activateWindow()
-        dialog.raise_()
-        dialog.show()
 
     def export_mri_compare_json(
         self,
         batch: MRIBatchResult,
         inputs: dict[str, Any] | None = None,
     ) -> None:
-        """
-        Offer JSON export for a finished compare-mode MRI batch.
-
-        Produces schema_version '1.2' with compare_mode=true and a 'runs'
-        array.  Single-run exports keep schema_version '1.1'.
-
-        Args:
-            batch: MRIBatchResult from QABatchWorker.
-            inputs: Top-level inputs dict to embed (from json_inputs).
-        """
-        app = self._app
-        timestamp = datetime.now(UTC).strftime(_UTC_TIMESTAMP_FMT)
-        json_path = app._prompt_save_path(
-            "Save QA Compare Results JSON",
-            f"qa-acr-mri-compare-{timestamp}.json",
-            "JSON Files (*.json)",
-            remember_pylinac_output_dir=True,
-        )
-        if not json_path:
-            return
-
-        payload = build_mri_compare_json_document(
-            batch, inputs, app_version=APP_VERSION
-        )
-        with open(json_path, "w", encoding="utf-8") as handle:
-            json.dump(payload, handle, indent=2)
-        app.main_window.update_status(f"Saved QA compare JSON: {json_path}")
+        """Offer JSON export for a finished compare-mode MRI batch."""
+        qa_app_results.export_mri_compare_json(self._app, batch, inputs)

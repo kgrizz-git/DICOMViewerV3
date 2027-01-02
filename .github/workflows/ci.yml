@@ -5,7 +5,7 @@ name: CI
 #   → {tests, ruff, pyright, lizard, pip-audit,
 #      pip-audit-phi-tools, osv-scanner, vulnerable-actions, action-pins,
 #      requirements-lock, repo-harness, launcher-windows, tests-windows,
-#      tests-macos, user-docs-links, semgrep, codeql, grype, sonarqube (push only)}
+#      tests-macos, macos-minimum, user-docs-links, semgrep, codeql, grype, sonarqube (push only)}
 #
 # Required status checks (KGRuleset1) — update these in the ruleset if you
 # rename or restructure jobs:
@@ -51,6 +51,11 @@ name: CI
 # PyPI access, keeps the existing pins (so a new upstream release alone never
 # fails it), and fails closed if uv cannot resolve. Add it to KGRuleset1 after it
 # has passed on main; until then a red run does not block merge.
+#
+# "macOS minimum version" (macos-minimum) installs requirements.txt on a macOS
+# runner and fails when a package is built for a newer macOS than the app
+# supports. Add it to KGRuleset1 after it has passed on main; until then a red
+# run does not block merge.
 #
 # Cloud-uploading jobs (semgrep, codeql, grype, sonarqube) only run after all
 # privacy checks pass via needs: [privacy-gates].
@@ -273,6 +278,36 @@ jobs:
           PYTHONPATH: src
           QT_QPA_PLATFORM: offscreen
         run: .venv/bin/python -m pytest tests
+
+  # Package names and wheel tags don't show which macOS a binary needs (PySide6
+  # 6.12 is tagged for macOS 14 and built for macOS 26), so read the files. It
+  # needs a Mac because pip picks wheels by the runner's macOS, as build.yml does.
+  # build.yml repeats the check on the finished app.
+  macos-minimum:
+    name: macOS minimum version
+    needs: [privacy-gates]
+    runs-on: macos-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the locked app packages
+        run: |
+          python -m pip install --require-hashes -r requirements.txt \
+            --target "$RUNNER_TEMP/app-packages"
+
+      - name: Check the oldest macOS they support
+        run: python scripts/check_macos_minimum.py "$RUNNER_TEMP/app-packages"
 
   ruff:
     name: ruff (src + tests + scripts, 0 findings)

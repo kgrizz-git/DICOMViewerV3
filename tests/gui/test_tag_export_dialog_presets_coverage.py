@@ -14,6 +14,7 @@ from gui.dialogs.tag_export_dialog_presets import (
     _ITEM_NO_PRESET,
     _TITLE_NO_CONFIG_MANAGER,
 )
+from gui.untrusted_text import literal_text
 from utils.config_manager import ConfigManager
 
 
@@ -499,3 +500,30 @@ class TestImportPresets:
             lambda *a, **k: None,
         )
         dlg._import_presets()
+
+
+# ---------------------------------------------------------------------------
+# Messages that include a preset name
+# ---------------------------------------------------------------------------
+
+@pytest.mark.qt
+def test_messages_show_preset_names_literally(qapp, tmp_path):
+    name = "<b>Mine</b>"
+    cm = _cm(tmp_path)
+    dlg = TagExportDialog(_studies(), config_manager=cm)
+    tag = _first_exportable_leaves(dlg, 1)[0].data(0, Qt.ItemDataRole.UserRole)
+    cm.save_tag_export_preset(name, [tag])
+    dlg._load_presets_list()
+    dlg.preset_combo.setCurrentIndex(dlg.preset_combo.findText(name))
+
+    with patch("gui.dialogs.tag_export_dialog_presets.QMessageBox.question") as question:
+        dlg._delete_preset()
+    with patch("gui.dialogs.tag_export_dialog_presets.QMessageBox.information") as information:
+        dlg._load_preset_by_name(name, show_feedback=True)
+
+    assert question.call_args.args[2] == literal_text(
+        f"Are you sure you want to delete preset '{name}'?"
+    )
+    assert information.call_args.args[2] == literal_text(
+        f"Preset '{name}' reloaded successfully."
+    )

@@ -30,7 +30,7 @@ pip-audit>=2.10.1
 pip-licenses>=6.0.2
 # Type checker CLI (matches common IDE Pyright/Based Pyright settings); run from repo root:
 #   basedpyright [files...]
-basedpyright>=1.40.2
+basedpyright>=1.40.3
 # Coverage for local + CI summaries; reports are not uploaded to third parties.
 pytest-cov>=7.1.0
 # Parallel test execution (pytest-xdist): splits tests across workers.
@@ -56,7 +56,7 @@ mkdocs>=1.6.1,<2
 mkdocs-material>=9.8.3,<10
 # Phase CZ Zensical pilot (dev-only): cap <0.2 so 0.1.x patches float but a
 # 0.2/1.x release (likely breaking at this maturity) needs explicit review.
-zensical>=0.1.7,<0.2
+zensical>=0.1.8,<0.2
 # Direct test dependency (tests/test_docs_config_alignment.py parses mkdocs.yml).
 # Resolves transitively via mkdocs today; pinned explicit so the suite does not
 # depend on that chain.

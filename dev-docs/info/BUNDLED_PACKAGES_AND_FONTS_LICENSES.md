@@ -2,7 +2,7 @@
 
 **Purpose:** Living checklist of **third-party Python packages**, **vendored native binaries**, and **shipped fonts** that may appear in a **PyInstaller** (or source) distribution of DICOM Viewer V3, with pointers to **authoritative license text**.  
 **Status:** Maintainer reference — **not** legal advice; product owners remain responsible for compliance, attribution, and source-offer obligations where licenses require them.  
-**Last updated:** 2026-12-30
+**Last updated:** 2027-01-01
 
 ---
 
@@ -12,7 +12,7 @@
 
 ### Summary assessment (commercial vs proprietary closed source)
 
-**Basis:** Application version **`0.5.0-beta.3`** ([`src/version.py`](../../src/version.py); the beta.3 spec changes only add hidden imports of already-listed packages), **`requirements.txt`** / wheel **`METADATA`**, and bundled fonts as reviewed on **2026-07-29**. PySide6 / Qt was re-reviewed at the pinned **`6.11.2`** on **2026-12-09**: the 6.11.2 release ships as **`pyside6`**, **`pyside6-essentials`**, **`pyside6-addons`**, and **`shiboken6`**, with the **QtPdf** and **QtWebEngine** modules inside **`pyside6-addons`** (unlike 6.12, which splits them into separate `pyside6-pdf` / `pyside6-webengine` packages); all four 6.11.2 wheels declare `License: LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only`. The runtime packages whose locks changed after the 2026-12-15 review were re-checked on **2026-12-25** by comparing old and new wheel licence metadata: **numpy** 2.5.5, **SimpleITK** 2.5.8, **vtk** 9.7.2, **sqlcipher3** 0.6.5, **imageio** 2.38.2, **imageio-ffmpeg** 0.8.1, **pypdf** 7.4.2, and **PyYAML** 6.0.4. No licence changed, and no package was added or removed. The FFmpeg frozen-build row was revised on **2026-12-15** (FFmpeg 9.1). Refresh this basis on every release after pin or bundle changes.
+**Basis:** Application version **`0.5.0-beta.3`** ([`src/version.py`](../../src/version.py); the beta.3 spec changes only add hidden imports of already-listed packages), **`requirements.txt`** / wheel **`METADATA`**, and bundled fonts as reviewed on **2026-07-29**. PySide6 / Qt was re-reviewed at the pinned **`6.11.3`** on **2027-01-01**: the 6.11.3 release ships as **`pyside6`**, **`pyside6-essentials`**, **`pyside6-addons`**, and **`shiboken6`**, with the **QtPdf** and **QtWebEngine** modules inside **`pyside6-addons`** (unlike 6.12, which splits them into separate `pyside6-pdf` / `pyside6-webengine` packages); all four 6.11.3 wheels declare `License: LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only`. The runtime packages whose locks changed after the 2026-12-15 review were re-checked on **2026-12-25** by comparing old and new wheel licence metadata: **numpy** 2.5.5, **SimpleITK** 2.5.8, **vtk** 9.7.2, **sqlcipher3** 0.6.5, **imageio** 2.38.2, **imageio-ffmpeg** 0.8.1, **pypdf** 7.4.2, and **PyYAML** 6.0.4. No licence changed, and no package was added or removed. The FFmpeg frozen-build row was revised on **2026-12-15** (FFmpeg 9.1). Refresh this basis on every release after pin or bundle changes.
 
 **Not legal advice** — distribution strategy needs qualified **IP counsel** for your exact binary layout and markets.
 
@@ -175,6 +175,7 @@ See **`dev-docs/info/BUILDING_EXECUTABLES.md`** and **`DICOMViewerV3.spec`**.
 
 | Date | Notes |
 |------|--------|
+| 2027-01-01 | Refreshed the basis for the **`PySide6==6.11.3`** pin: the license metadata on PyPI for `pyside6`, `pyside6-essentials`, `pyside6-addons`, and `shiboken6` 6.11.3 is unchanged from 6.11.2 (`LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only`), and so is the package layout. The other packages raised in PR #276 were not re-reviewed here. |
 | 2026-12-28 | Added **Inter 4.1** (SIL OFL 1.1), ten static TTFs from the official `Inter-4.1.zip` (SHA-256 `9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e`). |
 | 2026-12-28 | Checked every file in the published `0.5.0-beta.3` packages. Added the missing license texts and a build step that requires one for each component, excluded nine packages that only the build needs (tzdata on Windows only), and removed VTK's built-in **URW Gothic L** font (Aladdin license) from the build. |
 | 2026-12-28 | Found **GNU Readline 8.3** (GPL-3.0) in the published `0.5.0-beta.3` Linux AppImage, not in the Windows or macOS packages. `DICOMViewerV3.spec` now excludes Python's `readline` module, and `build.yml` fails if it returns. |
