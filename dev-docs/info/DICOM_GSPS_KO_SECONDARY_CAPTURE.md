@@ -1,6 +1,6 @@
 # DICOM GSPS, Key Object Selection, and Secondary Capture
 
-**Purpose:** Maintainer reference for three DICOM object types that often come up when planning **export**, **PACS interchange**, and **fusion save**. Covers what each object is, what it is good for, how DICOM Viewer V3 **reads** and **displays** them today, and what **writing** would mean.
+**Purpose:** Maintainer reference for three DICOM object types that often come up when planning **export**, **PACS interchange**, and **fusion save**. Covers what each object is, what it is good for, how Radish DICOM Viewer **reads** and **displays** them today, and what **writing** would mean.
 
 **Last updated:** 2026-05-22
 
@@ -52,7 +52,7 @@ In the codebase and older docs this is often called **PR** (presentation state) 
 - **Saving PET/CT fusion** or any new composite pixel matrix — GSPS does not store blended color PET on CT; it only annotates or presents **existing** referenced images.
 - **Full structured reporting** (coded findings, TID 1500 measurements) — use **SR** for that; see [HIGHDICOM_OVERVIEW.md](HIGHDICOM_OVERVIEW.md).
 
-### Read and display in DICOM Viewer V3
+### Read and display in Radish DICOM Viewer
 
 | Step | Implementation |
 |------|----------------|
@@ -108,7 +108,7 @@ Think of KO as a **curated index** plus structured narrative/measurements, not a
 - **Fusion pixel export** — KO does not store rendered overlay pixels.
 - **Replacing SR** for comprehensive measurement reports.
 
-### Read and display in DICOM Viewer V3
+### Read and display in Radish DICOM Viewer
 
 | Step | Implementation |
 |------|----------------|
@@ -157,7 +157,7 @@ Unlike GSPS/KO, SC **is** the pixels other systems will show as the image.
 | **Export Screenshots as DICOM** | Possible future extension of SC writer |
 | **User annotations only** | **Poor** — use GSPS instead |
 
-### Read and display in DICOM Viewer V3
+### Read and display in Radish DICOM Viewer
 
 - SC instances are **not** split out in the organizer; they load like **CT/MR/PT** images if they have standard image modules and pixel data.
 - Standard path: **series navigator** → **slice display** → W/L, fusion (as **base** or **overlay** series), ROIs, etc.

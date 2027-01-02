@@ -2,7 +2,7 @@
 Metadata controller module.
 
 Coordinates the metadata panel, tag edit history, and related undo/redo and
-privacy behavior for the DICOM Viewer application. This controller is intended
+privacy behavior for the Radish DICOM Viewer application. This controller is intended
 to centralize metadata-related responsibilities that were previously handled
 directly by DICOMViewerApp.
 

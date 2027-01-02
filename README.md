@@ -1,16 +1,16 @@
-# DICOM Viewer V3
+# Radish DICOM Viewer
 
 [![CI](https://github.com/kgrizz-git/DICOMViewerV3/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kgrizz-git/DICOMViewerV3/actions/workflows/ci.yml)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=kgrizz-git_DICOMViewerV3&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=kgrizz-git_DICOMViewerV3)
 ![Platforms: Windows | macOS | Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-blue)
 
-DICOM Viewer V3 is a cross-platform desktop application for reviewing medical
+Radish DICOM Viewer, previously called DICOM Viewer V3, is a cross-platform desktop application for reviewing medical
 imaging studies locally on Windows, macOS, and Linux. Open studies from files
 or folders, review them with multi-window viewing and measurement tools, and export images or derived DICOM — all on your own machine. It is not
 a PACS server or archive.
 
 > **Not for diagnostic use.** For research, educational, and workflow use only. Not
-> intended for clinical diagnosis or treatment. DICOM Viewer V3 has not been cleared or
+> intended for clinical diagnosis or treatment. Radish DICOM Viewer has not been cleared or
 > approved by the FDA or any other regulator. Images must be interpreted by qualified
 > professionals using cleared diagnostic devices.
 
@@ -108,7 +108,7 @@ plans under `dev-docs/`.
 
 ## License
 
-DICOM Viewer V3 is **source-available** under the [MIT License with the Commons Clause](LICENSE). It is not open source, because the license does not let anyone else sell it.
+Radish DICOM Viewer is **source-available** under the [MIT License with the Commons Clause](LICENSE). It is not open source, because the license does not let anyone else sell it.
 
 - **You may** use it for free, including at work, and you may read, change, and share the code.
 - **You may not** sell it, or charge for a product or service whose value comes entirely or substantially from it. That includes paid hosting and paid support.

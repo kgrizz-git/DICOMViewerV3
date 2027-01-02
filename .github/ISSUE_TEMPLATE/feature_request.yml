@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an enhancement for DICOM Viewer V3
+description: Suggest an enhancement for Radish DICOM Viewer
 labels: ["enhancement"]
 body:
   - type: markdown

@@ -121,11 +121,11 @@ jobs:
         os: [windows-latest, macos-latest, ubuntu-latest]
         include:
           - os: windows-latest
-            artifact_name: DICOMViewerV3-Windows
+            artifact_name: RadishDICOMViewer-Windows
           - os: macos-latest
-            artifact_name: DICOMViewerV3-macOS
+            artifact_name: RadishDICOMViewer-macOS
           - os: ubuntu-latest
-            artifact_name: DICOMViewerV3-Linux
+            artifact_name: RadishDICOMViewer-Linux
 
     steps:
       - name: Checkout code
@@ -271,7 +271,7 @@ jobs:
       - name: Build executable
         shell: bash
         run: |
-          pyinstaller DICOMViewerV3.spec --clean --noconfirm
+          pyinstaller RadishDICOMViewer.spec --clean --noconfirm
 
       - name: Verify the app's minimum macOS version
         if: matrix.os == 'macos-latest'
@@ -279,7 +279,7 @@ jobs:
         run: |
           # Covers what ci.yml's package check can't see: FFmpeg, Python, and
           # PyInstaller's own binaries. Runs before signing so it fails early.
-          python scripts/check_macos_minimum.py dist/DICOMViewerV3.app
+          python scripts/check_macos_minimum.py dist/RadishDICOMViewer.app
 
       # --- macOS Developer ID signing (runs before the SBOM steps so the
       # evidence describes the shipped, signed binaries) ---
@@ -352,7 +352,7 @@ jobs:
           IDENTITY: ${{ steps.macos_signing.outputs.identity }}
         run: |
           set -euo pipefail
-          APP="dist/DICOMViewerV3.app"
+          APP="dist/RadishDICOMViewer.app"
           ENTITLEMENTS="scripts/macos/entitlements.plist"
           test -d "$APP"
           test -f "$ENTITLEMENTS"
@@ -405,7 +405,7 @@ jobs:
       - name: Verify Qt Virtual Keyboard is not bundled
         shell: bash
         run: |
-          # GPL-3.0 or commercial only; DICOMViewerV3.spec drops it.
+          # GPL-3.0 or commercial only; RadishDICOMViewer.spec drops it.
           FOUND="$(find dist -iname '*virtualkeyboard*' -print)"
           if [ -n "${FOUND}" ]; then
             echo "Error: Qt Virtual Keyboard files are present under dist/:" >&2
@@ -417,7 +417,7 @@ jobs:
       - name: Verify GNU Readline is not bundled
         shell: bash
         run: |
-          # GPL-3.0 on Linux; DICOMViewerV3.spec excludes the readline module.
+          # GPL-3.0 on Linux; RadishDICOMViewer.spec excludes the readline module.
           FOUND="$(find dist -iname '*readline*' -print)"
           if [ -n "${FOUND}" ]; then
             echo "Error: readline files are present under dist/:" >&2
@@ -467,14 +467,14 @@ jobs:
         run: |
           set -euo pipefail
           if [ "${{ matrix.os }}" = "windows-latest" ]; then
-            BUNDLE="dist/DICOMViewerV3"
-            EXECUTABLE="${BUNDLE}/DICOMViewerV3.exe"
+            BUNDLE="dist/RadishDICOMViewer"
+            EXECUTABLE="${BUNDLE}/RadishDICOMViewer.exe"
           elif [ "${{ matrix.os }}" = "macos-latest" ]; then
-            BUNDLE="dist/DICOMViewerV3.app"
-            EXECUTABLE="${BUNDLE}/Contents/MacOS/DICOMViewerV3"
+            BUNDLE="dist/RadishDICOMViewer.app"
+            EXECUTABLE="${BUNDLE}/Contents/MacOS/RadishDICOMViewer"
           else
-            BUNDLE="dist/DICOMViewerV3"
-            EXECUTABLE="${BUNDLE}/DICOMViewerV3"
+            BUNDLE="dist/RadishDICOMViewer"
+            EXECUTABLE="${BUNDLE}/RadishDICOMViewer"
           fi
           test -f "${EXECUTABLE}"
           # Path-free evidence: bundle-relative inventory only, no fixture paths
@@ -503,9 +503,9 @@ jobs:
         run: |
           set -euo pipefail
           case "${{ matrix.os }}" in
-            windows-*) executable="dist/DICOMViewerV3/DICOMViewerV3.exe" ;;
-            macos-*) executable="dist/DICOMViewerV3.app/Contents/MacOS/DICOMViewerV3" ;;
-            *) executable="dist/DICOMViewerV3/DICOMViewerV3" ;;
+            windows-*) executable="dist/RadishDICOMViewer/RadishDICOMViewer.exe" ;;
+            macos-*) executable="dist/RadishDICOMViewer.app/Contents/MacOS/RadishDICOMViewer" ;;
+            *) executable="dist/RadishDICOMViewer/RadishDICOMViewer" ;;
           esac
           python scripts/check_frozen_app.py \
             --executable "${executable}" \
@@ -531,8 +531,8 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
-          APP="dist/DICOMViewerV3.app"
-          ZIP="$RUNNER_TEMP/DICOMViewerV3-app-notarize.zip"
+          APP="dist/RadishDICOMViewer.app"
+          ZIP="$RUNNER_TEMP/RadishDICOMViewer-app-notarize.zip"
           test -d "$APP"
           trap 'rm -f "$ZIP"' EXIT
           ditto -c -k --keepParent "$APP" "$ZIP"
@@ -647,9 +647,9 @@ jobs:
             exit 1
           fi
           case "${{ matrix.os }}" in
-            windows-*) bundle="dist/DICOMViewerV3" ;;
-            macos-*) bundle="dist/DICOMViewerV3.app" ;;
-            *) bundle="dist/DICOMViewerV3" ;;
+            windows-*) bundle="dist/RadishDICOMViewer" ;;
+            macos-*) bundle="dist/RadishDICOMViewer.app" ;;
+            *) bundle="dist/RadishDICOMViewer" ;;
           esac
           sbom="$RUNNER_TEMP/release-evidence/bundle-${EVIDENCE_OS}.cdx.json"
           "$SYFT_CMD" "dir:$bundle" -o "cyclonedx-json=$sbom" --quiet
@@ -777,26 +777,26 @@ jobs:
       - name: Copy PyInstaller build to AppDir
         if: matrix.os == 'ubuntu-latest'
         run: |
-          cp -r dist/DICOMViewerV3/* AppDir/usr/bin/
-          chmod +x AppDir/usr/bin/DICOMViewerV3
+          cp -r dist/RadishDICOMViewer/* AppDir/usr/bin/
+          chmod +x AppDir/usr/bin/RadishDICOMViewer
 
       - name: Stage release documents (Linux)
         if: matrix.os == 'ubuntu-latest'
         run: |
           # Documents are added to the AppDir only; AppDir/usr/bin stays the
           # unchanged PyInstaller output.
-          python scripts/stage_release_documents.py --dest AppDir/usr/share/doc/DICOMViewerV3
+          python scripts/stage_release_documents.py --dest AppDir/usr/share/doc/RadishDICOMViewer
 
       - name: Create desktop entry
         if: matrix.os == 'ubuntu-latest'
         run: |
-          cat > AppDir/usr/share/applications/DICOMViewerV3.desktop << 'EOF'
+          cat > AppDir/usr/share/applications/RadishDICOMViewer.desktop << 'EOF'
           [Desktop Entry]
           Type=Application
-          Name=DICOM Viewer V3
+          Name=Radish DICOM Viewer
           Comment=Medical imaging DICOM viewer application
-          Exec=DICOMViewerV3
-          Icon=DICOMViewerV3
+          Exec=RadishDICOMViewer
+          Icon=RadishDICOMViewer
           Categories=Graphics;MedicalSoftware;Viewer;
           Terminal=false
           StartupNotify=true
@@ -805,7 +805,7 @@ jobs:
 
       - name: Copy .desktop file to AppDir root
         if: matrix.os == 'ubuntu-latest'
-        run: cp AppDir/usr/share/applications/DICOMViewerV3.desktop AppDir/DICOMViewerV3.desktop
+        run: cp AppDir/usr/share/applications/RadishDICOMViewer.desktop AppDir/RadishDICOMViewer.desktop
 
       - name: Copy icon
         if: matrix.os == 'ubuntu-latest'
@@ -813,14 +813,14 @@ jobs:
           # Copy icon to multiple sizes for better desktop environment compatibility
           # Desktop environments will use the appropriate size
           cp resources/icons/app-icon.png \
-             AppDir/usr/share/icons/hicolor/128x128/apps/DICOMViewerV3.png
+             AppDir/usr/share/icons/hicolor/128x128/apps/RadishDICOMViewer.png
           cp resources/icons/app-icon.png \
-             AppDir/usr/share/icons/hicolor/256x256/apps/DICOMViewerV3.png
+             AppDir/usr/share/icons/hicolor/256x256/apps/RadishDICOMViewer.png
           cp resources/icons/app-icon.png \
-             AppDir/usr/share/icons/hicolor/512x512/apps/DICOMViewerV3.png
+             AppDir/usr/share/icons/hicolor/512x512/apps/RadishDICOMViewer.png
           # Also add to scalable directory (desktop environments can scale as needed)
           cp resources/icons/app-icon.png \
-             AppDir/usr/share/icons/hicolor/scalable/apps/DICOMViewerV3.png
+             AppDir/usr/share/icons/hicolor/scalable/apps/RadishDICOMViewer.png
 
       - name: Create AppRun script
         if: matrix.os == 'ubuntu-latest'
@@ -828,7 +828,7 @@ jobs:
           cat > AppDir/AppRun << 'EOF'
           #!/bin/bash
           HERE="$(dirname "$(readlink -f "${0}")")"
-          exec "${HERE}/usr/bin/DICOMViewerV3" "$@"
+          exec "${HERE}/usr/bin/RadishDICOMViewer" "$@"
           EOF
           chmod +x AppDir/AppRun
 
@@ -847,9 +847,9 @@ jobs:
           else
             VERSION="latest"
           fi
-          appimagetool AppDir DICOMViewerV3-${VERSION}-x86_64.AppImage
-          chmod +x DICOMViewerV3-${VERSION}-x86_64.AppImage
-          ls -lh DICOMViewerV3-${VERSION}-x86_64.AppImage
+          appimagetool AppDir RadishDICOMViewer-${VERSION}-x86_64.AppImage
+          chmod +x RadishDICOMViewer-${VERSION}-x86_64.AppImage
+          ls -lh RadishDICOMViewer-${VERSION}-x86_64.AppImage
 
       - name: Verify AppImage exists
         if: matrix.os == 'ubuntu-latest'
@@ -865,41 +865,41 @@ jobs:
           else
             VERSION="latest"
           fi
-          if [ ! -f "DICOMViewerV3-${VERSION}-x86_64.AppImage" ]; then
+          if [ ! -f "RadishDICOMViewer-${VERSION}-x86_64.AppImage" ]; then
             echo "Error: AppImage not created"
             exit 1
           fi
-          if [ ! -f "AppDir/usr/share/doc/DICOMViewerV3/CHANGELOG.md" ]; then
+          if [ ! -f "AppDir/usr/share/doc/RadishDICOMViewer/CHANGELOG.md" ]; then
             echo "Error: CHANGELOG.md missing from AppDir documents"
             exit 1
           fi
-          if [ ! -f "AppDir/usr/share/doc/DICOMViewerV3/THIRD_PARTY_LICENSES.md" ] && [ ! -f "AppDir/usr/share/doc/DICOMViewerV3/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md" ]; then
+          if [ ! -f "AppDir/usr/share/doc/RadishDICOMViewer/THIRD_PARTY_LICENSES.md" ] && [ ! -f "AppDir/usr/share/doc/RadishDICOMViewer/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md" ]; then
             echo "Error: no third-party notice in AppDir documents"
             exit 1
           fi
-          file DICOMViewerV3-${VERSION}-x86_64.AppImage
+          file RadishDICOMViewer-${VERSION}-x86_64.AppImage
 
       - name: Verify executable exists
         shell: bash
         run: |
           if [ "${{ matrix.os }}" == "windows-latest" ]; then
-            if [ ! -f "dist/DICOMViewerV3/DICOMViewerV3.exe" ]; then
-              echo "Error: DICOMViewerV3.exe not found"
+            if [ ! -f "dist/RadishDICOMViewer/RadishDICOMViewer.exe" ]; then
+              echo "Error: RadishDICOMViewer.exe not found"
               exit 1
             fi
-            ls -lh dist/DICOMViewerV3/DICOMViewerV3.exe
+            ls -lh dist/RadishDICOMViewer/RadishDICOMViewer.exe
           elif [ "${{ matrix.os }}" == "macos-latest" ]; then
-            if [ ! -d "dist/DICOMViewerV3.app" ]; then
-              echo "Error: DICOMViewerV3.app not found"
+            if [ ! -d "dist/RadishDICOMViewer.app" ]; then
+              echo "Error: RadishDICOMViewer.app not found"
               exit 1
             fi
-            ls -lh dist/DICOMViewerV3.app
+            ls -lh dist/RadishDICOMViewer.app
           else
-            if [ ! -f "dist/DICOMViewerV3/DICOMViewerV3" ]; then
-              echo "Error: DICOMViewerV3 executable not found"
+            if [ ! -f "dist/RadishDICOMViewer/RadishDICOMViewer" ]; then
+              echo "Error: RadishDICOMViewer executable not found"
               exit 1
             fi
-            ls -lh dist/DICOMViewerV3/DICOMViewerV3
+            ls -lh dist/RadishDICOMViewer/RadishDICOMViewer
           fi
 
       - name: Create ZIP (Windows)
@@ -917,12 +917,12 @@ jobs:
           else
             VERSION="latest"
           fi
-          ZIP_NAME="DICOMViewerV3-${VERSION}-Windows.zip"
+          ZIP_NAME="RadishDICOMViewer-${VERSION}-Windows.zip"
           # Stage the documents beside the app, then add them as extra archive
-          # members. dist/DICOMViewerV3 is the unchanged PyInstaller output.
+          # members. dist/RadishDICOMViewer is the unchanged PyInstaller output.
           rm -rf packaging/windows
           python scripts/stage_release_documents.py --dest packaging/windows
-          python -m zipfile -c "${ZIP_NAME}" dist/DICOMViewerV3 packaging/windows/*
+          python -m zipfile -c "${ZIP_NAME}" dist/RadishDICOMViewer packaging/windows/*
           # zipfile silently skips missing paths, so confirm the documents made it in.
           MEMBERS="$(python -m zipfile -l "${ZIP_NAME}")"
           if ! grep -Eq '(^| )CHANGELOG\.md ' <<<"${MEMBERS}"; then
@@ -950,13 +950,13 @@ jobs:
           else
             VERSION="latest"
           fi
-          DMG_NAME="DICOMViewerV3-${VERSION}-macOS.dmg"
+          DMG_NAME="RadishDICOMViewer-${VERSION}-macOS.dmg"
           rm -rf packaging/macos
           mkdir -p packaging/macos
-          cp -R dist/DICOMViewerV3.app packaging/macos/
+          cp -R dist/RadishDICOMViewer.app packaging/macos/
           # Documents live at the DMG root; the .app bundle is unchanged.
           python scripts/stage_release_documents.py --dest packaging/macos
-          hdiutil create -volname "DICOMViewerV3" -srcfolder packaging/macos -ov -format UDZO "${DMG_NAME}"
+          hdiutil create -volname "RadishDICOMViewer" -srcfolder packaging/macos -ov -format UDZO "${DMG_NAME}"
           ls -lh "${DMG_NAME}"
 
       - name: Verify DMG contents (macOS)
@@ -974,11 +974,11 @@ jobs:
           else
             VERSION="latest"
           fi
-          DMG_NAME="DICOMViewerV3-${VERSION}-macOS.dmg"
+          DMG_NAME="RadishDICOMViewer-${VERSION}-macOS.dmg"
           MOUNT_POINT=$(mktemp -d /tmp/dvv3-dmg.XXXXXX)
           hdiutil attach "${DMG_NAME}" -mountpoint "${MOUNT_POINT}" -nobrowse -readonly
-          if [ ! -d "${MOUNT_POINT}/DICOMViewerV3.app" ]; then
-            echo "Error: DICOMViewerV3.app not found in DMG"
+          if [ ! -d "${MOUNT_POINT}/RadishDICOMViewer.app" ]; then
+            echo "Error: RadishDICOMViewer.app not found in DMG"
             hdiutil detach "${MOUNT_POINT}" -quiet || true
             exit 1
           fi
@@ -992,7 +992,7 @@ jobs:
             hdiutil detach "${MOUNT_POINT}" -quiet || true
             exit 1
           fi
-          EXTRA_ITEMS=$(ls -A "${MOUNT_POINT}" | rg -v '^(DICOMViewerV3\.app|CHANGELOG\.md|LICENSE|LICENSE\.txt|LICENSE\.md|THIRD_PARTY_LICENSES\.md|BUNDLED_PACKAGES_AND_FONTS_LICENSES\.md)$' || true)
+          EXTRA_ITEMS=$(ls -A "${MOUNT_POINT}" | rg -v '^(RadishDICOMViewer\.app|CHANGELOG\.md|LICENSE|LICENSE\.txt|LICENSE\.md|THIRD_PARTY_LICENSES\.md|BUNDLED_PACKAGES_AND_FONTS_LICENSES\.md)$' || true)
           if [ -n "${EXTRA_ITEMS}" ]; then
             echo "Error: unexpected items found in DMG root:"
             echo "${EXTRA_ITEMS}"
@@ -1023,7 +1023,7 @@ jobs:
           else
             VERSION="latest"
           fi
-          DMG_NAME="DICOMViewerV3-${VERSION}-macOS.dmg"
+          DMG_NAME="RadishDICOMViewer-${VERSION}-macOS.dmg"
           test -f "$DMG_NAME"
           # A disk image is not executable code, so no runtime flag, but Gatekeeper
           # checks the downloaded DMG's own signature; it must be signed first.
@@ -1043,9 +1043,9 @@ jobs:
           }
           trap cleanup_dmg EXIT
           hdiutil attach "$DMG_NAME" -mountpoint "$MOUNT_POINT" -nobrowse -readonly
-          test -d "$MOUNT_POINT/DICOMViewerV3.app"
-          xcrun stapler validate "$MOUNT_POINT/DICOMViewerV3.app"
-          spctl --assess --type execute --verbose=2 "$MOUNT_POINT/DICOMViewerV3.app"
+          test -d "$MOUNT_POINT/RadishDICOMViewer.app"
+          xcrun stapler validate "$MOUNT_POINT/RadishDICOMViewer.app"
+          spctl --assess --type execute --verbose=2 "$MOUNT_POINT/RadishDICOMViewer.app"
           hdiutil detach "$MOUNT_POINT" -quiet
           rm -rf "$MOUNT_POINT"
           trap - EXIT
@@ -1069,30 +1069,30 @@ jobs:
           set -e
           echo "=== PyInstaller dist output sizes (du) ==="
           if [ "${{ matrix.os }}" = "windows-latest" ]; then
-            du -sh dist/DICOMViewerV3 2>/dev/null || true
-            du -sh dist/DICOMViewerV3/DICOMViewerV3.exe 2>/dev/null || true
+            du -sh dist/RadishDICOMViewer 2>/dev/null || true
+            du -sh dist/RadishDICOMViewer/RadishDICOMViewer.exe 2>/dev/null || true
           elif [ "${{ matrix.os }}" = "macos-latest" ]; then
-            du -sh dist/DICOMViewerV3.app 2>/dev/null || true
-            du -sh dist/DICOMViewerV3* 2>/dev/null || true
+            du -sh dist/RadishDICOMViewer.app 2>/dev/null || true
+            du -sh dist/RadishDICOMViewer* 2>/dev/null || true
             echo "=== macOS .app bundle drill-down (best-effort; paths may vary) ==="
-            if [ -d "dist/DICOMViewerV3.app/Contents" ]; then
-              du -sh dist/DICOMViewerV3.app/Contents/* 2>/dev/null | sort -h || true
+            if [ -d "dist/RadishDICOMViewer.app/Contents" ]; then
+              du -sh dist/RadishDICOMViewer.app/Contents/* 2>/dev/null | sort -h || true
             fi
-            if [ -d "dist/DICOMViewerV3.app/Contents/MacOS" ]; then
-              du -sh dist/DICOMViewerV3.app/Contents/MacOS/* 2>/dev/null | sort -h || true
+            if [ -d "dist/RadishDICOMViewer.app/Contents/MacOS" ]; then
+              du -sh dist/RadishDICOMViewer.app/Contents/MacOS/* 2>/dev/null | sort -h || true
             fi
-            if [ -d "dist/DICOMViewerV3.app/Contents/Frameworks" ]; then
-              du -sh dist/DICOMViewerV3.app/Contents/Frameworks/* 2>/dev/null | sort -h || true
+            if [ -d "dist/RadishDICOMViewer.app/Contents/Frameworks" ]; then
+              du -sh dist/RadishDICOMViewer.app/Contents/Frameworks/* 2>/dev/null | sort -h || true
               echo "=== macOS: top 10 largest under Frameworks/ (descending) ==="
-              du -sh dist/DICOMViewerV3.app/Contents/Frameworks/* 2>/dev/null | sort -hr | head -10 || true
+              du -sh dist/RadishDICOMViewer.app/Contents/Frameworks/* 2>/dev/null | sort -hr | head -10 || true
             fi
-            if [ -d "dist/DICOMViewerV3.app/Contents/Resources" ]; then
+            if [ -d "dist/RadishDICOMViewer.app/Contents/Resources" ]; then
               echo "=== macOS: top 10 largest under Resources/ (descending) ==="
-              du -sh dist/DICOMViewerV3.app/Contents/Resources/* 2>/dev/null | sort -hr | head -10 || true
+              du -sh dist/RadishDICOMViewer.app/Contents/Resources/* 2>/dev/null | sort -hr | head -10 || true
             fi
           else
-            du -sh dist/DICOMViewerV3 2>/dev/null || true
-            du -sh dist/DICOMViewerV3/DICOMViewerV3 2>/dev/null || true
+            du -sh dist/RadishDICOMViewer 2>/dev/null || true
+            du -sh dist/RadishDICOMViewer/RadishDICOMViewer 2>/dev/null || true
           fi
 
       # Windows artifact: one-folder PyInstaller output
@@ -1102,18 +1102,18 @@ jobs:
         with:
           name: ${{ matrix.artifact_name }}
           path: |
-            dist/DICOMViewerV3*
+            dist/RadishDICOMViewer*
           # Releases remain canonical via softprops/action-gh-release; shorter retention limits GB-hours.
           retention-days: 30
 
-      # macOS artifact: DMG containing DICOMViewerV3.app plus the release documents
+      # macOS artifact: DMG containing RadishDICOMViewer.app plus the release documents
       - name: Upload build artifacts (macOS)
         if: matrix.os == 'macos-latest' && inputs.publish_to_release != true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ${{ matrix.artifact_name }}
           path: |
-            DICOMViewerV3-*-macOS.dmg
+            RadishDICOMViewer-*-macOS.dmg
           retention-days: 30
 
       # Linux artifact: AppImage only
@@ -1123,7 +1123,7 @@ jobs:
         with:
           name: ${{ matrix.artifact_name }}
           path: |
-            DICOMViewerV3-*-x86_64.AppImage
+            RadishDICOMViewer-*-x86_64.AppImage
           retention-days: 30
 
       - name: Create Release (Windows, tag push or manual publish)
@@ -1131,7 +1131,7 @@ jobs:
         uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           files: |
-            DICOMViewerV3-*-Windows.zip
+            RadishDICOMViewer-*-Windows.zip
             ${{ runner.temp }}/release-evidence/*.cdx.json
             ${{ runner.temp }}/release-evidence/python-gdcm-wheel-*.json
             ${{ runner.temp }}/release-evidence/THIRD_PARTY_LICENSES-*.md
@@ -1152,7 +1152,7 @@ jobs:
         uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           files: |
-            DICOMViewerV3-*-macOS.dmg
+            RadishDICOMViewer-*-macOS.dmg
             ${{ runner.temp }}/release-evidence/*.cdx.json
             ${{ runner.temp }}/release-evidence/python-gdcm-wheel-*.json
             ${{ runner.temp }}/release-evidence/THIRD_PARTY_LICENSES-*.md
@@ -1173,7 +1173,7 @@ jobs:
         uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           files: |
-            DICOMViewerV3-*-x86_64.AppImage
+            RadishDICOMViewer-*-x86_64.AppImage
             ${{ runner.temp }}/release-evidence/*.cdx.json
             ${{ runner.temp }}/release-evidence/python-gdcm-wheel-*.json
             ${{ runner.temp }}/release-evidence/THIRD_PARTY_LICENSES-*.md
@@ -1191,7 +1191,7 @@ jobs:
 
   # MSIX packaging prototype (Phase 1 of dev-docs/plans/supporting/MSIX_PACKAGING_PROTOTYPE_PLAN.md).
   # Manual runs only: tag pushes and release publishing are unaffected. It consumes the
-  # DICOMViewerV3-Windows artifact, which the build job skips uploading when publish_to_release is set.
+  # RadishDICOMViewer-Windows artifact, which the build job skips uploading when publish_to_release is set.
   # WACK is NOT run here (needs an interactive session); it is a Phase 2 local check.
   msix_prototype:
     name: MSIX prototype (Windows)
@@ -1217,7 +1217,7 @@ jobs:
       - name: Download Windows build artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: DICOMViewerV3-Windows
+          name: RadishDICOMViewer-Windows
           path: dist
 
       - name: Locate packaging tools (not on PATH)
@@ -1244,17 +1244,17 @@ jobs:
         id: stage
         shell: pwsh
         run: |
-          if (-not (Test-Path dist/DICOMViewerV3/DICOMViewerV3.exe)) { throw 'dist/DICOMViewerV3/DICOMViewerV3.exe missing from the downloaded artifact' }
+          if (-not (Test-Path dist/RadishDICOMViewer/RadishDICOMViewer.exe)) { throw 'dist/RadishDICOMViewer/RadishDICOMViewer.exe missing from the downloaded artifact' }
           $version = python -c "import sys; sys.path.insert(0, 'scripts'); from build_msix_manifest import read_app_version; print(read_app_version())"
           if ($LASTEXITCODE -ne 0) { throw 'could not read app version' }
-          $msixVersion = python scripts/build_msix_manifest.py --dist dist/DICOMViewerV3 --out-dir "$env:MSIX_BUILD_DIR/stage" --version $version
+          $msixVersion = python scripts/build_msix_manifest.py --dist dist/RadishDICOMViewer --out-dir "$env:MSIX_BUILD_DIR/stage" --version $version
           if ($LASTEXITCODE -ne 0) { throw 'manifest staging failed' }
           Write-Host "MSIX version: $msixVersion"
           "msix_version=$msixVersion" >> $env:GITHUB_OUTPUT
 
           # Fingerprint of the input dist (per-file SHA-256, path-sorted) for the Phase 2
           # determinism comparison: compare package hashes only when this matches.
-          $root = (Resolve-Path dist/DICOMViewerV3).Path
+          $root = (Resolve-Path dist/RadishDICOMViewer).Path
           $lines = Get-ChildItem -Path $root -Recurse -File | Sort-Object FullName | ForEach-Object {
             '{0} {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash, $_.FullName.Substring($root.Length)
           }
@@ -1303,13 +1303,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'makeappx semantic validation (without /nv) failed' }
           Remove-Item "$out/staged-check.msix" -Force
           # Unsigned test-leg package. /nv = skip semantic validation (already done above).
-          & $env:MAKEAPPX pack /nv /d "$out/stage" /p "$out/DICOMViewerV3.msix" /o
+          & $env:MAKEAPPX pack /nv /d "$out/stage" /p "$out/RadishDICOMViewer.msix" /o
           if ($LASTEXITCODE -ne 0) { throw 'makeappx pack failed' }
-          $unsignedHash = (Get-FileHash "$out/DICOMViewerV3.msix" -Algorithm SHA256).Hash
+          $unsignedHash = (Get-FileHash "$out/RadishDICOMViewer.msix" -Algorithm SHA256).Hash
           Write-Host "unsigned package sha256: $unsignedHash"
           "unsigned_package_sha256: $unsignedHash" | Out-File "$out/summary.txt" -Encoding utf8 -Append
           # Round trip: every staged file must come back out of the package.
-          & $env:MAKEAPPX unpack /p "$out/DICOMViewerV3.msix" /d "$out/unpacked" /o
+          & $env:MAKEAPPX unpack /p "$out/RadishDICOMViewer.msix" /d "$out/unpacked" /o
           if ($LASTEXITCODE -ne 0) { throw 'makeappx unpack failed' }
           $stageRoot = (Resolve-Path "$out/stage").Path
           $unpackRoot = (Resolve-Path "$out/unpacked").Path
@@ -1328,7 +1328,7 @@ jobs:
           $subject = python -c "import sys; sys.path.insert(0, 'scripts'); from build_msix_manifest import CERT_SUBJECT; print(CERT_SUBJECT)"
           if ($LASTEXITCODE -ne 0) { throw 'could not read CERT_SUBJECT' }
           $cert = New-SelfSignedCertificate -Type Custom -Subject $subject `
-            -KeyUsage DigitalSignature -FriendlyName 'DICOMViewerV3 MSIX prototype (ephemeral)' `
+            -KeyUsage DigitalSignature -FriendlyName 'RadishDICOMViewer MSIX prototype (ephemeral)' `
             -CertStoreLocation 'Cert:\CurrentUser\My' -NotAfter (Get-Date).AddDays(2) `
             -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
           # Public certificate only. No PFX is ever exported.
@@ -1343,7 +1343,7 @@ jobs:
           SIGNTOOL: ${{ steps.tools.outputs.signtool }}
           THUMBPRINT: ${{ steps.cert.outputs.thumbprint }}
         run: |
-          $msix = "$env:MSIX_BUILD_DIR/DICOMViewerV3.msix"
+          $msix = "$env:MSIX_BUILD_DIR/RadishDICOMViewer.msix"
           & $env:SIGNTOOL sign /fd sha256 /sha1 $env:THUMBPRINT /td sha256 /tr http://timestamp.digicert.com $msix
           if ($LASTEXITCODE -ne 0) {
             Write-Output '::warning::timestamped signing failed (TSA unreachable?); retrying without a timestamp'
@@ -1397,9 +1397,9 @@ jobs:
 
           # Install (signed package; cert already trusted in LocalMachine\TrustedPeople).
           try {
-            Add-AppxPackage -Path "$out/DICOMViewerV3.msix" -ErrorAction Stop
+            Add-AppxPackage -Path "$out/RadishDICOMViewer.msix" -ErrorAction Stop
           } catch { Finish 'launch-failed' 'Add-AppxPackage failed' $false }
-          $pkg = Get-AppxPackage -Name 'DICOMViewerV3*' | Select-Object -First 1
+          $pkg = Get-AppxPackage -Name 'RadishDICOMViewer*' | Select-Object -First 1
           if (-not $pkg) { Finish 'launch-failed' 'package not found after install' $false }
           Write-Host "PackageFullName: $($pkg.PackageFullName)"
           "package_full_name: $($pkg.PackageFullName)" | Out-File $summary -Encoding utf8 -Append
@@ -1418,7 +1418,7 @@ jobs:
           # Launch through the AppUserModelId so the brokered identity is exercised.
           $launch = Get-Date
           try {
-            Start-Process "shell:AppsFolder\$($pkg.PackageFamilyName)!DICOMViewerV3" -ErrorAction Stop
+            Start-Process "shell:AppsFolder\$($pkg.PackageFamilyName)!RadishDICOMViewer" -ErrorAction Stop
           } catch { Finish 'launch-failed' 'activation failed' $false }
 
           # Locate the PID (this only finds the candidate; it is NOT the identity proof).
@@ -1427,11 +1427,11 @@ jobs:
           $installPrefix = $pkg.InstallLocation.TrimEnd('\') + '\'
           while ((Get-Date) -lt $deadline -and -not $proc) {
             Start-Sleep -Milliseconds 500
-            $proc = Get-Process -Name 'DICOMViewerV3' -ErrorAction SilentlyContinue | Where-Object {
+            $proc = Get-Process -Name 'RadishDICOMViewer' -ErrorAction SilentlyContinue | Where-Object {
               try { $_.StartTime -gt $launch.AddSeconds(-2) -and $_.Path -and $_.Path.StartsWith($installPrefix, [StringComparison]::OrdinalIgnoreCase) } catch { $false }
             } | Select-Object -First 1
           }
-          if (-not $proc) { Finish 'no-startup' 'no DICOMViewerV3 process under the install location within 30 s' $false }
+          if (-not $proc) { Finish 'no-startup' 'no RadishDICOMViewer process under the install location within 30 s' $false }
 
           # Identity proof: GetPackageFullName on that PID must equal the installed package.
           $actual = [PkgId]::Query([uint32]$proc.Id)
@@ -1508,7 +1508,7 @@ jobs:
           try { Remove-AppxPackage -Package $fullName -ErrorAction Stop } catch { $removeThrew = $true }
           $stillInstalled = $true
           for ($i = 0; $i -lt 15; $i++) {
-            if (-not (Get-AppxPackage -Name 'DICOMViewerV3*')) { $stillInstalled = $false; break }
+            if (-not (Get-AppxPackage -Name 'RadishDICOMViewer*')) { $stillInstalled = $false; break }
             Start-Sleep -Seconds 1
           }
           "uninstall_remove_threw: $removeThrew" | Out-File $summary -Encoding utf8 -Append
@@ -1530,11 +1530,11 @@ jobs:
           # Reinstall the same signed package, confirm, then remove it.
           $reinstall = 'failed'
           try {
-            Add-AppxPackage -Path "$out/DICOMViewerV3.msix" -ErrorAction Stop
-            if (Get-AppxPackage -Name 'DICOMViewerV3*') { $reinstall = 'ok' }
+            Add-AppxPackage -Path "$out/RadishDICOMViewer.msix" -ErrorAction Stop
+            if (Get-AppxPackage -Name 'RadishDICOMViewer*') { $reinstall = 'ok' }
           } catch { $reinstall = 'failed' }
           "reinstall: $reinstall" | Out-File $summary -Encoding utf8 -Append
-          Get-AppxPackage -Name 'DICOMViewerV3*' | Remove-AppxPackage -ErrorAction SilentlyContinue
+          Get-AppxPackage -Name 'RadishDICOMViewer*' | Remove-AppxPackage -ErrorAction SilentlyContinue
           if ($reinstall -ne 'ok') { Finish 'reinstall-failed' 'reinstall of the same package failed' $false }
           Finish 'timeout-still-running' 'process alive under package identity; treated as pass' $true
 
@@ -1554,9 +1554,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: DICOMViewerV3-msix-prototype
+          name: RadishDICOMViewer-msix-prototype
           path: |
-            build/msix/DICOMViewerV3.msix
+            build/msix/RadishDICOMViewer.msix
             build/msix/prototype.cer
             build/msix/summary.txt
           if-no-files-found: warn

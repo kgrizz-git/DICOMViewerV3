@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-27
 
-This policy describes what DICOM Viewer V3 does with information on the computer where you run it. The developer is Kevin Grizzard. The public project page is [github.com/kgrizz-git/DICOMViewerV3](https://github.com/kgrizz-git/DICOMViewerV3). The startup disclaimer, **Help → About**, the README, and this user guide link to this page.
+This policy describes what Radish DICOM Viewer does with information on the computer where you run it. The developer is Kevin Grizzard. The public project page is [github.com/kgrizz-git/DICOMViewerV3](https://github.com/kgrizz-git/DICOMViewerV3). The startup disclaimer, **Help → About**, the README, and this user guide link to this page.
 
 ## What the developer receives
 

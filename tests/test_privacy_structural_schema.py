@@ -43,7 +43,7 @@ def test_canonical_schema_has_exact_versioned_inventory() -> None:
 
 
 def test_pyinstaller_spec_bundles_canonical_schema() -> None:
-    spec = (Path(__file__).resolve().parents[1] / "DICOMViewerV3.spec").read_text(
+    spec = (Path(__file__).resolve().parents[1] / "RadishDICOMViewer.spec").read_text(
         encoding="utf-8"
     )
 

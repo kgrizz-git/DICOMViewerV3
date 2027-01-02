@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 """
-Application signal wiring for DICOM Viewer V3.
+Application signal wiring for Radish DICOM Viewer.
 
 This module connects all Qt signals for DICOMViewerApp. It receives the app instance
 and wires layout, file, dialog, undo/redo, cine, view, customization, subwindow,

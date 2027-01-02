@@ -146,7 +146,7 @@ def _run_checker(
 ) -> tuple[int, dict[str, Any] | None]:
     bundle = bundle if bundle is not None else _make_bundle(tmp_path)
     fixtures = fixtures if fixtures is not None else _make_fixtures(tmp_path)
-    executable = executable if executable is not None else bundle / "DICOMViewerV3"
+    executable = executable if executable is not None else bundle / "RadishDICOMViewer"
     if create_executable:
         executable.parent.mkdir(parents=True, exist_ok=True)
         executable.write_bytes(b"exe")
@@ -202,7 +202,7 @@ def test_valid_report_passes_and_writes_path_free_evidence(
     assert report is not None
     assert report["check_passed"] is True
     assert report["failures"] == []
-    assert report["executable_relative_path"] == "DICOMViewerV3"
+    assert report["executable_relative_path"] == "RadishDICOMViewer"
     smoke = report["smoke"]
     assert smoke["gdcm_version"] == "3.2.6"
     assert smoke["fixture_count"] == len(_MODULE.EXPECTED_FIXTURES)
@@ -472,7 +472,7 @@ def test_missing_fixture_input_skips_smoke_and_fails(
 
     monkeypatch.setattr(_MODULE, "_spawn_smoke", fake_spawn)
     bundle = _make_bundle(tmp_path)
-    executable = bundle / "DICOMViewerV3"
+    executable = bundle / "RadishDICOMViewer"
     executable.write_bytes(b"exe")
     report_file = tmp_path / "report.json"
     exit_code = _MODULE.main(
@@ -509,7 +509,7 @@ def test_executable_outside_bundle_fails(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     exit_code, report = _run_checker(
-        monkeypatch, tmp_path, executable=tmp_path / "external-DICOMViewerV3"
+        monkeypatch, tmp_path, executable=tmp_path / "external-RadishDICOMViewer"
     )
 
     assert exit_code == 1
@@ -523,7 +523,7 @@ def test_missing_bundle_fails(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -
         monkeypatch,
         tmp_path,
         bundle=tmp_path / "missing-bundle",
-        executable=tmp_path / "external-DICOMViewerV3",
+        executable=tmp_path / "external-RadishDICOMViewer",
     )
 
     assert exit_code == 1
@@ -561,7 +561,7 @@ def test_inventory_read_failure_is_sanitized(
 ) -> None:
     bundle = _make_bundle(tmp_path)
     fixtures = _make_fixtures(tmp_path)
-    executable = bundle / "DICOMViewerV3"
+    executable = bundle / "RadishDICOMViewer"
     executable.write_bytes(b"exe")
     monkeypatch.setattr(
         _MODULE,
@@ -704,7 +704,7 @@ def test_real_child_process_invocation(tmp_path: Path) -> None:
     fixtures = _make_fixtures(tmp_path)
     payload_file = bundle / "payload.json"
     payload_file.write_text(json.dumps(_valid_payload()), encoding="utf-8")
-    executable = bundle / "DICOMViewerV3"
+    executable = bundle / "RadishDICOMViewer"
     executable.write_text(
         '#!/bin/sh\ncat "$(dirname "$0")/payload.json"\n', encoding="utf-8"
     )

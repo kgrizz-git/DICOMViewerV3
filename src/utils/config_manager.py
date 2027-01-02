@@ -138,7 +138,8 @@ class ConfigManager(
         if config_dir is not None:
             self.config_dir = Path(config_dir)
         else:
-            # Platform-specific config directory
+            # Platform-specific config directory. The folder keeps its name from before the
+            # app was renamed Radish DICOM Viewer, so existing settings are still found.
             if _is_windows():  # Windows
                 app_data = os.getenv("APPDATA", os.path.expanduser("~"))
                 self.config_dir = Path(app_data) / "DICOMViewerV3"

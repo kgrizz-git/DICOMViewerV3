@@ -13,7 +13,7 @@
          IgnorableNamespaces="uap uap10 rescap">
   <Identity Name="{{IDENTITY_NAME}}" Publisher="{{PUBLISHER}}" ProcessorArchitecture="x64" Version="{{VERSION}}" />
   <Properties>
-    <DisplayName>DICOM Viewer V3</DisplayName>
+    <DisplayName>Radish DICOM Viewer</DisplayName>
     <PublisherDisplayName>Prototype</PublisherDisplayName>
     <Logo>assets\StoreLogo.png</Logo>
   </Properties>
@@ -21,10 +21,10 @@
     <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
   </Dependencies>
   <Applications>
-    <Application Id="DICOMViewerV3" Executable="DICOMViewerV3.exe"
+    <Application Id="RadishDICOMViewer" Executable="RadishDICOMViewer.exe"
                  uap10:RuntimeBehavior="packagedClassicApp"
                  uap10:TrustLevel="mediumIL">
-      <uap:VisualElements DisplayName="DICOM Viewer V3" Square150x150Logo="assets\Square150x150Logo.png" Square44x44Logo="assets\Square44x44Logo.png" Description="Advanced DICOM viewer (research/education; not for diagnostic use)" BackgroundColor="transparent" />
+      <uap:VisualElements DisplayName="Radish DICOM Viewer" Square150x150Logo="assets\Square150x150Logo.png" Square44x44Logo="assets\Square44x44Logo.png" Description="Advanced DICOM viewer (research/education; not for diagnostic use)" BackgroundColor="transparent" />
     </Application>
   </Applications>
   <Capabilities>

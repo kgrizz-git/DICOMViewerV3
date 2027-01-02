@@ -1,7 +1,7 @@
 # GDCM Decoder Release Validation Plan
 
 **Status:** In progress — release evidence and cross-platform validation remaining
-**Last updated:** 2026-12-15  
+**Last updated:** 2027-01-01  
 **Priority:** P0 — commercial-release Tier 0 blocker  
 **Branch:** `plan/gdcm-decoder-productionization`  
 **TO_DO ref:** Release / Product → “Replace GPL `pylibjpeg-libjpeg` with selected `python-gdcm` + verify decode”
@@ -48,7 +48,7 @@ For each macOS, Windows, and Linux target:
 - [ ] **Manual (release environment):** Create a clean, requirements-only release environment.
       Record Python, OS, CPU, exact wheel filenames/SHA-256 values, and installed package versions;
       do not record local paths. CI does not provide this record.
-- [ ] Run the focused synthetic tests before packaging, then build with `DICOMViewerV3.spec`.
+- [ ] Run the focused synthetic tests before packaging, then build with `RadishDICOMViewer.spec`.
 - [ ] **CI-automated:** Run the frozen executable, not the build interpreter:
 
   ```text

@@ -1,6 +1,6 @@
 # Prepare for distributed release — rename + Mac App Store
 
-**Last updated:** 2026-12-27
+**Last updated:** 2027-01-01
 **Status:** Draft — planning doc; no code changes yet.
 
 This note captures the process for the distribution-readiness tracks that are
@@ -17,36 +17,46 @@ vendor documentation on 2026-12-04 — see
 
 ## 1. Rename / hard fork process
 
-The product name is currently inconsistent ("DICOM Viewer V3" / "DICOMViewerV3"
-/ repo `DICOMViewerV3`). Naming is a Tier 1 commercial item (see
-`COMMERCIAL_RELEASE_READINESS.md` §Naming).
+The name was decided on 2027-01-01: **Radish DICOM Viewer**, or **Radish** for short. It replaces
+"DICOM Viewer V3". Earlier candidates and their screening are in
+[`FUTURE_WORK_DETAIL_NOTES.md`](../FUTURE_WORK_DETAIL_NOTES.md#product-naming-exploration).
 
-**Current candidate (2026-12-04): `Adel` — "advanced DICOM viewer"** (homage
-name; shortlist + subtitle options and conflict screening live in
-[`FUTURE_WORK_DETAIL_NOTES.md`](../FUTURE_WORK_DETAIL_NOTES.md#product-naming-exploration)).
-Before renaming:
+### What keeps the old name, and why
 
-- Decide final name; check trademark availability (🧑‍⚖️ counsel).
-- Update all string surfaces: window title, About dialog, installer metadata,
-  README, docs, `src/version.py`-adjacent constants, `USER_DOCS_GITHUB_PREFIX`
-  in `src/utils/doc_urls.py`, bundle identifiers.
-- Update repository name + default branch references, CI workflow names, and
-  any hardcoded repo URLs in docs.
-- For a **hard fork**: create new repo, copy history or squash, re-point
-  remotes, update license/copyright, re-run full test suite, regenerate
-  `THIRD_PARTY_LICENSES.md`.
-- Add a migration note in CHANGELOG.md and a redirect in README for old name.
+| Where | Value | Why it stays |
+|---|---|---|
+| Settings folder | `DICOMViewerV3` under `%APPDATA%` or `~/.config` | A new folder would start everyone with default settings |
+| Private storage (study index, diagnostics) | `DICOMViewerV3` under local app data | The existing study index would not be found |
+| Saved study index passphrase | `DICOMViewerV3` in the system credential store | The existing index could not be opened without it |
+| macOS bundle identifier | `com.dicomviewer.v3` | macOS ties Keychain access and privacy permissions to it |
+| Generated series and study UIDs | `DICOMViewerV3` in the seed | The same file would get a different UID |
+| Developer environment variables, `dicom_viewer_config.json`, `DICOMViewerApp` | unchanged | Internal names that no user sees |
+| Changelog history, completed plans, assessments, and other dated records | unchanged | They describe the app as it was then |
+| Repository addresses | `kgrizz-git/DICOMViewerV3` | They change with the repository itself, see below |
+
+Moving the settings and the study index to folders with the new name needs a migration that copies them
+once and keeps the originals. Do that before changing any of the values above.
 
 ### Concrete rename checklist
 
-- [ ] Pick final product name + trademark check (🧑‍⚖️).
-- [ ] `src/version.py` app name constants (if any) and `USER_DOCS_GITHUB_PREFIX`.
-- [ ] Window title / About dialog strings (`src/gui/`, `src/core/`).
-- [ ] Installer metadata (`.spec`, CI `build.yml`, `BUILDING_EXECUTABLES.md`).
-- [ ] `README.md`, `ARCHITECTURE.md`, `AGENTS.md`, `CHANGELOG.md`.
-- [ ] Repo name + default branch refs in docs/CI.
-- [ ] Bundle identifiers (macOS `CFBundleIdentifier`, Windows app name).
-- [ ] Run full test suite + link checker after rename.
+- [x] Pick the final product name.
+- [ ] Trademark check (🧑‍⚖️).
+- [x] App name constant (`APP_NAME` in `src/version.py`), window title, and About dialog.
+- [x] Build names (`RadishDICOMViewer.spec`, `build.yml`, `create_appimage.sh`, MSIX prototype, build guides).
+- [x] `README.md`, `LICENSE`, `ARCHITECTURE.md`, `AGENTS.md`, `CHANGELOG.md`, `user-docs/`, and living `dev-docs/`.
+- [x] App icon and logo files (`resources/icons/app-icon.*`, `branding/`).
+- [ ] Rename the GitHub repository. GitHub redirects the old web and git addresses, as long as no new
+      repository takes the old name.
+- [ ] In the same change, update `GITHUB_BLOB_BASE` in `src/utils/doc_urls.py`, the About link,
+      `mkdocs.yml`, the README badges, the issue template, and the links in `user-docs/` and `dev-docs/`.
+      Find them with `git grep 'kgrizz-git/DICOMViewerV3'`.
+- [ ] Check SonarQube Cloud after the rename. `sonar.projectKey` (`kgrizz-git_DICOMViewerV3`) is a separate
+      setting, and changing it has to happen in SonarQube Cloud and `sonar-project.properties` together.
+- [ ] Update each local clone with `git remote set-url origin <new address>`.
+- [ ] Run a full release build on the three systems before the next release.
+
+For a **hard fork** instead: create the new repository, copy or squash the history, re-point remotes, update
+the license and copyright, re-run the full test suite, and regenerate `THIRD_PARTY_LICENSES.md`.
 
 ## 2. Mac App Store distribution
 
@@ -134,7 +144,7 @@ channel (2026-12-04 MS docs) — MSIX is the lower-effort of its two forms.
 - [ ] Reserve the app name in Partner Center (needs the rename decision from §1 first).
 - [ ] Copy the package identity name, publisher, and publisher display name that
       Partner Center assigns into the MSIX manifest, replacing the prototype values.
-- [ ] Produce a full-trust MSIX from `dist/DICOMViewerV3/` (manifest + makeappx)
+- [ ] Produce a full-trust MSIX from `dist/RadishDICOMViewer/` (manifest + makeappx)
       and verify with the Windows App Certification Kit locally.
       **Plan:** [MSIX packaging prototype](../plans/supporting/MSIX_PACKAGING_PROTOTYPE_PLAN.md)
 - [ ] Prepare Store listing metadata + privacy policy + age rating.

@@ -2,7 +2,7 @@
 
 **Status:** CI/docs path implemented; first signed beta `v0.5.0-beta.2` published 2026-12-19; licensing and cross-platform QA remain<br>
 **Priority:** P0<br>
-**Last updated:** 2026-12-30<br>
+**Last updated:** 2027-01-01<br>
 **TO_DO ref:** Release / Product — "Make versioned release with executables"
 
 ---
@@ -53,7 +53,7 @@ them.
 - **SemVer guide:** `dev-docs/info/SEMANTIC_VERSIONING_GUIDE.md`.
 - **Releases guide:** `dev-docs/info/GITHUB_RELEASES_AND_VERSIONING.md` — describes tags, releases, and the intended workflow.
 - **Build workflow:** `.github/workflows/build.yml` — builds PyInstaller executables on all 3 platforms on tag push and publishes GitHub Releases.
-- **Spec file:** `DICOMViewerV3.spec` — PyInstaller config.
+- **Spec file:** `RadishDICOMViewer.spec` — PyInstaller config.
 - **Release doc:** `dev-docs/RELEASING.md` — release procedure and archive contents.
 
 ---
@@ -114,17 +114,17 @@ them.
 ## Phase 4 — Artifact naming and structure
 
 - [x] Assets are versioned by the workflow:
-      `DICOMViewerV3-<version>-Windows.zip`,
-      `DICOMViewerV3-<version>-macOS.dmg`, and
-      `DICOMViewerV3-<version>-x86_64.AppImage`. The version has no leading `v`
-      in the filename (for example `DICOMViewerV3-0.5.0-Windows.zip`).
-- [x] Version extraction happens in `build.yml`, so `DICOMViewerV3.spec` does
+      `RadishDICOMViewer-<version>-Windows.zip`,
+      `RadishDICOMViewer-<version>-macOS.dmg`, and
+      `RadishDICOMViewer-<version>-x86_64.AppImage`. The version has no leading `v`
+      in the filename (for example `RadishDICOMViewer-0.5.0-Windows.zip`).
+- [x] Version extraction happens in `build.yml`, so `RadishDICOMViewer.spec` does
       not need a versioned output name.
 - [x] `CHANGELOG.md` and an available third-party notice are included in each
       Windows zip, macOS DMG, and Linux AppImage via
       `scripts/stage_release_documents.py`. The frozen app output is unchanged,
       so the existing verify steps and `msix_prototype` staging still see the
-      same `dist/DICOMViewerV3` tree.
+      same `dist/RadishDICOMViewer` tree.
 - [x] `LICENSE` is required: staging fails without it. It was added 2026-12-28
       ([License & Library Compliance Plan](LICENSE_AND_COMPLIANCE_PLAN.md)
       Phase 1b). `THIRD_PARTY_LICENSES.md` is generated and gitignored, so a normal

@@ -88,7 +88,7 @@ the remaining frozen-build and artifact-inventory gates.
 
 → **Implementation plan:** [`FFMPEG_REPLACEMENT_PLAN.md`](FFMPEG_REPLACEMENT_PLAN.md).
 
-**Freeze workflow (2026-10-17, Phase 3–4):** Release freezes run `scripts/build_lgpl_ffmpeg.py build`, then PyInstaller. `DICOMViewerV3.spec` strips `imageio_ffmpeg/binaries/ffmpeg*` from the collected tree and bundles the staged LGPL CLI under `ffmpeg/` (plus `COPYING.LGPLv2.1`, optional `COPYING.LGPLv3`, and `ffmpeg-lgpl-build-manifest.txt` when present). Packagers use [`resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md`](../../../resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md); rolling Python attribution stays in generated, gitignored **`THIRD_PARTY_LICENSES.md`**. Unfrozen dev installs may still use the wheel’s GPL binary; it must not appear under `dist/`.
+**Freeze workflow (2026-10-17, Phase 3–4):** Release freezes run `scripts/build_lgpl_ffmpeg.py build`, then PyInstaller. `RadishDICOMViewer.spec` strips `imageio_ffmpeg/binaries/ffmpeg*` from the collected tree and bundles the staged LGPL CLI under `ffmpeg/` (plus `COPYING.LGPLv2.1`, optional `COPYING.LGPLv3`, and `ffmpeg-lgpl-build-manifest.txt` when present). Packagers use [`resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md`](../../../resources/licenses/FFMPEG_LGPL_BUNDLED_NOTICE.md); rolling Python attribution stays in generated, gitignored **`THIRD_PARTY_LICENSES.md`**. Unfrozen dev installs may still use the wheel’s GPL binary; it must not appear under `dist/`.
 
 **Readiness:** [`COMMERCIAL_RELEASE_READINESS.md`](../../COMMERCIAL_RELEASE_READINESS.md) item **#2** remains **open** until Windows, macOS, and Linux frozen builds pass the compliance gates in CI (no wheel GPL binary in `dist/`, bundled `ffmpeg -version` audit).
 
@@ -237,7 +237,7 @@ The study index stores patient names, IDs, study dates, and modalities locally. 
 - [ ] **`THIRD_PARTY_LICENSES.md`** — generated SBOM with license texts.
 - [ ] **`EULA.txt`** or presented at install time (Phase 4a).
 - [ ] **Help → About dialog:** Copyright notice, version, "Open Source Licenses" button, intended use statement.
-- [ ] **PyInstaller bundle:** Ensure `LICENSE`, `THIRD_PARTY_LICENSES.md`, font license files are in `datas` in `DICOMViewerV3.spec`.
+- [ ] **PyInstaller bundle:** Ensure `LICENSE`, `THIRD_PARTY_LICENSES.md`, font license files are in `datas` in `RadishDICOMViewer.spec`.
 - [ ] **Installer** (when built): Present EULA for acceptance; display attributions.
 
 ---
@@ -286,7 +286,7 @@ The study index stores patient names, IDs, study dates, and modalities locally. 
 | `EULA.txt` | **New** — end user license agreement |
 | `dev-docs/info/COMMERCIAL_LICENSE_MODEL.md` | **New** — business model and license decision record |
 | `requirements.txt` | Remove `pylibjpeg-libjpeg` (if Option A/B chosen) |
-| `DICOMViewerV3.spec` | Add LICENSE and THIRD_PARTY_LICENSES to `datas` |
+| `RadishDICOMViewer.spec` | Add LICENSE and THIRD_PARTY_LICENSES to `datas` |
 | `src/gui/dialogs/about_dialog.py` (or equivalent) | Copyright, licenses button, intended use statement |
 | `dev-docs/info/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md` | Update basis version and decisions |
 | `README.md` | License / intended use section |

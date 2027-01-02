@@ -112,7 +112,7 @@ UID_TAGS: tuple[BaseTag, ...] = (
 
 # Factual metadata-transformation record written on export. Do not emit profile
 # provenance codes until the active PS3.15 assessment supports them.
-DEIDENTIFICATION_METHOD = "Metadata de-identification (DICOM Viewer V3)"
+DEIDENTIFICATION_METHOD = "Metadata de-identification (Radish DICOM Viewer)"
 
 # Tags retained when ``retain_manufacturer`` is True (subset of STATION_DEVICE_TAGS).
 MANUFACTURER_RETAIN_TAGS: tuple[BaseTag, ...] = (

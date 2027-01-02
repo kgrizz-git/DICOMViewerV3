@@ -2,7 +2,7 @@
 ROI and measurement controller module.
 
 Coordinates ROI management, measurement tools, annotations, and associated
-panels for the DICOM Viewer application. This controller centralizes creation
+panels for the Radish DICOM Viewer application. This controller centralizes creation
 and basic wiring of ROI-related components that were previously constructed
 directly by DICOMViewerApp.
 

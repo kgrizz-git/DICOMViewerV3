@@ -1,6 +1,6 @@
 ---
 name: agent-smoke-harness
-description: Run DICOM Viewer V3 automated and manual smoke checks after UX, loading, navigation, MPR, overlay, SR, or harness changes.
+description: Run Radish DICOM Viewer automated and manual smoke checks after UX, loading, navigation, MPR, overlay, SR, or harness changes.
 ---
 
 # Agent smoke harness

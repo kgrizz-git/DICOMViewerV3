@@ -3,7 +3,7 @@
 **Status:** Implemented on the branch. Build Executables run 39093453422 (2026-10-18, commit `0a2f1ce`) passed on Windows, macOS, and Ubuntu, including a from-source Windows LGPL compile and the frozen-bundle audit. The pinned LGPL release was later bumped from 7.1.5 to **9.1** (same configure line; `mpeg4`/`mpeg2video`/`mpeg` audit verified). Signing and a launched-process `_MEIPASS` check remain open.
 **Priority:** P0 — commercial-release Tier 0 blocker
 **TO_DO ref:** Release / Product — [Commercial Release Readiness](../../COMMERCIAL_RELEASE_READINESS.md) item #2 ("Replace `imageio-ffmpeg` — bundled FFmpeg 7.1 binary is a GPL build"); [License & library compliance](LICENSE_AND_COMPLIANCE_PLAN.md) §0b
-**Last updated:** 2026-12-24
+**Last updated:** 2027-01-01
 **Owner:** product/release
 
 This plan is an engineering recommendation, not a legal opinion. Counsel still reviews the final notice text and source offer before a paid release.
@@ -22,7 +22,7 @@ configuration: --prefix=/Volumes/tempdisk/sw ... --enable-gpl --enable-libx264 -
 
 That configuration line does **not** include `--enable-version3`. `--enable-gpl` plus GPL libraries (`libx264`, `libx265`, `postproc`, `libvidstab`) is enough: the binary is GPL, not LGPL. Distributing it inside a proprietary PyInstaller artifact is a Tier 0 blocker ([`COMMERCIAL_RELEASE_READINESS.md`](../../COMMERCIAL_RELEASE_READINESS.md) item #2, [`LICENSE_AND_COMPLIANCE_PLAN.md`](LICENSE_AND_COMPLIANCE_PLAN.md) §0b, [`BUNDLED_PACKAGES_AND_FONTS_LICENSES.md`](../../info/BUNDLED_PACKAGES_AND_FONTS_LICENSES.md)).
 
-DICOM Viewer V3 does not use those GPL encoders:
+Radish DICOM Viewer does not use those GPL encoders:
 
 - **GIF** uses Pillow through `imageio` and does not start FFmpeg.
 - **AVI and MP4** use the built-in `mpeg4` encoder (MPEG-4 Part 2).
@@ -67,7 +67,7 @@ Application code does not set `IMAGEIO_FFMPEG_EXE` today. On Windows, `imageio_f
 
 ### 2.3 Freeze behavior
 
-[`DICOMViewerV3.spec`](../../../DICOMViewerV3.spec) does not name `imageio_ffmpeg`. `_pyinstaller_hooks_contrib`'s `hook-imageio_ffmpeg.py` does:
+[`RadishDICOMViewer.spec`](../../../RadishDICOMViewer.spec) does not name `imageio_ffmpeg`. `_pyinstaller_hooks_contrib`'s `hook-imageio_ffmpeg.py` does:
 
 ```python
 datas = collect_data_files('imageio_ffmpeg', subdir="binaries")
@@ -155,8 +155,8 @@ BtbN GitHub builds are not the supply chain. The rolling `latest` tag is rewritt
 
 ### Phase 3 — PyInstaller
 
-- [x] In `DICOMViewerV3.spec`, after `Analysis` and before `COLLECT`, drop every `a.datas` entry collected by `hook-imageio_ffmpeg.py` (`collect_data_files('imageio_ffmpeg', subdir="binaries")` puts the GPL executable in `a.datas`, not `a.binaries`). Also drop any `a.binaries` entry whose path contains `imageio_ffmpeg` and `binaries`, in case a later hook change collects it as a binary.
-- [ ] Add the staged executable as a `BINARY` entry with destination `ffmpeg/` (license sidecars stay `DATA`). The frozen file is `Path(sys._MEIPASS) / "ffmpeg" / "ffmpeg.exe"` on Windows and `Path(sys._MEIPASS) / "ffmpeg" / "ffmpeg"` on macOS and Linux. Use `_MEIPASS`. Do not hard-code `Contents/Resources` or `resources/ffmpeg`. The spec destination is in place. Run 39093453422 placed the audited binary at `dist/DICOMViewerV3/_internal/ffmpeg/ffmpeg.exe` (Windows), `dist/DICOMViewerV3/_internal/ffmpeg/ffmpeg` (Linux), and `dist/DICOMViewerV3.app/Contents/Resources/ffmpeg/ffmpeg` (macOS). Windows and Linux `_internal` is the onedir `_MEIPASS`. macOS data directories are stored in `Contents/Resources` and cross-linked into `Contents/Frameworks`, which is `_MEIPASS`. This stays open until a launched frozen app on each OS resolves that path.
+- [x] In `RadishDICOMViewer.spec`, after `Analysis` and before `COLLECT`, drop every `a.datas` entry collected by `hook-imageio_ffmpeg.py` (`collect_data_files('imageio_ffmpeg', subdir="binaries")` puts the GPL executable in `a.datas`, not `a.binaries`). Also drop any `a.binaries` entry whose path contains `imageio_ffmpeg` and `binaries`, in case a later hook change collects it as a binary.
+- [ ] Add the staged executable as a `BINARY` entry with destination `ffmpeg/` (license sidecars stay `DATA`). The frozen file is `Path(sys._MEIPASS) / "ffmpeg" / "ffmpeg.exe"` on Windows and `Path(sys._MEIPASS) / "ffmpeg" / "ffmpeg"` on macOS and Linux. Use `_MEIPASS`. Do not hard-code `Contents/Resources` or `resources/ffmpeg`. The spec destination is in place. Run 39093453422 placed the audited binary at `dist/RadishDICOMViewer/_internal/ffmpeg/ffmpeg.exe` (Windows), `dist/RadishDICOMViewer/_internal/ffmpeg/ffmpeg` (Linux), and `dist/RadishDICOMViewer.app/Contents/Resources/ffmpeg/ffmpeg` (macOS). Windows and Linux `_internal` is the onedir `_MEIPASS`. macOS data directories are stored in `Contents/Resources` and cross-linked into `Contents/Frameworks`, which is `_MEIPASS`. This stays open until a launched frozen app on each OS resolves that path.
 - [x] Keep `ffmpeg` out of UPX (`upx_exclude` if it is collected as a binary). `USE_UPX` is still true on Windows and Linux.
 - [x] In `.github/workflows/build.yml`, run the LGPL build before `pyinstaller`, then after the freeze:
   1. Fail if `dist/` contains `imageio_ffmpeg/binaries/ffmpeg*`.
@@ -208,7 +208,7 @@ Developers can keep using the wheel binary in an unfrozen checkout. That binary 
 | `src/gui/dialogs/cine_export_encode_thread.py` | No new signal. `run` already emits `failed` with the exception text. |
 | `src/gui/dialogs/cine_export_dialog.py` | Help text; disable AVI/MP4/MPG when `source` is `missing`. Do not set the environment. |
 | `scripts/build_lgpl_ffmpeg.py` | New. Download, digest-check, configure, and audit the LGPL CLI. |
-| `DICOMViewerV3.spec` | Drop wheel binaries from `a.datas` / `a.binaries`; add `ffmpeg/` from `build/ffmpeg-lgpl/`. |
+| `RadishDICOMViewer.spec` | Drop wheel binaries from `a.datas` / `a.binaries`; add `ffmpeg/` from `build/ffmpeg-lgpl/`. |
 | `.github/workflows/build.yml` | Build LGPL FFmpeg before freeze; fail the job if `dist/` still contains the wheel binary or any `--enable-gpl` / `--enable-nonfree` / `--enable-libx264` / `--enable-libx265` / `--enable-postproc` flag. |
 | `requirements.txt` | Comment only. Do not drop the wrapper pins. Do not rely on `--no-binary`. |
 | `tests/gui/test_cine_video_export.py` | Resolver tests. Integration encodes skip when no binary resolves. |

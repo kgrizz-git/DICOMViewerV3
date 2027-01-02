@@ -1,5 +1,5 @@
 #!/bin/bash
-# DICOM Viewer V3 Launcher
+# Radish DICOM Viewer Launcher
 # Double-click this file on macOS to open in Terminal, or run: bash launch.command
 #
 # Virtual environment resolution (first match wins): .venv, venv, env, virtualenv.
@@ -41,7 +41,7 @@ require_python_312() {
     fi
     found="$("$py" -c 'import sys; print(sys.version.split()[0])' 2>/dev/null)"
     echo ""
-    echo "ERROR: DICOM Viewer needs Python 3.12 or newer."
+    echo "ERROR: Radish DICOM Viewer needs Python 3.12 or newer."
     echo "Found: ${found:-unknown} ($py)"
     echo "Install Python 3.12 or newer, then run this launcher again."
     if [[ -n "$existing" ]]; then
@@ -81,10 +81,10 @@ install_requirements() {
 
 run_activated() {
     echo ""
-    echo "Starting DICOM Viewer..."
+    echo "Starting Radish DICOM Viewer..."
     if ! "$VENV_PY" "$SCRIPT_DIR/run.py"; then
         echo ""
-        echo "DICOM Viewer exited with an error."
+        echo "Radish DICOM Viewer exited with an error."
         read -rp "Press Enter to close..."
         exit 1
     fi
@@ -97,10 +97,10 @@ run_sys() {
         exit 1
     }
     echo ""
-    echo "Starting DICOM Viewer (system Python)..."
+    echo "Starting Radish DICOM Viewer (system Python)..."
     if ! python3 "$SCRIPT_DIR/run.py"; then
         echo ""
-        echo "DICOM Viewer exited with an error."
+        echo "Radish DICOM Viewer exited with an error."
         echo "If you see ModuleNotFoundError, install requirements for this Python"
         echo "(Python 3.12 or newer is required):"
         echo "  python3 -m pip install --require-hashes -r \"$SCRIPT_DIR/requirements.txt\""
@@ -214,7 +214,7 @@ menu_loop() {
     while true; do
         echo ""
         echo "==============================="
-        echo "  DICOM Viewer V3 Launcher"
+        echo "  Radish DICOM Viewer Launcher"
         echo "==============================="
         echo ""
 
@@ -222,7 +222,7 @@ menu_loop() {
             echo "Virtual environment: FOUND"
             echo "  $VENV"
             echo ""
-            echo "  1  Run DICOM Viewer"
+            echo "  1  Run Radish DICOM Viewer"
             echo "  2  Reinstall / update requirements"
             echo "  3  Delete virtual environment"
             echo "  4  Build documentation and open in browser"

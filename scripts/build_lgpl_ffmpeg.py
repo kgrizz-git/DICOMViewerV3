@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and audit a static LGPL FFmpeg CLI for frozen DICOM Viewer releases.
+"""Build and audit a static LGPL FFmpeg CLI for frozen Radish DICOM Viewer releases.
 
 Downloads one pinned official FFmpeg 9.1 source tarball, verifies its
 SHA-256 digest, configures and compiles a static ``ffmpeg`` executable with

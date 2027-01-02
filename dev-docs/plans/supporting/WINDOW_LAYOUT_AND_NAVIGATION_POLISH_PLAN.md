@@ -1,7 +1,7 @@
 # Window Layout and Navigation Polish Plan
 
 Last updated: 2026-03-22
-Owner: DICOM Viewer V3
+Owner: Radish DICOM Viewer
 Status: Draft implementation plan
 
 ## Goals

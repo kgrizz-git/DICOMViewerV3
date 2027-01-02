@@ -118,7 +118,7 @@ def build_source_fixture(
     dataset.SeriesDescription = "Synthetic grayscale decoder matrix fixture"
     dataset.SeriesNumber = 1
     dataset.InstanceNumber = 1
-    dataset.Manufacturer = "DICOMViewerV3 synthetic fixture"
+    dataset.Manufacturer = "RadishDICOMViewer synthetic fixture"
     dataset.BurnedInAnnotation = "NO"
     dataset.Rows = ROWS
     dataset.Columns = COLUMNS

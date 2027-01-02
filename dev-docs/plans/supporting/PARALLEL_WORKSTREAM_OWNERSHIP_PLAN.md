@@ -1,7 +1,7 @@
 # Parallel Workstream Ownership Plan
 
 Last updated: 2026-03-23
-Owner: DICOM Viewer V3
+Owner: Radish DICOM Viewer
 Status: Draft execution guide for parallel implementation
 
 ## Goal

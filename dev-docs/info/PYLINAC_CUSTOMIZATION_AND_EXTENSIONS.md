@@ -1,6 +1,6 @@
 # Pylinac customization, extensions, and wrappers (living tracker)
 
-**Purpose:** Single place to record **how DICOM Viewer V3** adapts **pylinac**—without forking upstream—so physicists and developers can see what is stock vs viewer-assisted. Update this file when adding knobs, subclasses, or workarounds.
+**Purpose:** Single place to record **how Radish DICOM Viewer** adapts **pylinac**—without forking upstream—so physicists and developers can see what is stock vs viewer-assisted. Update this file when adding knobs, subclasses, or workarounds.
 
 **Related:** [PYLINAC_INTEGRATION_OVERVIEW.md](PYLINAC_INTEGRATION_OVERVIEW.md) (product scope), [PYLINAC_FLEXIBILITY_AND_WORKAROUNDS.md](PYLINAC_FLEXIBILITY_AND_WORKAROUNDS.md) (gates & workarounds), [PYLINAC_MRI_LOW_CONTRAST_DETECTABILITY.md](PYLINAC_MRI_LOW_CONTRAST_DETECTABILITY.md) (MRI LC algorithm & PDF overlays, **pylinac 3.43.2**).
 

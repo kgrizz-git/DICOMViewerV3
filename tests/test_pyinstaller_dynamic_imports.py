@@ -15,7 +15,7 @@ from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[1]
 _SRC = _ROOT / "src"
-_SPEC = _ROOT / "DICOMViewerV3.spec"
+_SPEC = _ROOT / "RadishDICOMViewer.spec"
 _IMPORT_CALLS = {"import_module", "__import__"}
 
 # Reviewed calls whose module name is not a literal: (path under src, expression).
@@ -82,7 +82,7 @@ def test_first_party_dynamic_imports_are_bundled() -> None:
     missing = _missing(_SRC, _SPEC.read_text(encoding="utf-8"))
     assert not missing, (
         "Add these dynamically imported modules to hiddenimports in "
-        f"DICOMViewerV3.spec, or frozen builds will fail at runtime: {missing}"
+        f"RadishDICOMViewer.spec, or frozen builds will fail at runtime: {missing}"
     )
 
 

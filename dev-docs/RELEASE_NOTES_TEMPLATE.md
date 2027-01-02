@@ -1,15 +1,15 @@
 # Release Notes Template
 
-**Last updated:** 2026-12-28
+**Last updated:** 2027-01-01
 
 Copy this file into the GitHub Release body and replace each bracket
 placeholder with its release-specific value. Replace every `X.Y.Z` with the
 full release version, including any pre-release suffix (for example
 `0.6.0-beta.1`). Keep **Highlights** to three user-facing items; the full change
 list belongs in `CHANGELOG.md`, which also ships inside every archive.
-Release assets are named `DICOMViewerV3-X.Y.Z-Windows.zip`,
-`DICOMViewerV3-X.Y.Z-macOS.dmg`, and
-`DICOMViewerV3-X.Y.Z-x86_64.AppImage`.
+Release assets are named `RadishDICOMViewer-X.Y.Z-Windows.zip`,
+`RadishDICOMViewer-X.Y.Z-macOS.dmg`, and
+`RadishDICOMViewer-X.Y.Z-x86_64.AppImage`.
 
 ---
 
@@ -34,16 +34,16 @@ Not cleared or approved by the FDA or any other regulator.
 
 ### Installation
 
-- **Windows:** Download `DICOMViewerV3-X.Y.Z-Windows.zip`, extract it, and run
-  `DICOMViewerV3\DICOMViewerV3.exe`. No Python installation or administrator
+- **Windows:** Download `RadishDICOMViewer-X.Y.Z-Windows.zip`, extract it, and run
+  `RadishDICOMViewer\RadishDICOMViewer.exe`. No Python installation or administrator
   rights are required. Windows builds are unsigned, so SmartScreen may show
   "Windows protected your PC"; choose **More info → Run anyway**.
-- **macOS:** Download `DICOMViewerV3-X.Y.Z-macOS.dmg`, open it, drag
-  `DICOMViewerV3.app` to Applications, and launch it. The DMG and app are
+- **macOS:** Download `RadishDICOMViewer-X.Y.Z-macOS.dmg`, open it, drag
+  `RadishDICOMViewer.app` to Applications, and launch it. The DMG and app are
   Developer ID signed, notarized, and stapled; the routine first-launch
   "downloaded from the Internet" confirmation is expected.
-- **Linux:** Download `DICOMViewerV3-X.Y.Z-x86_64.AppImage`, run
-  `chmod +x DICOMViewerV3-X.Y.Z-x86_64.AppImage`, then launch it.
+- **Linux:** Download `RadishDICOMViewer-X.Y.Z-x86_64.AppImage`, run
+  `chmod +x RadishDICOMViewer-X.Y.Z-x86_64.AppImage`, then launch it.
 
 ### Bundled Documents
 

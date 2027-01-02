@@ -68,6 +68,7 @@ from gui.window_slot_map_widget import WindowSlotMapWidget
 from utils.config_manager import ConfigManager
 from utils.debug_flags import DEBUG_LAYOUT
 from utils.resource_paths import app_root, resource_path
+from version import APP_NAME
 
 
 def _get_resource_path(relative_path: str) -> str:
@@ -297,8 +298,7 @@ class MainWindow(MainWindowOverlayOptionsMixin, QMainWindow):
         # (never write fullscreen layout to config defaults).
         self._fullscreen = MainWindowFullscreenManager(self)
 
-        # Window properties
-        self.setWindowTitle("DICOM Viewer V3")
+        self.setWindowTitle(APP_NAME)
         # Set minimum height for laptop screens
         self.setMinimumHeight(600)
         self.setGeometry(100, 100,

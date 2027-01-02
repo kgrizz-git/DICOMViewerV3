@@ -1,6 +1,6 @@
 # Release distribution & trust research — Windows and macOS stores, code signing
 
-**Last updated:** 2026-12-27
+**Last updated:** 2027-01-01
 **Status:** Research note — feeds [RELEASING.md](../RELEASING.md),
 [PREPARE_FOR_DISTRIBUTED_RELEASE.md](PREPARE_FOR_DISTRIBUTED_RELEASE.md),
 [BUILDING_EXECUTABLES.md](BUILDING_EXECUTABLES.md) Step 4, and
@@ -115,7 +115,7 @@ PyInstaller one-folder output specifically**.
 | Store submission extras | Privacy policy URL is **always required** for Win32/Desktop Bridge apps; full-trust use needs a written justification; age-rating (IARC) questionnaire; screenshots; name reservation | Needs a privacy policy (already a Tier 1 readiness item) |
 
 **Pipeline sketch (when the time comes):** `build.yml` Windows job already
-produces `dist/DICOMViewerV3/`; add (1) an `AppxManifest.xml` with our identity +
+produces `dist/RadishDICOMViewer/`; add (1) an `AppxManifest.xml` with our identity +
 `mediumIL` full trust (file associations deferred until the app handles
 activation arguments), (2) `makeappx pack` for CI builds
 (`/nv` to skip manifest validation for the test package), (3) local

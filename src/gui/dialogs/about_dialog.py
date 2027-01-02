@@ -38,6 +38,7 @@ from utils.app_icon import app_icon_path
 from utils.config_manager import ConfigManager
 from utils.doc_urls import privacy_policy_url, repo_blob_url
 from utils.intended_use import INTENDED_USE_HEADLINE, INTENDED_USE_PARAGRAPHS
+from version import APP_NAME
 from version import __version__ as APP_VERSION
 
 
@@ -66,7 +67,7 @@ def show_about(
 ) -> None:
     """Show the about dialog with scrollable content."""
     dialog = QDialog(parent)
-    dialog.setWindowTitle("About DICOM Viewer V3")
+    dialog.setWindowTitle(f"About {APP_NAME}")
     dialog.setMinimumSize(500, 400)
     dialog.resize(600, 500)
 
@@ -121,7 +122,7 @@ def show_about(
     </style>
 </head>
 <body>
-    <h2>{icon_html}Medical Physics DICOM Viewer</h2>
+    <h2>{icon_html}{APP_NAME}</h2>
     <p><b>Version {APP_VERSION}</b></p>
     <p><b>Made by Kevin Grizzard</b><br>
     Available at <a href='https://github.com/kgrizz-git/DICOMViewerV3'>https://github.com/kgrizz-git/DICOMViewerV3</a></p>

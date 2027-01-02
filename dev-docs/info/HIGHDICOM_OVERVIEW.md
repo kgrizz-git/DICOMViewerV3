@@ -1,4 +1,4 @@
-# Highdicom — capabilities, use cases, and fit for DICOM Viewer V3
+# Highdicom — capabilities, use cases, and fit for Radish DICOM Viewer
 
 **Purpose:** Summarize the [highdicom](https://pypi.org/project/highdicom/) library for maintainers evaluating optional integration (especially **Structured Reports**).  
 **Status:** Research note — no runtime dependency is implied until a Phase 0 spike accepts it (see [SR full-fidelity plan](../plans/supporting/SR_FULL_FIDELITY_BROWSER_PLAN.md) §4).  
@@ -123,7 +123,7 @@ A short install probe was run in the project **`.venv`** (Windows, Python 3.13) 
 
 ---
 
-## 5. How highdicom could extend DICOM Viewer V3
+## 5. How highdicom could extend Radish DICOM Viewer
 
 | Opportunity | Mechanism | Notes |
 |-------------|-----------|--------|

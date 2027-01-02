@@ -129,7 +129,7 @@ class DICOMOrganizer:
     @staticmethod
     def _synthetic_uid_from_seed(seed: str, role: str) -> str:
         """Return a valid DICOM UID (``2.25.<integer>``) derived deterministically from *seed*."""
-        n = uuid.uuid5(uuid.NAMESPACE_URL, f"DICOMViewerV3:{role}:{seed}").int
+        n = uuid.uuid5(uuid.NAMESPACE_URL, f"DICOMViewerV3:{role}:{seed}").int  # old app name: changing it changes the UIDs
         return f"2.25.{n}"
 
     def _ensure_study_and_series_uids(

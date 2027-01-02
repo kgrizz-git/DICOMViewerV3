@@ -1,5 +1,5 @@
 """
-Test runner script for DICOM Viewer V3.
+Test runner script for Radish DICOM Viewer.
 
 Ensures src is on PYTHONPATH and runs pytest (or unittest if pytest not installed).
 Run from project root:

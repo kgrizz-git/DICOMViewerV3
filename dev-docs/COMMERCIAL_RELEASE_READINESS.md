@@ -1,11 +1,11 @@
 # Commercial Release Readiness — Master Gate
 
 **Status:** Active — the single "can we sell this yet?" checklist
-**Last updated:** 2026-12-28
+**Last updated:** 2027-01-01
 **Owner:** product/release
 
 > **Purpose.** One place to see everything that must be true **before charging money** for
-> DICOM Viewer V3. This is a **gate and index**, not a how-to: each item links to the plan
+> Radish DICOM Viewer. This is a **gate and index**, not a how-to: each item links to the plan
 > that owns the detail. Do not duplicate detail here — update the owning plan, then check the
 > box here when its blocker is cleared.
 >
@@ -116,11 +116,11 @@ trust in a paid product.
 ## Tier 1 — Required for a credible launch
 
 <a id="naming"></a>
-- [ ] **Finalize the product name**, then do a string-consistency pass (window title, About box,
-      installer, docs, metadata currently mix "DICOM Viewer V3" / "DICOMViewerV3").
-      → naming exploration in [`FUTURE_WORK_DETAIL_NOTES.md`](FUTURE_WORK_DETAIL_NOTES.md#product-naming-exploration);
-      consistency item B8 in [`TO_DO.md`](TO_DO.md). *Check trademark availability for the chosen name.* 🧑‍⚖️
-      Detailed rename/hard-fork checklist: [`PREPARE_FOR_DISTRIBUTED_RELEASE.md`](info/PREPARE_FOR_DISTRIBUTED_RELEASE.md) §1.
+- [ ] **Clear the product name.** The name was decided on 2027-01-01: **Radish DICOM Viewer**, "Radish"
+      for short, and the app, builds, and docs use it. *Check trademark availability for the chosen name.* 🧑‍⚖️
+      Still open: renaming the repository. Checklist:
+      [`PREPARE_FOR_DISTRIBUTED_RELEASE.md`](info/PREPARE_FOR_DISTRIBUTED_RELEASE.md) §1. Earlier candidates:
+      [`FUTURE_WORK_DETAIL_NOTES.md`](FUTURE_WORK_DETAIL_NOTES.md#product-naming-exploration).
 - [ ] **Versioned release pipeline** producing **signed** installers (not raw exes) for Windows
       and macOS (Linux optional). → [Versioned release plan](plans/supporting/VERSIONED_RELEASE_PLAN.md),
       [`BUILDING_EXECUTABLES.md`](info/BUILDING_EXECUTABLES.md).

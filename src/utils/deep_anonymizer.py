@@ -58,7 +58,8 @@ DATE_ANCHOR = datetime(1900, 1, 1)
 DATE_JITTER_MAX_DAYS = 3650  # up to ~10 years earlier than the anchor
 
 # Identifies this de-identifying application in regenerated File Meta Information.
-IMPLEMENTATION_VERSION_NAME = "DICOMViewerV3"
+# DICOM allows at most 16 characters here (VR SH).
+IMPLEMENTATION_VERSION_NAME = "RadishDICOM"
 
 # File Meta (group 0002) elements that can leak the originating site/device and
 # are removed during de-identification (PS3.15 E.1.1 step 7).

@@ -1,6 +1,6 @@
 # PHI / PII Repository Guardrails
 
-**Last updated:** 2026-09-30
+**Last updated:** 2027-01-01
 
 **Audience:** contributors and coding agents who add, generate, inspect, or export files in this repository.
 
@@ -58,7 +58,7 @@ leaving raw local phantoms gitignored. The reviewed Standard-share ACR set is
 
 Notebook outputs must be stripped before review. Text or spreadsheet fixtures that legitimately need a synthetic identifier require an exact hash and permitted rule category in [`approved-phi-text-exceptions.json`](../security/approved-phi-text-exceptions.json); broad fixture-directory exemptions are not permitted.
 
-Existing reviewed assets are pinned in [`security/approved-media-sha256.json`](../security/approved-media-sha256.json). A new or modified image, DICOM, archive, document package, or extensionless asset must be reviewed for PHI, including burned-in text, before its individual hash or reviewed image-tree hash is updated. The existing `resources/icons/` tree is approved as a unit; additions or modifications invalidate that approval.
+Existing reviewed assets are pinned in [`security/approved-media-sha256.json`](../security/approved-media-sha256.json). A new or modified image, DICOM, archive, document package, or extensionless asset must be reviewed for PHI, including burned-in text, before its individual hash or reviewed image-tree hash is updated. The `resources/icons/` and `branding/` trees are each approved as a unit; additions or modifications invalidate that approval.
 
 The repository gate does **not** perform OCR or prove that a bitmap, PDF, or PostScript file has no burned-in text. The hash manifest is admission control, not an automated de-identification claim. A human visual review (and OCR where appropriate) remains required before allowing any non-trivial image or document asset.
 

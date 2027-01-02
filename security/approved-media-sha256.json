@@ -1,18 +1,19 @@
 {
   "purpose": "Reviewed binary, extensionless, DICOM, image, PDF, PostScript, archive, and document-package assets. Any new or changed entry requires PHI and burned-in-text review before its SHA-256 or image-tree hash is added.",
   "image_trees": {
-    "resources/icons": "450eafffd1efef7b5c2118ee257d020c45bf0a46762efedcd05394ccd7d8d2d6"
+    "resources/icons": "9dd213d045aee128f7fa4b8f408be8e2097c3a1e86e8329eb2d44a69eaf737cd",
+    "branding": "13229d9bac646390e5c0c9612de21569e75a54f8a84ef0fd0b752232585f9b86"
   },
   "files": {
     ".agents/skills/theme-factory/theme-showcase.pdf": "3e126eca9fe99088051f7cb984c97cedb31c7d9e09ce0ba5d61bd01e70a0d253",
     ".claude/skills/theme-factory/theme-showcase.pdf": "3e126eca9fe99088051f7cb984c97cedb31c7d9e09ce0ba5d61bd01e70a0d253",
-    ".coveragerc": "14c7aae3c792624e702df322962c1eed4fec3776b8ad11b6a5eaa4aeb52da659",
+    ".coveragerc": "a645153808a887e069ae37440ab5fd0e9dc6e03042c33aece946295f6919acf2",
     ".githooks/commit-msg": "62239dd5f122d2ee89763a066c2764ab6f6c4158658385dde67d1d3115fa75e3",
     ".githooks/pre-commit": "7cac5790d27f96c83463832820c8d96f60c8cf29dbfdb08650dfe3cddebeab8a",
     ".githooks/pre-push": "c9aa2435064b2245a91c0d00e2c6316eb9311d5e5d512e301e6d8b8f6818da8d",
     ".python-version": "5b703ca38d3fd391f3e889f7ba893f94b921ff9e7b7e5d8d6622d5f7daca7049",
-    "AppDir/DICOMViewerV3.png": "fa8c775adafddafdcd9194a6904bd1d15cd2def16550203cdf609f0933254c27",
-    "LICENSE": "b1097a20e3cc2ff0e0f159496447b14abdff57cf4c3b050c34f0d2e00826691c",
+    "AppDir/RadishDICOMViewer.png": "74cbc8eec498c29dd936a985be73fffdb841faf31dfdfc95ba686b22659593ef",
+    "LICENSE": "f27f470ad5ffbc4c0edb428e2646343a160e6f78196d950a3b1aafea073eb0ae",
     "data/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "dev-docs/perf-baselines/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "resources/cursors/magnifier.png": "648cf28945e62a725046bf0477372e5a5b92509596511482fec71c3d5bd8313a",

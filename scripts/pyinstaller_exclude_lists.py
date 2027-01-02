@@ -4,11 +4,11 @@
 # easy to get wrong (PIL Tk helpers, matplotlib backends / writers, readline,
 # packages that only the build has), and for the collected Qt files the spec drops
 # after analysis (Qt Virtual Keyboard).
-# Imported by DICOMViewerV3.spec (scripts/ is on sys.path) and audited by
+# Imported by RadishDICOMViewer.spec (scripts/ is on sys.path) and audited by
 # tests/test_pyinstaller_exclude_audit.py against src/ (and tests/) imports
 # (matplotlib backends, PIL Tk helpers, readline, build-only packages).
 
-"""Shared PyInstaller exclude module name lists for DICOMViewerV3.spec."""
+"""Shared PyInstaller exclude module name lists for RadishDICOMViewer.spec."""
 
 # Pillow: Qt UI only; no Tk PhotoImage. Excluding these modules keeps tkinter out of the
 # bundle without touching PIL.Image / codecs (verified no tk/ImageTk/_tkinter/tkagg in src/ or tests/).

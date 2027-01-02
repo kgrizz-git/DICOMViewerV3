@@ -183,6 +183,7 @@ def _markdown_under(directory: Path, recursive: bool = True) -> list[Path]:
 #: project, and scanning them would couple the gate to their file formats.
 DOC_SUBDIRS = (
     ".github",
+    "branding",
     "resources/licenses",
     "security",
     "tools",

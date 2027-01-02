@@ -57,7 +57,11 @@ def get_private_app_dir(
     app_name: str = "DICOMViewerV3",
     create: bool = True,
 ) -> Path:
-    """Return a platform per-user directory for sensitive internal state."""
+    """Return a platform per-user directory for sensitive internal state.
+
+    ``app_name`` keeps the folder name from before the app was renamed Radish DICOM
+    Viewer, so an existing study index and other saved state are still found.
+    """
 
     clean_category = category.strip().replace("..", "").strip("/\\")
     if not clean_category:
