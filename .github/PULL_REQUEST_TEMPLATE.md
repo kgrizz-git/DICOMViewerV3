@@ -28,4 +28,4 @@ fixtures only.
 - [ ] For new/changed visible actions or workflows, `python scripts/check_doc_feature_coverage.py` was reviewed and any decision is in `dev-docs/DOCUMENTATION_TRIAGE.md`; for user-doc changes, `python scripts/check_user_docs_links.py` passes.
 - [ ] Public or high-risk contract docstrings changed in this PR were verified against code and tests.
 - [ ] Documentation assessment: for a minor/major release or substantial UI/Help change, link a timestamped assessment under `dev-docs/doc-assessments/` (or record a dated waiver with reason and bounded follow-up only when that triggered assessment cannot be completed); otherwise record a dated N/A documentation-impact decision.
-- [ ] Commits use the GitHub noreply author email.
+- [ ] Commits use GitHub noreply emails (author, committer, and co-authors).

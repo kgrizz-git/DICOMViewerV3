@@ -76,6 +76,8 @@ class WindowLevelControls(QWidget):
         # Row 1: Label and Spinbox (horizontal)
         center_row1 = QHBoxLayout()
         self.center_label = QLabel("Window Center:")
+        # The unit comes from the DICOM file; show it literally.
+        self.center_label.setTextFormat(Qt.TextFormat.PlainText)
         self.center_label.setMinimumWidth(100)
         center_row1.addWidget(self.center_label)
 
@@ -106,6 +108,7 @@ class WindowLevelControls(QWidget):
         # Row 1: Label and Spinbox (horizontal)
         width_row1 = QHBoxLayout()
         self.width_label = QLabel("Window Width:")
+        self.width_label.setTextFormat(Qt.TextFormat.PlainText)
         self.width_label.setMinimumWidth(100)
         width_row1.addWidget(self.width_label)
 

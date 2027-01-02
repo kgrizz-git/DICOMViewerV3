@@ -98,3 +98,39 @@ def test_confirm_large_files_continue(qapp, tmp_path, monkeypatch) -> None:
         "gui.dialogs.file_dialog.QMessageBox.ButtonRole", QMessageBox.ButtonRole
     )
     assert fd.confirm_large_files(large_files=[("big.dcm", 40.0)]) is True
+
+
+@pytest.mark.qt
+@pytest.mark.parametrize("method", ["show_warning", "show_error"])
+def test_message_windows_show_text_literally(qapp, tmp_path, monkeypatch, method) -> None:
+    """Text that comes from files is shown as written."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QMessageBox
+
+    shown: list[tuple[str, object]] = []
+
+    def _record(box: QMessageBox) -> int:
+        shown.append((box.text(), box.textFormat()))
+        return 0
+
+    monkeypatch.setattr(QMessageBox, "exec", _record)
+    getattr(FileDialog(_cm(tmp_path)), method)(title="Notice", message="File <b>a</b>")
+    assert shown == [("File <b>a</b>", Qt.TextFormat.PlainText)]
+
+
+@pytest.mark.qt
+def test_large_files_window_shows_names_literally(qapp, tmp_path, monkeypatch) -> None:
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QMessageBox
+
+    shown: list[tuple[str, object]] = []
+
+    def _record(box: QMessageBox) -> int:
+        shown.append((box.informativeText(), box.textFormat()))
+        return 0
+
+    monkeypatch.setattr(QMessageBox, "exec", _record)
+    FileDialog(_cm(tmp_path)).confirm_large_files(large_files=[("<b>a</b>.dcm", 40.0)])
+    assert len(shown) == 1
+    assert "<b>a</b>.dcm" in shown[0][0]
+    assert shown[0][1] == Qt.TextFormat.PlainText

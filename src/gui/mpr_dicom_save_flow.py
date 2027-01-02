@@ -27,6 +27,7 @@ from core.mpr_dicom_export import (
     MprDicomExportOptions,
     write_mpr_series,
 )
+from gui.untrusted_text import literal_text
 
 _TITLE_SAVE_MPR_DICOM = "Save MPR as DICOM"
 
@@ -171,6 +172,8 @@ def _save_mpr_write_series(
     QMessageBox.information(
         mw,
         _TITLE_SAVE_MPR_DICOM,
-        f"Successfully wrote {len(paths)} file(s).\n\n"
-        f"First file:\n{paths[0]}",
+        literal_text(
+            f"Successfully wrote {len(paths)} file(s).\n\n"
+            f"First file:\n{paths[0]}"
+        ),
     )

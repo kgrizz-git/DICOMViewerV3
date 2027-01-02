@@ -12,6 +12,7 @@ Covers:
 from __future__ import annotations
 
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 from gui.window_level_controls import WindowLevelControls
@@ -176,3 +177,11 @@ class TestPresetsButtonLayout:
         assert btn is not None
         assert row.indexOf(btn) == 1  # after stretch: button on the right
         assert "Presets" in btn.text()
+
+
+def test_unit_labels_show_text_literally(controls: WindowLevelControls) -> None:
+    """The unit comes from the DICOM file and is shown as written."""
+    controls.set_unit("<b>HU</b>")
+    for label in (controls.center_label, controls.width_label):
+        assert label.textFormat() == Qt.TextFormat.PlainText
+        assert "(<b>HU</b>)" in label.text()

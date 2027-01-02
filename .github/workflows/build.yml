@@ -178,8 +178,9 @@ jobs:
         id: ffmpeg_cache_key
         shell: bash
         run: |
-          # Hash the digest and configure line so the cache key stays free of spaces.
-          KEY=$(PYTHONPATH=scripts python -c "import hashlib; from build_lgpl_ffmpeg import FFMPEG_TARBALL_SHA256, CONFIGURE_LINE; raw = f'{FFMPEG_TARBALL_SHA256}|{CONFIGURE_LINE}'; print(hashlib.sha256(raw.encode()).hexdigest())")
+          # Hash the digest, configure line, and macOS target so the cache key stays
+          # free of spaces.
+          KEY=$(PYTHONPATH=scripts python -c "import hashlib; from build_lgpl_ffmpeg import FFMPEG_TARBALL_SHA256, CONFIGURE_LINE, MACOS_DEPLOYMENT_TARGET; raw = f'{FFMPEG_TARBALL_SHA256}|{CONFIGURE_LINE}|{MACOS_DEPLOYMENT_TARGET}'; print(hashlib.sha256(raw.encode()).hexdigest())")
           echo "key=${KEY}" >> "$GITHUB_OUTPUT"
 
       - name: Restore staged LGPL FFmpeg cache
@@ -271,6 +272,14 @@ jobs:
         shell: bash
         run: |
           pyinstaller DICOMViewerV3.spec --clean --noconfirm
+
+      - name: Verify the app's minimum macOS version
+        if: matrix.os == 'macos-latest'
+        shell: bash
+        run: |
+          # Covers what ci.yml's package check can't see: FFmpeg, Python, and
+          # PyInstaller's own binaries. Runs before signing so it fails early.
+          python scripts/check_macos_minimum.py dist/DICOMViewerV3.app
 
       # --- macOS Developer ID signing (runs before the SBOM steps so the
       # evidence describes the shipped, signed binaries) ---

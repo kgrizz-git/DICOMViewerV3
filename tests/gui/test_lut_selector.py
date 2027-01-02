@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 from PySide6.QtCore import QEvent, QPointF, Qt
@@ -260,3 +262,18 @@ def test_hidden_lut_button_opens_the_menu(qapp) -> None:
     assert menu is not None and menu.isVisible()
     menu.close()
     _ = qapp
+
+
+@pytest.mark.qt
+def test_lut_button_hover_text_shows_the_name_literally(qapp, monkeypatch) -> None:
+    from PySide6.QtWidgets import QMenu, QToolButton, QWidget
+
+    from gui import lut_actions
+    from gui.untrusted_text import literal_text
+
+    lut = replace(gamma_lut(1.0), name="<b>Mine</b>", source="custom")
+    monkeypatch.setattr(lut_actions, "_current", lambda _host: lut)
+    monkeypatch.setattr(lut_actions, "populate_lut_menu", lambda _menu, _host: None)
+    button = QToolButton()
+    lut_actions._show_toolbar_menu(button, QMenu(), QWidget())
+    assert button.toolTip() == literal_text("<b>Mine</b> (custom)")

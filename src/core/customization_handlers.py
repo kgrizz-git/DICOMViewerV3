@@ -30,6 +30,8 @@ from typing import Any
 
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 
+from utils.untrusted_text import literal_text
+
 JSON_FILE_FILTER = "JSON Files (*.json);;All Files (*)"
 
 
@@ -79,14 +81,16 @@ class CustomizationHandlers:
             QMessageBox.information(
                 self._main_window,
                 "Export Successful",
-                f"Customizations exported successfully to:\n{file_path}",
+                literal_text(f"Customizations exported successfully to:\n{file_path}"),
             )
         else:
             QMessageBox.warning(
                 self._main_window,
                 "Export Failed",
-                f"Failed to export customizations to:\n{file_path}\n\n"
-                "Please check file permissions and try again.",
+                literal_text(
+                    f"Failed to export customizations to:\n{file_path}\n\n"
+                    "Please check file permissions and try again."
+                ),
             )
 
     def import_customizations(self) -> None:
@@ -118,8 +122,10 @@ class CustomizationHandlers:
             QMessageBox.warning(
                 self._main_window,
                 "Import Failed",
-                f"Failed to import customizations from:\n{file_path}\n\n"
-                "Please check that the file is a valid customization file and try again.",
+                literal_text(
+                    f"Failed to import customizations from:\n{file_path}\n\n"
+                    "Please check that the file is a valid customization file and try again."
+                ),
             )
 
     def export_tag_presets(self) -> None:
@@ -156,14 +162,16 @@ class CustomizationHandlers:
             QMessageBox.information(
                 self._main_window,
                 "Export Successful",
-                f"Tag export presets exported successfully to:\n{file_path}",
+                literal_text(f"Tag export presets exported successfully to:\n{file_path}"),
             )
         else:
             QMessageBox.warning(
                 self._main_window,
                 "Export Failed",
-                f"Failed to export tag export presets to:\n{file_path}\n\n"
-                "Please check file permissions and try again.",
+                literal_text(
+                    f"Failed to export tag export presets to:\n{file_path}\n\n"
+                    "Please check file permissions and try again."
+                ),
             )
 
     def import_tag_presets(self) -> None:

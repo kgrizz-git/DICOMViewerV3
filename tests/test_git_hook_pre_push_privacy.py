@@ -119,7 +119,8 @@ def test_initial_branch_push_excludes_commits_already_on_target_remote(
     _git(repo, "commit", "-qam", "Branch update")
 
     assert pre_push.validate_push(repo, _line(repo), remote_name="origin") == {
-        "author email policy": 1
+        "author email policy": 1,
+        "committer email policy": 1,
     }
 
 
@@ -206,3 +207,105 @@ def test_tracked_hook_replays_ref_updates_to_all_stdin_consumers() -> None:
     assert capture in hook
     assert hook.index(capture) < hook.index(metadata) < hook.index(sonar) < hook.index(security)
     assert hook.count("printf '%s\\n' \"$PUSH_UPDATES\"") == 3
+
+
+@pytest.mark.parametrize(
+    "email", [*sorted(pre_push.BOT_EMAILS), "NoReply@Anthropic.com"]
+)
+def test_known_bot_emails_are_allowed(tmp_path: Path, email: str) -> None:
+    repo = _init_repo(tmp_path, email=email)
+    assert pre_push.validate_push(repo, _line(repo)) == {}
+
+
+@pytest.mark.parametrize(
+    "email",
+    ["person@cursor.com", "person@github.com", "person@anthropic.com", "xcursoragent@cursor.com", "noreply@anthropic.com.example.test"],
+)
+def test_bot_allowlist_matches_exact_addresses_only(tmp_path: Path, email: str) -> None:
+    repo = _init_repo(tmp_path, email=email)
+    assert pre_push.validate_push(repo, _line(repo)) == {
+        "author email policy": 1,
+        "committer email policy": 1,
+    }
+
+
+def _commit(repo: Path, message: str, **emails: str) -> None:
+    author = emails.get("author", "1+synthetic@users.noreply.github.com")
+    committer = emails.get("committer", "1+synthetic@users.noreply.github.com")
+    _git(
+        repo, "-c", f"author.email={author}", "-c", f"committer.email={committer}",
+        "commit", "-q", "--allow-empty", "-m", message,
+    )
+
+
+def test_committer_email_is_checked(tmp_path: Path) -> None:
+    repo = _init_repo(tmp_path)
+    _commit(repo, "Synthetic", committer="private-marker@example.test")
+    assert pre_push.validate_push(repo, _line(repo)) == {"committer email policy": 1}
+
+
+@pytest.mark.parametrize(
+    "trailer,blocked",
+    [
+        ("Co-authored-by: Person <private-marker@example.test>", True),
+        ("co-AUTHORED-by: private-marker@example.test", True),
+        ("Co-authored-by: A <noreply@anthropic.com>\nCo-authored-by: B <b@example.test>", True),
+        # Git only parses trailers in the last paragraph; the address is public anywhere.
+        ("Co-authored-by: Person <private-marker@example.test>\n\nMore text", True),
+        ("Co-authored-by: Person\n <private-marker@example.test>", True),
+        ("Co-Authored-By: Claude <noreply@anthropic.com>", False),
+        ("Co-authored-by: Person <2+person@users.noreply.github.com>", False),
+        ("Co-authored-by: Person", False),
+    ],
+)
+def test_co_author_lines_are_checked(tmp_path: Path, trailer: str, blocked: bool) -> None:
+    repo = _init_repo(tmp_path)
+    _commit(repo, f"Synthetic\n\n{trailer}")
+    expected = {"co-author email policy": 1} if blocked else {}
+    assert pre_push.validate_push(repo, _line(repo)) == expected
+
+
+def test_history_mode_checks_every_reachable_commit(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = _init_repo(tmp_path)
+    clean = _git(repo, "rev-parse", "HEAD")
+    _commit(repo, "Private", author="private-marker@example.test")
+    _commit(repo, "Allowed tip")
+    args = ["--root", str(repo), "--history"]
+
+    assert pre_push.main([*args, clean]) == 0
+    capsys.readouterr()
+    assert pre_push.main([*args, _git(repo, "rev-parse", "HEAD")]) == 1
+    stderr = capsys.readouterr().err
+    assert "author email policy: 1" in stderr
+    assert "private-marker" not in stderr
+
+
+@pytest.mark.parametrize(
+    "head,category",
+    [
+        ("", "invalid object ID"),
+        ("--all", "invalid object ID"),
+        ("f" * 40, "commit history could not be inspected"),
+    ],
+)
+def test_history_mode_fails_closed(tmp_path: Path, head: str, category: str) -> None:
+    assert pre_push.validate_history(_init_repo(tmp_path), head) == {category: 1}
+
+
+def test_unreadable_commit_metadata_is_a_violation(tmp_path: Path) -> None:
+    assert pre_push._email_violations(_init_repo(tmp_path), ["f" * 40]) == {
+        "commit metadata could not be inspected": 1
+    }
+
+
+def test_ci_checks_commit_emails_in_the_required_secrets_job() -> None:
+    text = (ROOT / ".github/workflows/privacy-gates.yml").read_text(encoding="utf-8")
+    job = text.split("  no-secrets-scan:", 1)[1].split("  phi-artifact-scan:", 1)[0]
+    assert "fetch-depth: 0" in job
+    step = job.split("- name: Check commit emails", 1)[1].split("- name:", 1)[0]
+    assert "github.event.pull_request.head.sha || github.sha" in step
+    assert 'scripts/git_hook_pre_push_privacy.py --root . --history "$HEAD_SHA"' in step
+    assert "        if:" not in step
+    assert "continue-on-error" not in step

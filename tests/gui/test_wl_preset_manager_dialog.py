@@ -6,6 +6,7 @@ import pytest
 from PySide6.QtWidgets import QMessageBox
 
 from gui.dialogs.wl_preset_manager_dialog import WLPresetManagerDialog
+from gui.untrusted_text import literal_text
 
 
 def _preset(name: str = "Chest", modality: str = "CT", center: float = 40.0,
@@ -65,3 +66,23 @@ def test_delete_selected_row(qapp, monkeypatch) -> None:
     dlg._table.selectRow(0)
     dlg._on_delete()
     assert [p["name"] for p in dlg.get_presets()] == ["B"]
+
+
+@pytest.mark.qt
+def test_messages_show_preset_names_literally(qapp, monkeypatch) -> None:
+    messages: list[str] = []
+
+    def _record(_parent, _title, text, *_args, **_kwargs):
+        messages.append(text)
+        return QMessageBox.StandardButton.No
+
+    monkeypatch.setattr(QMessageBox, "question", _record)
+    monkeypatch.setattr(QMessageBox, "warning", _record)
+    dlg = WLPresetManagerDialog([_preset("<b>Chest</b>", width=0.0)])
+    dlg._table.selectRow(0)
+    dlg._on_delete()
+    dlg._on_ok()
+    assert messages == [
+        literal_text('Delete preset "<b>Chest</b>"?'),
+        literal_text('Preset "<b>Chest</b>" must have width > 0.'),
+    ]

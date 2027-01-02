@@ -14,6 +14,7 @@ from unittest.mock import MagicMock
 import pytest
 from PySide6.QtCore import Qt
 
+import gui.qa_app_batch_flows as batch_module
 import gui.qa_app_facade as facade_module
 import qa.worker as worker_mod
 from gui.qa_app_facade import QAAppFacade
@@ -363,7 +364,7 @@ def test_batch_dialog_destroy_cleans_module_images_temp_dir(qapp, monkeypatch) -
         captured.update(kw)
         return dialog
 
-    monkeypatch.setattr(facade_module, "create_ct_batch_result_dialog", _capture)
+    monkeypatch.setattr(batch_module, "create_ct_batch_result_dialog", _capture)
 
     facade.show_ct_batch_result_dialog(worker, batch)
 
