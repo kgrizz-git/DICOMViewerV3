@@ -1,6 +1,6 @@
 # Dependency License Policy & Check
 
-**Last updated:** 2026-10-22
+**Last updated:** 2027-01-01
 
 This is the **single source of documentation** for the automated dependency
 license check. It explains what the check does, the policy it enforces, how to
@@ -96,6 +96,16 @@ pip install -r requirements-dev.txt          # provides pip-licenses
 python scripts/generate_third_party_licenses.py --release            # summary table
 python scripts/generate_third_party_licenses.py --release --with-texts   # + full texts
 ```
+
+CI runs a real-tool regression test in `tests/test_generate_third_party_licenses.py`
+using the installed, hash-locked runtime wheels for defusedxml, py-linq, six,
+and pydicom. The full-text report must contain each wheel's independently
+read license text, associated with the correct package/version, and must not
+contain host-specific paths. Missing or truncated texts fail the test even
+when the command exits successfully. The mocked unit tests remain useful for
+CLI argument and failure-handling coverage. This witness check is not a
+complete bundle-license audit; the release build still collects the bundled
+notices and verifies its release evidence separately.
 
 Run **without** `--release` from a dev venv and the generator auto-excludes
 known build/test tooling (pip-audit, basedpyright, ...) and stamps a

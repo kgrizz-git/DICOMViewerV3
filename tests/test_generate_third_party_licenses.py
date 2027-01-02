@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import importlib.metadata as metadata
 import importlib.util
+import re
 import sys
 from pathlib import Path
 
@@ -133,3 +135,100 @@ def test_failed_tool_run_without_output_still_reports(monkeypatch, capsys) -> No
     with pytest.raises(SystemExit):
         _MODULE.run_pip_licenses("python", [])
     assert "no diagnostic output" in capsys.readouterr().err
+
+
+# These runtime wheels cover legacy, undeclared dist-info LICENSE files and
+# a modern declared license in dist-info/licenses. No license text is vendored
+# in the test; the independently installed wheel is the source of truth.
+_LICENSE_WITNESSES = ("defusedxml", "py-linq", "six", "pydicom")
+
+
+def _normalized_name(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def _installed_license(distribution: metadata.Distribution) -> str:
+    """Read the witness's actual installed LICENSE, independently of pip-licenses."""
+    candidates = [
+        path
+        for path in distribution.files or ()
+        if path.name.upper() in {"LICENSE", "LICENSE.TXT", "LICENSE.MD"}
+        and any(part.endswith(".dist-info") for part in path.parts)
+        and ".." not in path.parts
+    ]
+    assert len(candidates) == 1, (
+        f"Review license witness layout for {distribution.metadata['Name']}"
+    )
+    text = distribution.locate_file(candidates[0]).read_text(encoding="utf-8")
+    assert len(text.strip()) > 100, "Witness must contain a full license text"
+    return " ".join(text.split())
+
+
+def test_real_attribution_preserves_installed_license_texts(tmp_path: Path) -> None:
+    """Exercise the installed tool and release CLI, not a mocked subprocess.
+
+    Run against actual hash-locked runtime packages in the dev environment
+    (CI installs requirements-dev.txt). Restrict the report to four witnesses
+    to avoid coupling this test to unrelated tools or known incomplete metadata.
+    """
+    witnesses = [metadata.distribution(name) for name in _LICENSE_WITNESSES]
+    names = {_normalized_name(dist.metadata["Name"]) for dist in witnesses}
+    ignore = sorted(
+        {
+            dist.metadata["Name"]
+            for dist in metadata.distributions()
+            if _normalized_name(dist.metadata["Name"]) not in names
+        }
+    )
+    output = tmp_path / "THIRD_PARTY_LICENSES.md"
+    assert (
+        _MODULE.main(
+            [
+                "--python",
+                sys.executable,
+                "--release",
+                "--with-texts",
+                "--ignore",
+                *ignore,
+                "--output",
+                str(output),
+            ]
+        )
+        == 0
+    )
+
+    report = output.read_text(encoding="utf-8")
+    _, marker, sections = report.partition("\n## Full license texts\n")
+    assert marker, "Release attribution report omits the full-text section"
+
+    # Locate the actual package/version sections without assuming their order or
+    # the tool's chosen license classification. Check the complete text rather
+    # than a non-UNKNOWN label or a short substring shared by many licenses.
+    starts: list[tuple[int, metadata.Distribution]] = []
+    for dist in witnesses:
+        header = f"\n{dist.metadata['Name']}\n{dist.version}\n"
+        start = sections.find(header)
+        if start < 0:
+            pytest.fail(
+                f"License section missing for {dist.metadata['Name']}", pytrace=False
+            )
+        starts.append((start, dist))
+    starts.sort(key=lambda item: item[0])
+
+    incomplete: list[str] = []
+    for index, (start, dist) in enumerate(starts):
+        end = starts[index + 1][0] if index + 1 < len(starts) else len(sections)
+        expected = _installed_license(dist)
+        actual = " ".join(sections[start:end].split())
+        if expected not in actual:
+            incomplete.append(dist.metadata["Name"])
+    if incomplete:
+        pytest.fail(
+            "Full installed license text missing or truncated for "
+            + ", ".join(sorted(incomplete)),
+            pytrace=False,
+        )
+
+    # Do not print full report or any matched path on failure.
+    if _MODULE.find_paths({"report": report}):
+        pytest.fail("Attribution report contains a host-specific path", pytrace=False)
