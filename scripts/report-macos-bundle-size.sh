@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Report disk usage for a PyInstaller macOS .app bundle (same idea as CI "Log distribution sizes").
-# Usage: from repo root after `pyinstaller DICOMViewerV3.spec`, run:
+# Usage: from repo root after `pyinstaller RadishDICOMViewer.spec`, run:
 #   bash scripts/report-macos-bundle-size.sh
-# Optional first argument: path to the .app (default: dist/DICOMViewerV3.app).
+# Optional first argument: path to the .app (default: dist/RadishDICOMViewer.app).
 
 set -euo pipefail
 
-APP="${1:-dist/DICOMViewerV3.app}"
+APP="${1:-dist/RadishDICOMViewer.app}"
 
 if [[ ! -d "$APP" ]]; then
   echo "error: not a directory: $APP" >&2
-  echo "Build first (e.g. pyinstaller DICOMViewerV3.spec) or pass the .app path." >&2
+  echo "Build first (e.g. pyinstaller RadishDICOMViewer.spec) or pass the .app path." >&2
   exit 1
 fi
 

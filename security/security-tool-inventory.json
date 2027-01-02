@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "last_verified": "2026-12-12",
-  "scope": "Repository security, privacy, compliance, and supporting local-analysis tools intentionally used by DICOM Viewer V3.",
+  "scope": "Repository security, privacy, compliance, and supporting local-analysis tools intentionally used by Radish DICOM Viewer.",
   "policy": {
     "default_data_handling": "local-only",
     "finding_output": "category/count/status only; never retain or paste matched sensitive values",

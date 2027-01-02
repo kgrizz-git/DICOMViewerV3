@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Check incremental architecture import boundaries for DICOM Viewer V3.
+Check incremental architecture import boundaries for Radish DICOM Viewer.
 
 This is intentionally small: it catches the highest-risk import drift described
 in ARCHITECTURE.md without trying to model every valid local edge.

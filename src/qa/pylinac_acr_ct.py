@@ -188,7 +188,7 @@ def _acr_ct_stack_diagnostic_lines(analyzer: Any) -> list[str]:
     """
     Best-effort context when slice indexing fails during ACR CT analysis.
 
-    DICOM Viewer uses ``ACRCTForViewer``, which allows origin indices
+    Radish DICOM Viewer uses ``ACRCTForViewer``, which allows origin indices
     ``0 .. num_images-1``. If this still fails, the index is out of range for
     the loaded stack or another stage failed after localization.
     """

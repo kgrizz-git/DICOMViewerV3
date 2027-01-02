@@ -179,7 +179,7 @@ def test_build_checks_the_app_before_it_is_signed() -> None:
     assert names.index("Build executable") < index
     assert index < names.index("Import Developer ID certificate (macOS)")
     assert steps[index]["if"] == "matrix.os == 'macos-latest'"
-    assert "check_macos_minimum.py dist/DICOMViewerV3.app" in steps[index]["run"]
+    assert "check_macos_minimum.py dist/RadishDICOMViewer.app" in steps[index]["run"]
 
 
 def test_ffmpeg_is_compiled_for_the_oldest_supported_macos() -> None:

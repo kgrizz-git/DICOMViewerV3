@@ -407,7 +407,7 @@ def test_main_install_path_does_not_write_stamp_when_verification_fails(
     assert rc == 1
     assert not (venv / sync.STAMP_NAME).exists()
     err = capsys.readouterr().err
-    assert "DICOM Viewer dependency check failed: broken venv" in err
+    assert "Radish DICOM Viewer dependency check failed: broken venv" in err
 
 
 @pytest.mark.parametrize(

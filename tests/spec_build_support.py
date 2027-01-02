@@ -1,4 +1,4 @@
-"""Run ``DICOMViewerV3.spec`` with stand-ins for PyInstaller and the slow build steps.
+"""Run ``RadishDICOMViewer.spec`` with stand-ins for PyInstaller and the slow build steps.
 
 A test can then check what the spec passes to PyInstaller and what it packages. A
 search of the spec's text would also match a line that is commented out.
@@ -101,7 +101,7 @@ def run_spec(
     monkeypatch.setattr(sys, "path", list(sys.path))
     monkeypatch.chdir(_ROOT)
     runpy.run_path(
-        str(_ROOT / "DICOMViewerV3.spec"),
+        str(_ROOT / "RadishDICOMViewer.spec"),
         init_globals={
             "SPECPATH": str(_ROOT),
             "Analysis": analysis,

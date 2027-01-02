@@ -68,6 +68,7 @@ from utils.config_manager import ConfigManager
 from utils.debug_flags import DEBUG_WINDOW_STACKING
 from utils.debug_log import configure_debug_logging
 from utils.undo_redo import UndoRedoManager
+from version import APP_NAME
 
 
 class InitializationMixin:
@@ -91,7 +92,7 @@ class InitializationMixin:
         else:
             # Reuse existing app (tests / embedded); instance() is typed as QCoreApplication.
             self.app = cast(QApplication, existing_app)
-        self.app.setApplicationName("DICOM Viewer V3")
+        self.app.setApplicationName(APP_NAME)
         apply_app_icon(self.app)
         self.app.setStyle(QStyleFactory.create("Fusion"))
         if DEBUG_WINDOW_STACKING:

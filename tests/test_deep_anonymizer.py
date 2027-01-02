@@ -334,7 +334,7 @@ class TestDeepDICOMAnonymizer(unittest.TestCase):
         ds.file_meta.SourceApplicationEntityTitle = "SITE_PACS_AE"
         result = DeepDICOMAnonymizer(DeepAnonymizerOptions()).anonymize_batch([ds])[0]
         self.assertNotIn(Tag(0x0002, 0x0016), result.file_meta)
-        self.assertEqual(result.file_meta.ImplementationVersionName, "DICOMViewerV3")
+        self.assertEqual(result.file_meta.ImplementationVersionName, "RadishDICOM")
 
     def test_file_meta_preamble_zeroed(self) -> None:
         ds = _synthetic_dataset()

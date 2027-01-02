@@ -4,7 +4,7 @@ Build the offline documentation bundle shipped inside frozen executables.
 
 Release-time use: run this script before PyInstaller so the freshly built
 site is staged under ``resources/help/docs/``. The existing
-``('resources', 'resources')`` datas entry in ``DICOMViewerV3.spec`` then
+``('resources', 'resources')`` datas entry in ``RadishDICOMViewer.spec`` then
 bundles the pages into the frozen app with no spec changes, where the
 in-app Help dialogs resolve them via ``resources/help/``.
 

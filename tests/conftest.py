@@ -1,5 +1,5 @@
 """
-Pytest and unittest configuration for DICOM Viewer V3 tests.
+Pytest and unittest configuration for Radish DICOM Viewer tests.
 
 Adds project src/ to sys.path so tests can import from core, utils, gui, tools, etc.
 Run tests from project root with:

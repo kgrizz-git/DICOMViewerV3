@@ -1,5 +1,5 @@
 """
-PyLinac subclasses used by DICOM Viewer V3 for ACR CT and ACR MRI Large.
+PyLinac subclasses used by Radish DICOM Viewer for ACR CT and ACR MRI Large.
 
 1. **Relaxed image extent** — ``CatPhanBase._is_within_image_extent`` in stock
    pylinac only allows slice indices strictly between 1 and num_images-2, so

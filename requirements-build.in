@@ -1,4 +1,4 @@
-# Build Requirements for DICOM Viewer V3
+# Build Requirements for Radish DICOM Viewer
 # 
 # This file lists build tools required for creating executables.
 # 
@@ -10,7 +10,7 @@
 #
 # Usage:
 #   1. Install build requirements: pip install -r requirements-build.txt
-#   2. Build executable: pyinstaller DICOMViewerV3.spec
+#   2. Build executable: pyinstaller RadishDICOMViewer.spec
 #   3. See dev-docs/info/BUILDING_EXECUTABLES.md for detailed instructions
 
 # Security floor 6.22.1: GHSA-9fxf-4qw3-ghmr (onefile env spoofing / LPE).

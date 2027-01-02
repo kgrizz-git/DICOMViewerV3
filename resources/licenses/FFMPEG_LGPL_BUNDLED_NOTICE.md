@@ -1,6 +1,6 @@
 # Bundled FFmpeg (LGPL) — packager notice
 
-Frozen DICOM Viewer V3 builds may ship a static **FFmpeg 9.1** CLI built from the official source release:
+Frozen Radish DICOM Viewer builds may ship a static **FFmpeg 9.1** CLI built from the official source release:
 
 - **Tarball:** https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
 - **SHA-256:** `1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433`

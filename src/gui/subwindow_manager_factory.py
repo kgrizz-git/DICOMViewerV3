@@ -1,5 +1,5 @@
 """
-Per-subwindow manager graph construction for DICOM Viewer V3.
+Per-subwindow manager graph construction for Radish DICOM Viewer.
 
 Builds the full dict of ROI, measurement, annotation, overlay, view-state,
 slice-display, fusion, and coordinator objects for one ``SubWindowContainer``.

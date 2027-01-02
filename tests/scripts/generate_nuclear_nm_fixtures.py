@@ -53,7 +53,7 @@ def _base_dataset(*, sop_instance_suffix: int, pixels: np.ndarray) -> Dataset:
     ds.StudyDate = "20000101"
     ds.StudyTime = "000000"
     ds.Modality = "NM"
-    ds.Manufacturer = "DICOMViewerV3"
+    ds.Manufacturer = "RadishDICOMViewer"
     ds.ManufacturerModelName = "SyntheticFixtureGenerator"
     ds.SeriesDescription = "Synthetic NM test fixture"
     ds.SeriesNumber = 1

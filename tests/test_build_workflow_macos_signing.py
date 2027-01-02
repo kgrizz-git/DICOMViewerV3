@@ -40,9 +40,9 @@ _ENTITLEMENTS_EXPECTED = {
 _APP_SMOKE_SCRIPT = (
     "set -euo pipefail\n"
     'case "${{ matrix.os }}" in\n'
-    '  windows-*) executable="dist/DICOMViewerV3/DICOMViewerV3.exe" ;;\n'
-    '  macos-*) executable="dist/DICOMViewerV3.app/Contents/MacOS/DICOMViewerV3" ;;\n'
-    '  *) executable="dist/DICOMViewerV3/DICOMViewerV3" ;;\n'
+    '  windows-*) executable="dist/RadishDICOMViewer/RadishDICOMViewer.exe" ;;\n'
+    '  macos-*) executable="dist/RadishDICOMViewer.app/Contents/MacOS/RadishDICOMViewer" ;;\n'
+    '  *) executable="dist/RadishDICOMViewer/RadishDICOMViewer" ;;\n'
     "esac\n"
     "python scripts/check_frozen_app.py \\\n"
     '  --executable "${executable}" \\\n'
@@ -277,8 +277,8 @@ def test_dmg_notarization_staples_and_validates_inner_app() -> None:
             'xcrun stapler validate "$DMG_NAME"',
             'spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG_NAME"',
             'hdiutil attach "$DMG_NAME"',
-            'xcrun stapler validate "$MOUNT_POINT/DICOMViewerV3.app"',
-            'spctl --assess --type execute --verbose=2 "$MOUNT_POINT/DICOMViewerV3.app"',
+            'xcrun stapler validate "$MOUNT_POINT/RadishDICOMViewer.app"',
+            'spctl --assess --type execute --verbose=2 "$MOUNT_POINT/RadishDICOMViewer.app"',
         ],
     )
     assert order == sorted(order)

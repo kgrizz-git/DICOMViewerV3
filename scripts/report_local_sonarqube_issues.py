@@ -4,7 +4,7 @@
 The command is deliberately opt-in and local-only. It queries all BLOCKER,
 CRITICAL, and MAJOR issues for one component, regardless of issue type,
 rejecting any response that contains another project's component key. This
-prevents a mixed-project response from being triaged as a DICOM Viewer finding.
+prevents a mixed-project response from being triaged as a Radish DICOM Viewer finding.
 
 On success it archives a timestamped JSON dump under ignored
 ``tmp/sonarqube-findings/`` (plus ``latest.json``) so findings can be compared

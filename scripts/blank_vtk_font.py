@@ -6,7 +6,7 @@ Gothic L, which VTK's source marks with the Aladdin license. That license bars
 charging for copies, so the app must not ship it. VTK's 3D code links the
 library, so the library has to stay.
 
-``DICOMViewerV3.spec`` calls :func:`blank_font_in_binaries`, which copies the
+``RadishDICOMViewer.spec`` calls :func:`blank_font_in_binaries`, which copies the
 library into the build folder, overwrites the four font files inside the copy
 with zeros, and packages the copy. The installed VTK is never changed, and a
 Mac build signs the changed copy.
