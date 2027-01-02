@@ -5,7 +5,8 @@ Reads temporary PNG frames written on the main thread and streams them into
 GIF / AVI / MP4 / MPG. Subprocesses are owned by imageio-ffmpeg (**no** ``shell=True``).
 
 Inputs:
-    - Ordered PNG paths, output path, format, FPS, video quality, optional ``threading.Event`` cancel flag.
+    - Ordered PNG paths, output path, format, FPS, ``threading.Event`` cancel flag,
+      optional video quality.
 
 Outputs:
     - Emits ``succeeded`` or ``failed(str)``; partial output file should be removed by caller on cancel/error.

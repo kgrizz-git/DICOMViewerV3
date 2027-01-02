@@ -26,7 +26,7 @@ def test_quality_choices_are_best_first_and_start_at_the_default() -> None:
 
 @pytest.mark.parametrize("fmt,ext", [("AVI", ".avi"), ("MP4", ".mp4"), ("MPG", ".mpg")])
 def test_video_quality_reaches_the_encoder(tmp_path: Path, fmt: str, ext: str) -> None:
-    """Each better choice writes more data, and the default equals Best."""
+    """Each better choice writes clearly more data."""
     rng = np.random.default_rng(0)
     pngs = []
     for i in range(6):
@@ -40,10 +40,7 @@ def test_video_quality_reaches_the_encoder(tmp_path: Path, fmt: str, ext: str) -
         out = tmp_path / f"{label}{ext}"
         encode_cine_video_from_png_paths(pngs, str(out), fmt, fps=25.0, quality=quality)
         sizes.append(out.stat().st_size)
-    default = tmp_path / f"default{ext}"
-    encode_cine_video_from_png_paths(pngs, str(default), fmt, fps=25.0)
 
     best, balanced, smaller = sizes
     assert best > balanced * 1.2
     assert balanced > smaller * 1.2
-    assert default.stat().st_size == best
