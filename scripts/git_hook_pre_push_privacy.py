@@ -7,8 +7,8 @@ an initial branch push.  In that case, commits already reachable from the
 target remote's tracking refs are excluded from inspection.
 The validator is read-only and reports only fixed rule categories and counts.
 
-CI runs the same author check on each pull request without stdin:
-``--range-base <base-sha> --range-head <head-sha>``.
+CI runs the same email check on a commit's whole history without stdin:
+``--history <head-sha>``.
 """
 
 from __future__ import annotations
@@ -18,7 +18,6 @@ import re
 import subprocess
 import sys
 from collections import Counter
-from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -43,7 +42,9 @@ SENSITIVE_REF = re.compile(
 # Coding agents that commit under a shared vendor address. These are public and
 # identify no person. List exact addresses, never a domain: the same domains
 # also carry real people's work email.
-BOT_AUTHOR_EMAILS = frozenset({"cursoragent@cursor.com", "noreply@anthropic.com"})
+BOT_EMAILS = frozenset({"cursoragent@cursor.com", "noreply@anthropic.com"})
+CO_AUTHOR_LINE = re.compile(r"^[ \t]*co-authored-by[ \t]*:(.*)$", re.I | re.M)
+EMAIL_ADDRESS = re.compile(r"[^\s<>]+@[^\s<>]+")
 
 
 @dataclass(frozen=True)
@@ -131,38 +132,53 @@ def _commit_oids(
     return [line for line in completed.stdout.splitlines() if line], None
 
 
-def _author_email_allowed(email: str) -> bool:
+def _email_allowed(email: str) -> bool:
     lowered = email.strip().lower()
     return (
         lowered.endswith("@users.noreply.github.com")
         or lowered == "noreply@github.com"
-        or lowered in BOT_AUTHOR_EMAILS
+        or lowered in BOT_EMAILS
     )
 
 
-def _author_violations(root: Path, commits: Iterable[str]) -> Counter[str]:
-    """Count commits whose author address is disallowed or unreadable."""
+def _email_violations(root: Path, commits: list[str]) -> Counter[str]:
+    """Count commits with a disallowed author, committer, or co-author address."""
+    if not commits:
+        return Counter()
+    completed = _git(
+        root,
+        ["log", "-z", "--no-walk", "--no-show-signature", "--stdin", "--format=%ae%n%ce%n%B"],
+        input_text="\n".join(commits) + "\n",
+    )
+    records = completed.stdout.rstrip("\0").split("\0")
+    if completed.returncode != 0 or len(records) != len(set(commits)):
+        return Counter({"commit metadata could not be inspected": 1})
     violations: Counter[str] = Counter()
-    for commit_oid in commits:
-        completed = _git(root, ["show", "-s", "--format=%ae", commit_oid])
-        if completed.returncode != 0:
-            violations["author metadata could not be inspected"] += 1
-        elif not _author_email_allowed(completed.stdout):
-            violations["author email policy"] += 1
-    return violations
+    for record in records:
+        author, committer, message = record.split("\n", 2)
+        co_authors = [
+            address
+            for line in CO_AUTHOR_LINE.findall(message)
+            for address in EMAIL_ADDRESS.findall(line)
+        ]
+        violations["author email policy"] += not _email_allowed(author)
+        violations["committer email policy"] += not _email_allowed(committer)
+        violations["co-author email policy"] += not all(map(_email_allowed, co_authors))
+    return +violations
 
 
-def validate_range(root: Path, base: str, head: str) -> Counter[str]:
-    """Check the authors of commits in ``head`` that are not in ``base``.
+def validate_history(root: Path, head: str) -> Counter[str]:
+    """Check every commit reachable from ``head``.
 
-    Fails closed: a malformed or unknown object ID is itself a violation.
+    The result depends only on ``head``, not on where a base branch was at the
+    time. Fails closed: a malformed or unknown object ID is itself a violation.
     """
-    if not OBJECT_ID.fullmatch(base) or not OBJECT_ID.fullmatch(head):
+    if not OBJECT_ID.fullmatch(head):
         return Counter({"invalid object ID": 1})
-    completed = _git(root, ["rev-list", f"{base}..{head}"])
+    completed = _git(root, ["rev-list", head])
     if completed.returncode != 0:
-        return Counter({"commit range could not be inspected": 1})
-    return _author_violations(root, completed.stdout.split())
+        return Counter({"commit history could not be inspected": 1})
+    return _email_violations(root, completed.stdout.split())
 
 
 def _remote_has_userinfo(remote_url: str) -> bool:
@@ -200,7 +216,7 @@ def validate_push(
             continue
         new_commits = [oid for oid in commits if oid not in inspected_commits]
         inspected_commits.update(new_commits)
-        violations.update(_author_violations(root, new_commits))
+        violations.update(_email_violations(root, new_commits))
     return violations
 
 
@@ -209,16 +225,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--remote-name", default="", help=argparse.SUPPRESS)
     parser.add_argument("--remote-url", default="")
-    parser.add_argument("--range-base", help="Check authors after this commit.")
-    parser.add_argument("--range-head", help="Last commit of the author check.")
+    parser.add_argument(
+        "--history", metavar="SHA", help="Only check emails in this commit's history."
+    )
     args = parser.parse_args(argv)
-    if (args.range_base is None) != (args.range_head is None):
-        parser.error("--range-base and --range-head must be used together")
-    range_mode = args.range_base is not None
-    label = "[author email]" if range_mode else "[pre-push privacy]"
+    history_mode = args.history is not None
+    label = "[commit email]" if history_mode else "[pre-push privacy]"
     try:
-        if range_mode:
-            violations = validate_range(args.root, args.range_base, args.range_head)
+        if history_mode:
+            violations = validate_history(args.root, args.history)
         else:
             violations = validate_push(
                 args.root,
