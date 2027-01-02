@@ -123,30 +123,15 @@ def test_protected_workspace_cleans_up_on_error() -> None:
     assert not workspace.exists()
 
 
-def _flow(*origins: tuple[str, str]) -> dict[str, object]:
-    return {
-        "content": "MATCHED-CANARY",
-        "data_elements": [
-            {
-                "data_element_id": element,
-                "traces": [{"code_segment": {"rel_file_path": path}}],
-            }
-            for element, path in origins
-        ],
-    }
-
-
-REVIEWED = ("username", "utils/redactor.py")
-
-
 def _run_hounddog(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     flows: list[object],
     *,
     installed: str = "5.5.0",
+    version_exit: int = 0,
     exit_code: int = 0,
-    format_version: int = 1,
+    format_version: object = 1,
 ) -> tuple[common.PrivacyToolResult, list[tuple[list[str], dict[str, str]]]]:
     config = tmp_path / "config.json"
     config.write_text(
@@ -154,9 +139,6 @@ def _run_hounddog(
             {
                 "data_elements": ["medical-record-number"],
                 "data_sinks": ["logs"],
-                "reviewed_sources": [
-                    {"data_element": REVIEWED[0], "path": REVIEWED[1], "reason": "test"}
-                ],
             }
         ),
         encoding="utf-8",
@@ -170,7 +152,7 @@ def _run_hounddog(
     ) -> CommandResult:
         observed.append((command, environment))
         if "--version" in command:
-            return CommandResult(0, installed, "")
+            return CommandResult(version_exit, installed, "")
         report = Path(command[command.index("--output-path") + 1])
         report.write_text(
             json.dumps({"format_version": format_version, "dataflows": flows}),
@@ -189,7 +171,9 @@ def _run_hounddog(
 def test_hounddog_enforces_local_no_git_and_redacts(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    result, observed = _run_hounddog(monkeypatch, tmp_path, [_flow()])
+    result, observed = _run_hounddog(
+        monkeypatch, tmp_path, [{"content": "MATCHED-CANARY", "severity": "info"}]
+    )
 
     assert result.status is ToolStatus.FINDINGS
     command = observed[-1][0]
@@ -207,14 +191,25 @@ def test_hounddog_enforces_local_no_git_and_redacts(
         assert not data_dir.parent.exists()
 
 
-@pytest.mark.parametrize("installed", ["3.3.0", "5.5.1", "not a version"])
+@pytest.mark.parametrize(
+    "installed,version_exit",
+    [
+        ("3.3.0", 0),
+        ("5.5.1", 0),
+        ("5.5.0-beta.1", 0),
+        ("error: cannot load 5.5.0", 0),
+        ("5.5.0", 1),
+        ("", 0),
+    ],
+)
 def test_hounddog_version_mismatch_stops_with_instruction(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
     installed: str,
+    version_exit: int,
 ) -> None:
-    result, observed = _run_hounddog(monkeypatch, tmp_path, [], installed=installed)
+    result, observed = _run_hounddog(monkeypatch, tmp_path, [], installed=installed, version_exit=version_exit)
 
     assert result.status is ToolStatus.ERROR
     assert result.reason == "version-mismatch"
@@ -224,45 +219,23 @@ def test_hounddog_version_mismatch_stops_with_instruction(
     assert f"{hounddog.RELEASES_URL}/5.5.0" in message
 
 
-def test_hounddog_separates_only_fully_reviewed_flows(
+def test_hounddog_tool_failure_is_an_error(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    reviewed = _flow(REVIEWED)
-    unreviewed = [
-        _flow(REVIEWED, ("medical-record-number", "core/other.py")),
-        _flow(("username", "core/other.py")),
-        _flow(("medical-record-number", REVIEWED[1])),
-        _flow(),
-        {"data_elements": [{"data_element_id": "username", "traces": []}]},
-        "malformed",
-    ]
-
-    result, _ = _run_hounddog(monkeypatch, tmp_path, [reviewed])
-    assert result.status is ToolStatus.CLEAN
-    assert result.categories == {"reviewed": 1}
-
-    result, _ = _run_hounddog(monkeypatch, tmp_path, [reviewed, *unreviewed])
-    assert result.status is ToolStatus.FINDINGS
-    assert result.finding_count == len(unreviewed)
-    assert result.categories == {"dataflow": len(unreviewed), "reviewed": 1}
+    result, _ = _run_hounddog(monkeypatch, tmp_path, [], exit_code=1)
+    assert result.status is ToolStatus.ERROR
+    assert result.reason == "tool-error"
 
 
-@pytest.mark.parametrize(
-    "options,reason",
-    [({"exit_code": 1}, "tool-error"), ({"format_version": 2}, "report-invalid")],
-)
-def test_hounddog_failures_are_errors(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, options: dict[str, int], reason: str
+@pytest.mark.parametrize("format_version", [2, True, 1.0, "1", None])
+def test_hounddog_unknown_report_format_is_an_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, format_version: object
 ) -> None:
     result, _ = _run_hounddog(
-        monkeypatch,
-        tmp_path,
-        [],
-        exit_code=options.get("exit_code", 0),
-        format_version=options.get("format_version", 1),
+        monkeypatch, tmp_path, [], format_version=format_version
     )
     assert result.status is ToolStatus.ERROR
-    assert result.reason == reason
+    assert result.reason == "report-invalid"
 
 
 def test_phiscan_uses_staged_materialization_and_private_config(

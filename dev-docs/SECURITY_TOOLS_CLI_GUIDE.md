@@ -368,10 +368,11 @@ compare it with `SHA256SUMS`, and put it on `PATH` as `hounddog`. The wrapper
 passes `--local` and `--no-error-reports`, turns off self-updates, and keeps
 Hounddog's results database in the temporary workspace so it is deleted too.
 
-`reviewed_sources` in `security/hounddog-project.json` lists origins that a person
-checked and found harmless. A flow counts as `reviewed` instead of `dataflow` only
-if every value in it starts at a listed data element and file. Add an entry only
-after reading the code at that origin, and give the reason.
+Expect findings on a clean checkout. 5.5.0 follows the local username from the
+redactor in `src/utils/privacy/redaction.py` into redacted log lines, which gave
+51 flows when it was adopted on 2027-01-02. They are not suppressed, because a
+direct leak of that username list looks the same in the report. Look into any
+flow that starts elsewhere, and any rise in the count.
 
 ### Enforce scans for `main` via Git hooks
 

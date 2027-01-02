@@ -6,7 +6,7 @@ This file records development and repository-maintenance history that is useful 
 
 ## 2027-01-02
 
-- **Hounddog 3.3.0 to 5.5.0.** The advisory wrapper now requires the version in the tool inventory and stops with an install instruction for any other. It passes `--local` and `--no-error-reports`, turns off self-updates, and keeps Hounddog's new results database (which stores source text) in the temporary workspace. Exit code 1 is now an error, and the report must be format 1. On `src/`, 3.3.0 reported 0 flows and 5.5.0 reports 51. All 51 start at the redactor in `src/utils/privacy/redaction.py`, which reads the local username in order to remove it, so that origin is listed under `reviewed_sources` in `security/hounddog-project.json`. Informational flows still count, because 5.5.0 rates a medical record number written to a file as informational.
+- **Hounddog 3.3.0 to 5.5.0.** The advisory wrapper now requires the version in the tool inventory and stops with an install instruction for any other. It passes `--local` and `--no-error-reports`, turns off self-updates, and keeps Hounddog's new results database (which stores source text) in the temporary workspace. Exit code 1 is now an error, and the report must be format 1. On `src/`, 3.3.0 reported 0 flows and 5.5.0 reports 51. All 51 start at the redactor in `src/utils/privacy/redaction.py`, which reads the local username in order to remove it. They stay as advisory findings, because a direct leak from that file looks the same in the report. Informational flows also count, because 5.5.0 rates a medical record number written to a file as informational.
 
 ## 2027-01-01
 

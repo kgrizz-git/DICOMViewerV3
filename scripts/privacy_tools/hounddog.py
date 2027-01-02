@@ -42,7 +42,6 @@ def run_hounddog(
         config = json.loads(config_path.read_text(encoding="utf-8"))
         sources = _string_list(config, "data_elements")
         sinks = _string_list(config, "data_sinks")
-        reviewed = _reviewed_sources(config)
     except (OSError, ValueError, json.JSONDecodeError):
         return PrivacyToolResult("hounddog", ToolStatus.ERROR, reason="config-invalid")
 
@@ -109,15 +108,13 @@ def run_hounddog(
                 "hounddog", ToolStatus.ERROR, version=version, reason="tool-error"
             )
         # Informational flows count too: a record number written to a file is one.
-        reviewed_count = sum(_is_reviewed(flow, reviewed) for flow in dataflows)
-        count = len(dataflows) - reviewed_count
-        categories = {"dataflow": count, "reviewed": reviewed_count}
+        count = len(dataflows)
         status = ToolStatus.FINDINGS if count else ToolStatus.CLEAN
         return PrivacyToolResult(
             "hounddog",
             status,
             count,
-            {name: number for name, number in categories.items() if number},
+            {"dataflow": count} if count else {},
             version,
             scanned_count=1,
         )
@@ -129,51 +126,24 @@ def _installed_version(
     completed = run_command(
         [executable, "--version"], timeout=timeout, environment=environment
     )
-    match = re.search(r"\d+(?:\.\d+){1,3}", completed.stdout + completed.stderr)
-    return match.group(0) if match else "unknown"
+    version = completed.stdout.strip()
+    # Compare the whole output, so a pre-release or an error text never matches.
+    if completed.returncode != 0 or not re.fullmatch(r"[0-9A-Za-z.+-]{1,40}", version):
+        return "unknown"
+    return version
 
 
 def _load_dataflows(report: Path) -> list[object]:
     payload = load_private_json(report)
-    if not isinstance(payload, dict) or payload.get("format_version") != 1:
+    if not isinstance(payload, dict):
+        raise ValueError("report")
+    format_version = payload.get("format_version")
+    if type(format_version) is not int or format_version != 1:  # True == 1
         raise ValueError("format_version")
     dataflows = payload.get("dataflows")
     if not isinstance(dataflows, list):
         raise ValueError("dataflows")
     return dataflows
-
-
-def _reviewed_sources(config: object) -> set[tuple[str, str]]:
-    """Return (data element, file) origins that a person reviewed as harmless."""
-    entries = config.get("reviewed_sources", []) if isinstance(config, dict) else None
-    if not isinstance(entries, list):
-        raise ValueError("reviewed_sources")
-    reviewed: set[tuple[str, str]] = set()
-    for entry in entries:
-        if not isinstance(entry, dict) or not all(
-            isinstance(entry.get(key), str) and entry[key]
-            for key in ("data_element", "path", "reason")
-        ):
-            raise ValueError("reviewed_sources")
-        reviewed.add((entry["data_element"], entry["path"]))
-    return reviewed
-
-
-def _is_reviewed(flow: object, reviewed: set[tuple[str, str]]) -> bool:
-    """Return whether every value in ``flow`` starts at a reviewed origin."""
-    if not isinstance(flow, dict):
-        return False
-    try:
-        origins = {
-            (
-                element["data_element_id"],
-                element["traces"][0]["code_segment"]["rel_file_path"],
-            )
-            for element in flow["data_elements"]
-        }
-    except (IndexError, KeyError, TypeError):
-        return False
-    return bool(origins) and origins <= reviewed
 
 
 def _string_list(config: object, key: str) -> list[str]:
