@@ -61,6 +61,12 @@ _MSG_FFMPEG_MISSING = (
     "IMAGEIO_FFMPEG_EXE environment variable to the ffmpeg executable."
 )
 
+# Quality for AVI, MP4, and MPG on imageio's 1-10 scale (10 is best; its default is 5).
+# imageio-ffmpeg turns it into FFmpeg's ``-qscale:v``, where 1 is best and 31 is worst:
+# 5 gives 16 (visible compression), 8 gives 6 (most fine image noise is lost), and 10
+# gives 1. Files grow with quality. GIF does not use it.
+CINE_VIDEO_QUALITY = 10
+
 FfmpegSource = Literal["user_env", "bundled", "path", "dev_wheel", "missing"]
 
 
@@ -483,6 +489,7 @@ def encode_cine_video_from_png_paths(
             mode="I",
             fps=eff_fps,
             codec=vid_codec,
+            quality=CINE_VIDEO_QUALITY,
             ffmpeg_params=vid_extra,
             ffmpeg_log_level="error",
         )
