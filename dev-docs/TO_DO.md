@@ -430,4 +430,5 @@ Read paths exist for **GSPS** and **KO** on load (`presentation_state_handler`, 
 - [ ] **[P2]** Build a technical guide ([details](FUTURE_WORK_DETAIL_NOTES.md#technical-guide-scope))
 - [ ] **[P2]** **Check the name Radish before launch:** trademark and domain availability for "Radish DICOM Viewer", and the logo against other products called Radish ([naming notes](FUTURE_WORK_DETAIL_NOTES.md#product-naming-exploration)).
 - [ ] **[P3]** **Retake the README screenshots.** The title bar in `resources/readme-screenshots/` still shows the name used before the rename.
+- [ ] **[P3]** **Rename the default customizations export filename.** The save dialog in `src/core/customization_handlers.py` (line 66) still suggests `dicom_viewer_customizations.json`; change it to `radish_customizations.json` or similar. Only the suggested default changes — import of existing files is unaffected, and users may already be accustomed to the old name.
 - [ ] **[P2]** **Rename the repository**, then update its addresses ([checklist](info/PREPARE_FOR_DISTRIBUTED_RELEASE.md#concrete-rename-checklist)).
