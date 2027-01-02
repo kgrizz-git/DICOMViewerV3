@@ -543,6 +543,7 @@ def open_export_cine_video(app: DICOMViewerApp) -> None:
             opts.video_format,
             opts.fps,
             cancel_event,
+            quality=opts.video_quality,
         )
         enc_err: list[str | None] = [None]
 

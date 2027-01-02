@@ -1,5 +1,5 @@
 """
-Cine export options dialog — format, FPS, loop range, overlays.
+Cine export options dialog — format, quality, FPS, loop range, overlays.
 
 Used before **File → Export Cine As…** chooses an output path. Window uses
 ``WindowStaysOnTopHint`` only while opening so the dialog is visible; it does
@@ -34,7 +34,11 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from gui.cine_video_export import resolve_ffmpeg_exe
+from gui.cine_video_export import (
+    CINE_VIDEO_QUALITY,
+    CINE_VIDEO_QUALITY_CHOICES,
+    resolve_ffmpeg_exe,
+)
 
 _FFMPEG_VIDEO_FORMATS = ("AVI", "MP4", "MPG")
 
@@ -50,6 +54,7 @@ class CineExportOptions:
     loop_end_frame: int
     include_overlays: bool
     export_scale: float  # 1.0, 1.5, 2.0, or 4.0 — same cap logic as PNG/JPG export
+    video_quality: int = CINE_VIDEO_QUALITY  # imageio 1-10 scale; GIF ignores it
 
 
 def _loop_bounds_available(
@@ -144,6 +149,17 @@ class CineExportDialog(QDialog):
             "**GIF**: animated GIF."
         )
 
+        self._quality_combo = QComboBox()
+        for label, quality in CINE_VIDEO_QUALITY_CHOICES:
+            self._quality_combo.addItem(label, quality)
+        self._quality_combo.setToolTip(
+            "Applies to AVI, MP4, and MPG. Best keeps fine image noise but can make "
+            "much larger files. Balanced and Smaller file smooth it away. GIF does "
+            "not use this setting."
+        )
+        self._format_combo.currentTextChanged.connect(self._sync_quality_enabled)
+        self._sync_quality_enabled(self._format_combo.currentText())
+
         self._resolution_combo = QComboBox()
         res_model = QStandardItemModel()
         for label, scale in [("Native resolution", 1.0), ("1.5×", 1.5), ("2×", 2.0), ("4×", 4.0)]:
@@ -227,6 +243,7 @@ class CineExportDialog(QDialog):
 
         form = QFormLayout()
         form.addRow("Format:", self._format_combo)
+        form.addRow("Quality:", self._quality_combo)
         form.addRow("Frames per second:", self._fps_spin)
 
         buttons = QDialogButtonBox(
@@ -247,6 +264,10 @@ class CineExportDialog(QDialog):
         root.addWidget(buttons)
         self.setLayout(root)
 
+    def _sync_quality_enabled(self, video_format: str) -> None:
+        """Quality applies only to the FFmpeg formats, so disable it for GIF."""
+        self._quality_combo.setEnabled(video_format.upper() in _FFMPEG_VIDEO_FORMATS)
+
     def build_options(self) -> CineExportOptions:
         scale_data = self._resolution_combo.currentData()
         export_scale = float(scale_data) if scale_data is not None else 1.0
@@ -258,4 +279,5 @@ class CineExportDialog(QDialog):
             loop_end_frame=int(self._loop_end.value()),
             include_overlays=bool(self._overlay_check.isChecked()),
             export_scale=export_scale,
+            video_quality=int(self._quality_combo.currentData()),
         )
