@@ -5,7 +5,8 @@ Reads temporary PNG frames written on the main thread and streams them into
 GIF / AVI / MP4 / MPG. Subprocesses are owned by imageio-ffmpeg (**no** ``shell=True``).
 
 Inputs:
-    - Ordered PNG paths, output path, format, FPS, optional ``threading.Event`` cancel flag.
+    - Ordered PNG paths, output path, format, FPS, ``threading.Event`` cancel flag,
+      optional video quality.
 
 Outputs:
     - Emits ``succeeded`` or ``failed(str)``; partial output file should be removed by caller on cancel/error.
@@ -22,7 +23,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QThread, Signal
 
-from gui.cine_video_export import encode_cine_video_from_png_paths
+from gui.cine_video_export import CINE_VIDEO_QUALITY, encode_cine_video_from_png_paths
 
 
 class CineVideoEncodeThread(QThread):
@@ -38,6 +39,8 @@ class CineVideoEncodeThread(QThread):
         video_format: str,
         fps: float,
         cancel_event: threading.Event,
+        *,
+        quality: int = CINE_VIDEO_QUALITY,
     ) -> None:
         super().__init__()
         self._paths: list[Path] = [Path(p) for p in png_paths]
@@ -45,6 +48,7 @@ class CineVideoEncodeThread(QThread):
         self._video_format = video_format
         self._fps = fps
         self._cancel_event = cancel_event
+        self._quality = quality
 
     def run(self) -> None:  # type: ignore[override]
         try:
@@ -54,6 +58,7 @@ class CineVideoEncodeThread(QThread):
                 self._video_format,
                 self._fps,
                 self._cancel_event,
+                quality=self._quality,
             )
         except Exception as exc:
             self.failed.emit(str(exc))

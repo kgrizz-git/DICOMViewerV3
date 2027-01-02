@@ -2,7 +2,7 @@
 
 **Last updated:** 2027-01-01
 
-Measured for PR #285. AVI, MP4, and MPG exports now use imageio quality 10 (`CINE_VIDEO_QUALITY`) instead of its default of 5. The choice came from a synthetic 20-frame, 512x512, 15 fps clip with a moving disc, a checkerboard, and Gaussian noise, rendered by the app's cine rasterizer and encoded with the local LGPL FFmpeg 9.1 build. Noise SD is in 8-bit gray levels in a flat region, averaged over frames; the source is 5.1.
+Measured for PR #285. AVI, MP4, and MPG exports now default to imageio quality 10 (`CINE_VIDEO_QUALITY`) instead of its default of 5. **Export Cine As…** offers **Best** (10), **Balanced** (8), and **Smaller file** (5). The choice came from a synthetic 20-frame, 512x512, 15 fps clip with a moving disc, a checkerboard, and Gaussian noise, rendered by the app's cine rasterizer and encoded with the local LGPL FFmpeg 9.1 build. Noise SD is in 8-bit gray levels in a flat region, averaged over frames; the source is 5.1.
 
 | imageio quality | FFmpeg `-qscale:v` | MP4 size | MP4 noise SD | MPG size | MPG noise SD |
 |---|---|---|---|---|---|

@@ -1,5 +1,5 @@
 """
-Cine export options dialog — format, FPS, loop range, overlays.
+Cine export options dialog — format, quality, FPS, loop range, overlays.
 
 Used before **File → Export Cine As…** chooses an output path. Window uses
 ``WindowStaysOnTopHint`` only while opening so the dialog is visible; it does
@@ -34,7 +34,11 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from gui.cine_video_export import resolve_ffmpeg_exe
+from gui.cine_video_export import (
+    CINE_VIDEO_QUALITY,
+    CINE_VIDEO_QUALITY_CHOICES,
+    resolve_ffmpeg_exe,
+)
 
 _FFMPEG_VIDEO_FORMATS = ("AVI", "MP4", "MPG")
 
@@ -50,6 +54,7 @@ class CineExportOptions:
     loop_end_frame: int
     include_overlays: bool
     export_scale: float  # 1.0, 1.5, 2.0, or 4.0 — same cap logic as PNG/JPG export
+    video_quality: int = CINE_VIDEO_QUALITY  # imageio 1-10 scale; GIF ignores it
 
 
 def _loop_bounds_available(
@@ -144,6 +149,30 @@ class CineExportDialog(QDialog):
             "**GIF**: animated GIF."
         )
 
+        self._quality_combo = QComboBox()
+        self._quality_combo.setAccessibleName("Quality")
+        for label, quality in CINE_VIDEO_QUALITY_CHOICES:
+            self._quality_combo.addItem(label, quality)
+        self._quality_combo.setToolTip(
+            "Applies to AVI, MP4, and MPG. Best keeps fine image noise but can make "
+            "much larger files. Balanced and Smaller file smooth it away. GIF does "
+            "not use this setting."
+        )
+        self._mpg_notice = QLabel(
+            "MPG (MPEG-2) can stutter in some players for large or noisy frames. "
+            "<b>MP4</b> is more compatible; choose MPG only when you need it."
+        )
+        self._mpg_notice.setObjectName("cineMpgNotice")
+        self._mpg_notice.setWordWrap(True)
+        self._mpg_notice.setStyleSheet(
+            "QLabel { color: #b45309; padding: 6px; background: #fffbeb; }"
+        )
+
+        self._format_combo.currentTextChanged.connect(self._sync_quality_enabled)
+        self._format_combo.currentTextChanged.connect(self._sync_mpg_notice)
+        self._sync_quality_enabled(self._format_combo.currentText())
+        self._sync_mpg_notice(self._format_combo.currentText())
+
         self._resolution_combo = QComboBox()
         res_model = QStandardItemModel()
         for label, scale in [("Native resolution", 1.0), ("1.5×", 1.5), ("2×", 2.0), ("4×", 4.0)]:
@@ -227,6 +256,7 @@ class CineExportDialog(QDialog):
 
         form = QFormLayout()
         form.addRow("Format:", self._format_combo)
+        form.addRow("Quality:", self._quality_combo)
         form.addRow("Frames per second:", self._fps_spin)
 
         buttons = QDialogButtonBox(
@@ -241,11 +271,20 @@ class CineExportDialog(QDialog):
         root.addWidget(loop_group)
         root.addWidget(self._overlay_check)
         root.addWidget(help_lbl)
+        root.addWidget(self._mpg_notice)
         if ffmpeg_notice is not None:
             root.addWidget(ffmpeg_notice)
         root.addWidget(privacy_notice)
         root.addWidget(buttons)
         self.setLayout(root)
+
+    def _sync_quality_enabled(self, video_format: str) -> None:
+        """Quality applies only to the FFmpeg formats, so disable it for GIF."""
+        self._quality_combo.setEnabled(video_format.upper() in _FFMPEG_VIDEO_FORMATS)
+
+    def _sync_mpg_notice(self, video_format: str) -> None:
+        """Warn about MPEG-2 playback limits only when MPG is selected."""
+        self._mpg_notice.setVisible(video_format.upper() == "MPG")
 
     def build_options(self) -> CineExportOptions:
         scale_data = self._resolution_combo.currentData()
@@ -258,4 +297,5 @@ class CineExportDialog(QDialog):
             loop_end_frame=int(self._loop_end.value()),
             include_overlays=bool(self._overlay_check.isChecked()),
             export_scale=export_scale,
+            video_quality=int(self._quality_combo.currentData()),
         )

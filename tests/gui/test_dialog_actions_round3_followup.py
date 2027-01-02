@@ -6,9 +6,13 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
+from PIL import Image
+from pydicom.dataset import Dataset
 from PySide6.QtWidgets import QDialog, QMessageBox
+from qt_widget_scope import widget_scope
 
 from gui.actions import dialog_actions
+from gui.dialogs.cine_export_dialog import CineExportOptions
 
 
 def _app(**overrides):
@@ -103,6 +107,52 @@ def test_cine_export_returns_when_options_dialog_is_cancelled(qapp, monkeypatch)
     )
     dialog.exec.assert_called_once_with()
     dialog.build_options.assert_not_called()
+
+
+@pytest.mark.qt
+def test_cine_export_passes_the_chosen_quality_to_the_encoder(qapp, monkeypatch, tmp_path):
+    """The dialog's quality reaches the encode thread, and success is reported."""
+    options = CineExportOptions("MP4", 12.0, False, 0, 1, False, 1.0, video_quality=5)
+    dialog = MagicMock()
+    dialog.exec.return_value = QDialog.DialogCode.Accepted
+    dialog.build_options.return_value = options
+    encode = MagicMock()
+    box = MagicMock()
+    monkeypatch.setattr(dialog_actions, "CineExportDialog", MagicMock(return_value=dialog))
+    monkeypatch.setattr(dialog_actions, "QMessageBox", box)
+    monkeypatch.setattr(
+        dialog_actions,
+        "rasterize_cine_export_frame",
+        MagicMock(return_value=Image.new("RGB", (16, 16))),
+    )
+    monkeypatch.setattr(
+        "gui.dialogs.cine_export_encode_thread.encode_cine_video_from_png_paths", encode
+    )
+    target = tmp_path / "out.mp4"
+    app = _app(
+        main_window=None,
+        get_focused_subwindow_index=MagicMock(return_value=0),
+        subwindow_data={0: {"current_study_uid": "study", "current_series_uid": "series"}},
+        subwindow_managers={},
+        current_studies={"study": {"series": [Dataset(), Dataset()]}},
+        cine_player=SimpleNamespace(
+            is_cine_capable=MagicMock(return_value=True),
+            get_effective_frame_rate=MagicMock(return_value=12.0),
+            loop_start_frame=None,
+            loop_end_frame=None,
+        ),
+        config_manager=MagicMock(get_last_export_path=MagicMock(return_value=str(tmp_path))),
+        _export_app_facade=SimpleNamespace(prompt_save_path=MagicMock(return_value=str(target))),
+    )
+
+    with widget_scope():
+        dialog_actions.open_export_cine_video(app)
+
+    encode.assert_called_once()
+    assert encode.call_args.args[1:4] == (str(target), "MP4", 12.0)
+    assert encode.call_args.kwargs == {"quality": 5}
+    box.critical.assert_not_called()
+    box.information.assert_called_once()
 
 
 @pytest.mark.qt

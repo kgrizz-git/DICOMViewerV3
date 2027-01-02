@@ -30,6 +30,8 @@ def test_defaults_prefer_mp4_and_loop_bounds(qapp) -> None:
     assert opts.loop_end_frame == 7
     assert opts.include_overlays is False
     assert opts.export_scale == pytest.approx(1.0)
+    assert opts.video_quality == 10
+    assert dlg._quality_combo.currentText() == "Best"
 
 
 @pytest.mark.qt
@@ -56,6 +58,35 @@ def test_build_options_reflects_field_edits(qapp) -> None:
     assert opts.use_cine_loop_bounds is True
     assert opts.loop_start_frame == 1
     assert opts.loop_end_frame == 3
+
+
+@pytest.mark.qt
+def test_quality_choice_is_returned_and_disabled_only_for_gif(qapp) -> None:
+    dlg = CineExportDialog(
+        None, default_fps=10.0, total_frames=3, loop_start=None, loop_end=None
+    )
+    combo = dlg._quality_combo
+    assert combo.accessibleName() == "Quality"
+    for label, quality in (("Best", 10), ("Balanced", 8), ("Smaller file", 5)):
+        combo.setCurrentText(label)
+        assert dlg.build_options().video_quality == quality
+    for fmt in ("GIF", "AVI", "GIF", "MP4", "GIF", "MPG"):
+        dlg._format_combo.setCurrentText(fmt)
+        assert combo.isEnabled() is (fmt != "GIF")
+    assert combo.currentText() == "Smaller file"  # kept while GIF was selected
+
+
+@pytest.mark.qt
+def test_mpg_notice_is_shown_only_for_mpg_and_recommends_mp4(qapp) -> None:
+    dlg = CineExportDialog(
+        None, default_fps=10.0, total_frames=3, loop_start=None, loop_end=None
+    )
+    notice = dlg.findChild(QLabel, "cineMpgNotice")
+    assert notice is not None
+    assert "MP4" in notice.text()
+    for fmt in ("MP4", "MPG", "AVI", "GIF"):
+        dlg._format_combo.setCurrentText(fmt)
+        assert notice.isHidden() is (fmt != "MPG")
 
 
 @pytest.mark.qt
@@ -91,6 +122,7 @@ def test_dialog_disables_ffmpeg_formats_when_resolver_missing(
         assert item.text() == label
         assert not (item.flags() & Qt.ItemFlag.ItemIsEnabled)
     assert dlg.build_options().video_format == "GIF"
+    assert not dlg._quality_combo.isEnabled()
     assert "IMAGEIO_FFMPEG_EXE" not in os.environ
 
 

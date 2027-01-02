@@ -67,6 +67,13 @@ _MSG_FFMPEG_MISSING = (
 # gives 1. Files grow with quality. GIF does not use it.
 CINE_VIDEO_QUALITY = 10
 
+# **Export Cine** choices, best first. Each label maps to the scale above.
+CINE_VIDEO_QUALITY_CHOICES: tuple[tuple[str, int], ...] = (
+    ("Best", CINE_VIDEO_QUALITY),
+    ("Balanced", 8),
+    ("Smaller file", 5),
+)
+
 FfmpegSource = Literal["user_env", "bundled", "path", "dev_wheel", "missing"]
 
 
@@ -452,12 +459,15 @@ def encode_cine_video_from_png_paths(
     video_format: str,
     fps: float,
     cancel_event: threading.Event | None = None,
+    *,
+    quality: int = CINE_VIDEO_QUALITY,
 ) -> None:
     """
     Stream-encoded video: read each PNG and append to an imageio writer.
 
     Runs safely in a **background thread** (no Qt objects). Uses imageio's FFmpeg
     plugin (imageio-ffmpeg); subprocesses are created **without** ``shell=True``.
+    ``quality`` (1-10, 10 is best) applies to AVI, MP4, and MPG; GIF ignores it.
 
     Raises:
         RuntimeError: on missing inputs, cancel, or writer failures.
@@ -489,7 +499,7 @@ def encode_cine_video_from_png_paths(
             mode="I",
             fps=eff_fps,
             codec=vid_codec,
-            quality=CINE_VIDEO_QUALITY,
+            quality=quality,
             ffmpeg_params=vid_extra,
             ffmpeg_log_level="error",
         )
