@@ -77,6 +77,19 @@ def test_quality_choice_is_returned_and_disabled_only_for_gif(qapp) -> None:
 
 
 @pytest.mark.qt
+def test_mpg_notice_is_shown_only_for_mpg_and_recommends_mp4(qapp) -> None:
+    dlg = CineExportDialog(
+        None, default_fps=10.0, total_frames=3, loop_start=None, loop_end=None
+    )
+    notice = dlg.findChild(QLabel, "cineMpgNotice")
+    assert notice is not None
+    assert "MP4" in notice.text()
+    for fmt in ("MP4", "MPG", "AVI", "GIF"):
+        dlg._format_combo.setCurrentText(fmt)
+        assert notice.isHidden() is (fmt != "MPG")
+
+
+@pytest.mark.qt
 def test_reject_leaves_dialog_rejected(qapp) -> None:
     dlg = CineExportDialog(
         None, default_fps=10.0, total_frames=3, loop_start=None, loop_end=None

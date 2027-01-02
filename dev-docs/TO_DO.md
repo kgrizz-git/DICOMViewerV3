@@ -1,6 +1,6 @@
 # To-Do Checklist
 
-**Last updated:** 2026-12-28
+**Last updated:** 2027-01-02
 
 ---
 
@@ -249,6 +249,8 @@ Release blockers (license compliance, versioned executables) live in
 ### Layout, export & cine
 
 - [ ] **[P2]** **Cine export rescales some frames.** For AVI, MP4, and MPG, imageio rescales frames whose sides are not multiples of 16: 500x375 becomes 512x384, which softens the image and slightly changes its aspect ratio. Decide whether to pad the frames instead or set imageio's `macro_block_size`, and check player support for the result. Found while measuring [cine export quality](info/CINE_EXPORT_QUALITY_MEASUREMENTS.md).
+
+- [ ] **[P2]** **Bound MPEG-2 (MPG) encoding for large or noisy cine exports and test playback.** FFmpeg logged MPG `buffer underflow` warnings for heavy-noise clips (even at quality 5 for 2048×2048 and at quality 8 for 1024×1024); all frames decoded without errors, but strict players might stutter. The dialog now warns and recommends MP4. Evaluate bounded MPEG-2 encoding (bitrate/buffer constraints) without removing **Best**, then test playback of large noisy MPG clips in QuickTime/VLC/Windows Media Player. Recorded 2027-01-02 from PR #287 review; numbers in [cine export quality measurements](info/CINE_EXPORT_QUALITY_MEASUREMENTS.md).
 
 - [ ] **[P2]** Make right pane minimum width before collapsing 250 instead of 200
 

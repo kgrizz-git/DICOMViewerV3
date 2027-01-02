@@ -158,8 +158,20 @@ class CineExportDialog(QDialog):
             "much larger files. Balanced and Smaller file smooth it away. GIF does "
             "not use this setting."
         )
+        self._mpg_notice = QLabel(
+            "MPG (MPEG-2) can stutter in some players for large or noisy frames. "
+            "<b>MP4</b> is more compatible; choose MPG only when you need it."
+        )
+        self._mpg_notice.setObjectName("cineMpgNotice")
+        self._mpg_notice.setWordWrap(True)
+        self._mpg_notice.setStyleSheet(
+            "QLabel { color: #b45309; padding: 6px; background: #fffbeb; }"
+        )
+
         self._format_combo.currentTextChanged.connect(self._sync_quality_enabled)
+        self._format_combo.currentTextChanged.connect(self._sync_mpg_notice)
         self._sync_quality_enabled(self._format_combo.currentText())
+        self._sync_mpg_notice(self._format_combo.currentText())
 
         self._resolution_combo = QComboBox()
         res_model = QStandardItemModel()
@@ -259,6 +271,7 @@ class CineExportDialog(QDialog):
         root.addWidget(loop_group)
         root.addWidget(self._overlay_check)
         root.addWidget(help_lbl)
+        root.addWidget(self._mpg_notice)
         if ffmpeg_notice is not None:
             root.addWidget(ffmpeg_notice)
         root.addWidget(privacy_notice)
@@ -268,6 +281,10 @@ class CineExportDialog(QDialog):
     def _sync_quality_enabled(self, video_format: str) -> None:
         """Quality applies only to the FFmpeg formats, so disable it for GIF."""
         self._quality_combo.setEnabled(video_format.upper() in _FFMPEG_VIDEO_FORMATS)
+
+    def _sync_mpg_notice(self, video_format: str) -> None:
+        """Warn about MPEG-2 playback limits only when MPG is selected."""
+        self._mpg_notice.setVisible(video_format.upper() == "MPG")
 
     def build_options(self) -> CineExportOptions:
         scale_data = self._resolution_combo.currentData()
