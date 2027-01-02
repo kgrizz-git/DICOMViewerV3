@@ -252,6 +252,7 @@ def test_committer_email_is_checked(tmp_path: Path) -> None:
         ("Co-authored-by: A <noreply@anthropic.com>\nCo-authored-by: B <b@example.test>", True),
         # Git only parses trailers in the last paragraph; the address is public anywhere.
         ("Co-authored-by: Person <private-marker@example.test>\n\nMore text", True),
+        ("Co-authored-by: Person\n <private-marker@example.test>", True),
         ("Co-Authored-By: Claude <noreply@anthropic.com>", False),
         ("Co-authored-by: Person <2+person@users.noreply.github.com>", False),
         ("Co-authored-by: Person", False),

@@ -43,7 +43,10 @@ SENSITIVE_REF = re.compile(
 # identify no person. List exact addresses, never a domain: the same domains
 # also carry real people's work email.
 BOT_EMAILS = frozenset({"cursoragent@cursor.com", "noreply@anthropic.com"})
-CO_AUTHOR_LINE = re.compile(r"^[ \t]*co-authored-by[ \t]*:(.*)$", re.I | re.M)
+# Includes indented continuation lines, which Git treats as part of the trailer.
+CO_AUTHOR_LINE = re.compile(
+    r"^[ \t]*co-authored-by[ \t]*:(.*(?:\n[ \t]+\S.*)*)", re.I | re.M
+)
 EMAIL_ADDRESS = re.compile(r"[^\s<>]+@[^\s<>]+")
 
 
