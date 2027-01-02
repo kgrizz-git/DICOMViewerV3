@@ -391,7 +391,10 @@ Behavior:
 - `pre-commit`: prunes `backups/` on **`main`** / **`WIP`** — **`scripts/git-hook-prune-backups.py --days 3 --max-commits 10`**: **tracked** files are removed if **more than 10 commits** since the last commit that touched the path **or** (when **more than 10** commits landed in the last **3** days) the touch is **strictly older than 3 days**; **untracked** files use embedded **`YYYYMMDD`** and **mtime** (the **older** of the two), removed when **strictly older than 3 days**. Then **`git add -u -- backups`** stages tracked removals (other branches: no prune). Shallow clones may skew Git counts; prune / staging errors are **non-fatal**.
 - `pre-commit`: advises when the local SonarQube scan is more than five commits
   behind `HEAD` (or the record is missing or cannot be compared).
-- `pre-push`: validates proposed refs and then blocks ref tips that do not match
+- `pre-push`: validates proposed refs and commit authors. An author address must
+  be a GitHub noreply address or an exact entry in `BOT_AUTHOR_EMAILS`
+  (`scripts/git_hook_pre_push_privacy.py`). CI applies the same author check to
+  every pull request in "Detect Secrets". The hook then blocks ref tips that do not match
   the last local SonarQube scan revision, before the longer PHI, privacy,
   Gitleaks, basedpyright, and complexity gates. If the proposed
   update targets `refs/heads/main`, it then runs the full offline/local scanner

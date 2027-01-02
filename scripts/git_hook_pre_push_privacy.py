@@ -6,6 +6,9 @@ Git supplies one stdin line per ref update:
 an initial branch push.  In that case, commits already reachable from the
 target remote's tracking refs are excluded from inspection.
 The validator is read-only and reports only fixed rule categories and counts.
+
+CI runs the same author check on each pull request without stdin:
+``--range-base <base-sha> --range-head <head-sha>``.
 """
 
 from __future__ import annotations
@@ -15,6 +18,7 @@ import re
 import subprocess
 import sys
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -35,6 +39,11 @@ SENSITIVE_REF = re.compile(
     r"studyid|accountnumber)[_.:=#-]+[A-Za-z0-9^-]{4,}",
     re.I,
 )
+
+# Coding agents that commit under a shared vendor address. These are public and
+# identify no person. List exact addresses, never a domain: the same domains
+# also carry real people's work email.
+BOT_AUTHOR_EMAILS = frozenset({"cursoragent@cursor.com", "noreply@anthropic.com"})
 
 
 @dataclass(frozen=True)
@@ -125,8 +134,35 @@ def _commit_oids(
 def _author_email_allowed(email: str) -> bool:
     lowered = email.strip().lower()
     return (
-        lowered.endswith("@users.noreply.github.com") or lowered == "noreply@github.com"
+        lowered.endswith("@users.noreply.github.com")
+        or lowered == "noreply@github.com"
+        or lowered in BOT_AUTHOR_EMAILS
     )
+
+
+def _author_violations(root: Path, commits: Iterable[str]) -> Counter[str]:
+    """Count commits whose author address is disallowed or unreadable."""
+    violations: Counter[str] = Counter()
+    for commit_oid in commits:
+        completed = _git(root, ["show", "-s", "--format=%ae", commit_oid])
+        if completed.returncode != 0:
+            violations["author metadata could not be inspected"] += 1
+        elif not _author_email_allowed(completed.stdout):
+            violations["author email policy"] += 1
+    return violations
+
+
+def validate_range(root: Path, base: str, head: str) -> Counter[str]:
+    """Check the authors of commits in ``head`` that are not in ``base``.
+
+    Fails closed: a malformed or unknown object ID is itself a violation.
+    """
+    if not OBJECT_ID.fullmatch(base) or not OBJECT_ID.fullmatch(head):
+        return Counter({"invalid object ID": 1})
+    completed = _git(root, ["rev-list", f"{base}..{head}"])
+    if completed.returncode != 0:
+        return Counter({"commit range could not be inspected": 1})
+    return _author_violations(root, completed.stdout.split())
 
 
 def _remote_has_userinfo(remote_url: str) -> bool:
@@ -162,15 +198,9 @@ def validate_push(
         if error:
             violations[error] += 1
             continue
-        for commit_oid in commits:
-            if commit_oid in inspected_commits:
-                continue
-            inspected_commits.add(commit_oid)
-            completed = _git(root, ["show", "-s", "--format=%ae", commit_oid])
-            if completed.returncode != 0:
-                violations["author metadata could not be inspected"] += 1
-            elif not _author_email_allowed(completed.stdout):
-                violations["author email policy"] += 1
+        new_commits = [oid for oid in commits if oid not in inspected_commits]
+        inspected_commits.update(new_commits)
+        violations.update(_author_violations(root, new_commits))
     return violations
 
 
@@ -179,26 +209,34 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--remote-name", default="", help=argparse.SUPPRESS)
     parser.add_argument("--remote-url", default="")
+    parser.add_argument("--range-base", help="Check authors after this commit.")
+    parser.add_argument("--range-head", help="Last commit of the author check.")
     args = parser.parse_args(argv)
+    if (args.range_base is None) != (args.range_head is None):
+        parser.error("--range-base and --range-head must be used together")
+    range_mode = args.range_base is not None
+    label = "[author email]" if range_mode else "[pre-push privacy]"
     try:
-        stdin_text = sys.stdin.read()
-        violations = validate_push(
-            args.root,
-            stdin_text,
-            remote_name=args.remote_name,
-            remote_url=args.remote_url,
-        )
+        if range_mode:
+            violations = validate_range(args.root, args.range_base, args.range_head)
+        else:
+            violations = validate_push(
+                args.root,
+                sys.stdin.read(),
+                remote_name=args.remote_name,
+                remote_url=args.remote_url,
+            )
     except (OSError, subprocess.SubprocessError) as exc:
         print_redacted(
-            f"[pre-push privacy] ERROR ({type(exc).__name__}); no values displayed",
+            f"{label} ERROR ({type(exc).__name__}); no values displayed",
             file=sys.stderr,
         )
         return 2
     if not violations:
-        print("[pre-push privacy] CLEAN: proposed Git metadata passed")
+        print(f"{label} CLEAN: proposed Git metadata passed")
         return 0
     print(
-        "[pre-push privacy] BLOCKED: Git metadata policy violation(s):", file=sys.stderr
+        f"{label} BLOCKED: Git metadata policy violation(s):", file=sys.stderr
     )
     for category, count in sorted(violations.items()):
         print(f"  {category}: {count}", file=sys.stderr)

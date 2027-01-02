@@ -206,3 +206,72 @@ def test_tracked_hook_replays_ref_updates_to_all_stdin_consumers() -> None:
     assert capture in hook
     assert hook.index(capture) < hook.index(metadata) < hook.index(sonar) < hook.index(security)
     assert hook.count("printf '%s\\n' \"$PUSH_UPDATES\"") == 3
+
+
+@pytest.mark.parametrize(
+    "email", ["cursoragent@cursor.com", "noreply@anthropic.com", "NoReply@Anthropic.com"]
+)
+def test_known_bot_authors_are_allowed(tmp_path: Path, email: str) -> None:
+    repo = _init_repo(tmp_path, email=email)
+    assert pre_push.validate_push(repo, _line(repo)) == {}
+
+
+@pytest.mark.parametrize(
+    "email",
+    ["person@cursor.com", "person@anthropic.com", "xcursoragent@cursor.com", "noreply@anthropic.com.example.test"],
+)
+def test_bot_allowlist_matches_exact_addresses_only(tmp_path: Path, email: str) -> None:
+    repo = _init_repo(tmp_path, email=email)
+    assert pre_push.validate_push(repo, _line(repo)) == {"author email policy": 1}
+
+
+def test_range_mode_checks_only_commits_after_base(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = _init_repo(tmp_path, email="legacy@example.test")
+    base = _git(repo, "rev-parse", "HEAD")
+    _git(repo, "config", "user.email", "1+synthetic@users.noreply.github.com")
+    _git(repo, "commit", "-q", "--allow-empty", "-m", "Allowed commit")
+    args = ["--root", str(repo), "--range-base", base, "--range-head"]
+    assert pre_push.main([*args, _git(repo, "rev-parse", "HEAD")]) == 0
+
+    _git(repo, "config", "user.email", "private-marker@example.test")
+    _git(repo, "commit", "-q", "--allow-empty", "-m", "Private commit")
+    _git(repo, "config", "user.email", "1+synthetic@users.noreply.github.com")
+    _git(repo, "commit", "-q", "--allow-empty", "-m", "Allowed tip")
+    capsys.readouterr()
+    assert pre_push.main([*args, _git(repo, "rev-parse", "HEAD")]) == 1
+    stderr = capsys.readouterr().err
+    assert "author email policy: 1" in stderr
+    assert "private-marker" not in stderr
+
+
+@pytest.mark.parametrize(
+    "base,category",
+    [
+        ("", "invalid object ID"),
+        ("--all", "invalid object ID"),
+        ("f" * 40, "commit range could not be inspected"),
+    ],
+)
+def test_range_mode_fails_closed(tmp_path: Path, base: str, category: str) -> None:
+    repo = _init_repo(tmp_path)
+    head = _git(repo, "rev-parse", "HEAD")
+    assert pre_push.validate_range(repo, base, head) == {category: 1}
+
+
+def test_range_mode_needs_both_ends(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit) as excinfo:
+        pre_push.main(["--root", str(tmp_path), "--range-base", "a" * 40])
+    assert excinfo.value.code == 2
+
+
+def test_ci_runs_the_author_check_in_the_required_secrets_job() -> None:
+    text = (ROOT / ".github/workflows/privacy-gates.yml").read_text(encoding="utf-8")
+    job = text.split("  no-secrets-scan:", 1)[1].split("  phi-artifact-scan:", 1)[0]
+    assert "fetch-depth: 0" in job
+    step = job.split("- name: Check pull request author emails", 1)[1].split("- name:", 1)[0]
+    assert "if: github.event_name == 'pull_request'" in step
+    assert "scripts/git_hook_pre_push_privacy.py" in step
+    assert '--range-base "$BASE_SHA" --range-head "$HEAD_SHA"' in step
+    assert "continue-on-error" not in step
