@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-  Phase 2 runbook for the DICOM Viewer V3 MSIX prototype (maintainer's Windows VM).
+  Phase 2 runbook for the Radish DICOM Viewer MSIX prototype (maintainer's Windows VM).
 
 .DESCRIPTION
   Companion to dev-docs/plans/supporting/MSIX_PACKAGING_PROTOTYPE_PLAN.md (Phase 2).
-  Given the folder holding the downloaded CI artifact (DICOMViewerV3.msix, prototype.cer),
+  Given the folder holding the downloaded CI artifact (RadishDICOMViewer.msix, prototype.cer),
   this script:
     1. Imports prototype.cer (PUBLIC certificate only) into LocalMachine\TrustedPeople
        (requires an elevated PowerShell; the script checks and explains).
@@ -28,7 +28,7 @@
   before sharing it.
 
 .PARAMETER ArtifactDir
-  Folder containing DICOMViewerV3.msix and prototype.cer.
+  Folder containing RadishDICOMViewer.msix and prototype.cer.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts\msix_local_smoke.ps1 -ArtifactDir C:\msix-artifact
@@ -41,7 +41,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # ---- Preconditions --------------------------------------------------------------------------
-$msix = Join-Path $ArtifactDir 'DICOMViewerV3.msix'
+$msix = Join-Path $ArtifactDir 'RadishDICOMViewer.msix'
 $cer = Join-Path $ArtifactDir 'prototype.cer'
 foreach ($f in @($msix, $cer)) {
   if (-not (Test-Path $f)) { throw "Missing required artifact file: $f" }
@@ -95,7 +95,7 @@ Record 'certificate_imported: True'
 $realConfig = Join-Path $env:APPDATA 'DICOMViewerV3\dicom_viewer_config.json'
 $carryover = (Read-Host 'Run the zip-to-Store settings carry-over test? y/n').Trim().ToLower() -eq 'y'
 $realConfigHashBefore = $null
-$existing = Get-AppxPackage -Name 'DICOMViewerV3*' | Select-Object -First 1
+$existing = Get-AppxPackage -Name 'RadishDICOMViewer*' | Select-Object -First 1
 if ($carryover) {
   if ($existing) {
     # The installed package may already hold a redirected config copy, which would mask the
@@ -106,7 +106,7 @@ if ($carryover) {
     $existing = $null
   }
   Write-Output ''
-  Write-Output 'Now run the ZIP build of DICOM Viewer V3 (not the package).'
+  Write-Output 'Now run the ZIP build of Radish DICOM Viewer (not the package).'
   # The built-in default theme is dark (config_manager default_config), so only a non-default
   # value can tell imported settings apart from a fresh default start.
   Write-Output 'Switch the theme to LIGHT (the default is dark), then close the app.'
@@ -121,7 +121,7 @@ if ($carryover) {
 # A previous run may have left the package installed: offer reuse or a clean reinstall.
 $doInstall = $true
 if ($existing) {
-  Write-Output 'DICOMViewerV3 is already installed.'
+  Write-Output 'RadishDICOMViewer is already installed.'
   do { $ans = (Read-Host 'Reuse the installed package (r) or remove and reinstall (c)?').Trim().ToLower() } until ($ans -in @('r', 'c'))
   if ($ans -eq 'r') { $doInstall = $false }
   else {
@@ -130,18 +130,18 @@ if ($existing) {
   }
 }
 if ($doInstall) { Add-AppxPackage -Path $msix -ErrorAction Stop }
-$pkg = Get-AppxPackage -Name 'DICOMViewerV3*' | Select-Object -First 1
+$pkg = Get-AppxPackage -Name 'RadishDICOMViewer*' | Select-Object -First 1
 if (-not $pkg) { throw 'Package not found after install' }
 Record "package_full_name: $($pkg.PackageFullName)"
 $installBefore = Get-DirSnapshot $pkg.InstallLocation
 
 # ---- 2. Launch via AppUserModelId -----------------------------------------------------------
 $pfn = $pkg.PackageFamilyName
-Start-Process "shell:AppsFolder\$pfn!DICOMViewerV3"
+Start-Process "shell:AppsFolder\$pfn!RadishDICOMViewer"
 $installPrefix = $pkg.InstallLocation.TrimEnd('\') + '\'
 # Select the process by install-location path prefix (as CI does), not by name only.
 function Get-PackagedProcess {
-  Get-Process -Name 'DICOMViewerV3' -ErrorAction SilentlyContinue | Where-Object {
+  Get-Process -Name 'RadishDICOMViewer' -ErrorAction SilentlyContinue | Where-Object {
     try { $_.Path -and $_.Path.StartsWith($installPrefix, [StringComparison]::OrdinalIgnoreCase) } catch { $false }
   }
 }
@@ -227,7 +227,7 @@ if ($ans -eq 'y') {
   $removeThrew = $false
   try { Remove-AppxPackage -Package $pkg.PackageFullName -ErrorAction Stop } catch { $removeThrew = $true }
   Record "uninstall_remove_threw: $removeThrew"
-  Record "uninstall_removed: $(-not [bool](Get-AppxPackage -Name 'DICOMViewerV3*'))"
+  Record "uninstall_removed: $(-not [bool](Get-AppxPackage -Name 'RadishDICOMViewer*'))"
   $leftover = (Test-Path (Join-Path $cache 'Roaming\DICOMViewerV3')) -or (Test-Path (Join-Path $cache 'Local\DICOMViewerV3'))
   Record "uninstall_leftover_redirect: $leftover"
   $ans = (Read-Host 'Remove the trusted prototype certificate from TrustedPeople? y/n').Trim().ToLower()

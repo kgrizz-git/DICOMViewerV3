@@ -2,7 +2,7 @@
 #
 # create_appimage.sh
 #
-# Automated script to create an AppImage from a PyInstaller build for DICOM Viewer V3
+# Automated script to create an AppImage from a PyInstaller build for Radish DICOM Viewer
 #
 # This script:
 # 1. Downloads AppImageTool if not present
@@ -20,7 +20,7 @@
 #   version: Optional version string (e.g., "3.0.0"). If not provided, uses "latest"
 #
 # Requirements:
-#   - PyInstaller build must exist in dist/DICOMViewerV3/
+#   - PyInstaller build must exist in dist/RadishDICOMViewer/
 #   - Icon must exist at resources/icons/app-icon.png
 #   - Run from project root directory
 #
@@ -39,7 +39,7 @@ PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "${PROJECT_ROOT}"
 
 # Configuration
-APP_NAME="DICOMViewerV3"
+APP_NAME="RadishDICOMViewer"
 VERSION="${1:-latest}"
 ARCH="x86_64"
 APPIMAGE_NAME="${APP_NAME}-${VERSION}-${ARCH}.AppImage"
@@ -65,7 +65,7 @@ print_error() {
 }
 
 # Check if running from project root
-if [ ! -f "DICOMViewerV3.spec" ]; then
+if [ ! -f "RadishDICOMViewer.spec" ]; then
     print_error "This script must be run from the project root directory"
     exit 1
 fi
@@ -73,7 +73,7 @@ fi
 # Check if PyInstaller build exists
 if [ ! -d "${DIST_DIR}" ]; then
     print_error "PyInstaller build not found at ${DIST_DIR}"
-    print_info "Please run: pyinstaller DICOMViewerV3.spec"
+    print_info "Please run: pyinstaller RadishDICOMViewer.spec"
     exit 1
 fi
 
@@ -135,7 +135,7 @@ print_info "Step 4: Creating desktop entry file..."
 cat > "${APPDIR}/usr/share/applications/${APP_NAME}.desktop" << EOF
 [Desktop Entry]
 Type=Application
-Name=DICOM Viewer V3
+Name=Radish DICOM Viewer
 Comment=Medical imaging DICOM viewer application
 Exec=${APP_NAME}
 Icon=${APP_NAME}
@@ -169,7 +169,7 @@ print_info "Step 6: Creating AppRun script..."
 cat > "${APPDIR}/AppRun" << 'EOF'
 #!/bin/bash
 HERE="$(dirname "$(readlink -f "${0}")")"
-exec "${HERE}/usr/bin/DICOMViewerV3" "$@"
+exec "${HERE}/usr/bin/RadishDICOMViewer" "$@"
 EOF
 
 chmod +x "${APPDIR}/AppRun"

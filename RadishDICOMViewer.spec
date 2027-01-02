@@ -1,11 +1,11 @@
 # -*- mode: python ; coding: utf-8 -*-
 #
-# PyInstaller spec file for DICOM Viewer V3
+# PyInstaller spec file for Radish DICOM Viewer
 #
-# This file configures how PyInstaller builds the executable for the DICOM Viewer application.
+# This file configures how PyInstaller builds the executable for the Radish DICOM Viewer application.
 # 
 # Usage:
-#   pyinstaller DICOMViewerV3.spec
+#   pyinstaller RadishDICOMViewer.spec
 #
 # The executable will be created in the dist/ directory.
 #
@@ -293,7 +293,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,  # Don't bundle binaries in the exe (needed for .app bundle on macOS)
-    name='DICOMViewerV3',
+    name='RadishDICOMViewer',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -315,23 +315,27 @@ coll = COLLECT(
     strip=False,
     upx=USE_UPX,
     upx_exclude=list(_FFMPEG_UPX_EXCLUDE),
-    name='DICOMViewerV3',
+    name='RadishDICOMViewer',
 )
 
 # For macOS, create a proper .app bundle
-# This will create DICOMViewerV3.app on macOS
+# This will create RadishDICOMViewer.app on macOS
 # On Windows/Linux, this step is ignored and the COLLECT output is used
 app = BUNDLE(
     coll,
-    name='DICOMViewerV3.app',
+    name='RadishDICOMViewer.app',
     icon='resources/icons/app-icon.icns',  # macOS icon
+    # Unchanged by the rename to Radish DICOM Viewer: macOS ties Keychain access and
+    # privacy permissions to this identifier.
     bundle_identifier='com.dicomviewer.v3',
     info_plist={
         'NSPrincipalClass': 'NSApplication',
         'NSHighResolutionCapable': 'True',
+        'CFBundleName': 'Radish',
+        'CFBundleDisplayName': 'Radish DICOM Viewer',
         'CFBundleShortVersionString': _bundle_version,
         'CFBundleVersion': _bundle_version,
-        'CFBundleGetInfoString': f'DICOMViewerV3 {_app_version}',
+        'CFBundleGetInfoString': f'Radish DICOM Viewer {_app_version}',
         'CFBundleIconFile': 'app-icon',  # Icon name without .icns extension
     },
 )

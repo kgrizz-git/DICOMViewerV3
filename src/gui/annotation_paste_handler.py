@@ -1,5 +1,5 @@
 """
-Annotation paste handler for DICOM Viewer V3.
+Annotation paste handler for Radish DICOM Viewer.
 
 Purpose: handle copy/cut/paste of ROI, measurement, crosshair, text, and arrow
 annotations. Inputs are getters for current subwindow, managers, and scene

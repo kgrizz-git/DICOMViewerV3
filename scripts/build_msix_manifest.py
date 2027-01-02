@@ -4,7 +4,7 @@
 Stdlib + Pillow only. See dev-docs/plans/supporting/MSIX_PACKAGING_PROTOTYPE_PLAN.md.
 
 Usage:
-    python scripts/build_msix_manifest.py --dist dist/DICOMViewerV3 [--out-dir DIR]
+    python scripts/build_msix_manifest.py --dist dist/RadishDICOMViewer [--out-dir DIR]
     python scripts/build_msix_manifest.py --generate-assets   # regenerate windows/msix/assets
 
 With ``--out-dir`` the ``--dist`` tree is copied there first, so the original
@@ -27,11 +27,11 @@ ICON_PATH = ROOT / "resources" / "icons" / "app-icon.png"
 VERSION_FILE = ROOT / "src" / "version.py"
 
 # Shared identity constants (manifest template placeholders; also asserted in tests).
-IDENTITY_NAME = "DICOMViewerV3"
+IDENTITY_NAME = "RadishDICOMViewer"
 # Prototype-only placeholder. The signing certificate subject MUST equal this.
 PUBLISHER = "CN=Prototype"
 CERT_SUBJECT = PUBLISHER
-EXECUTABLE_NAME = "DICOMViewerV3.exe"
+EXECUTABLE_NAME = "RadishDICOMViewer.exe"
 
 # Logo file name -> pixel size.
 LOGO_SIZES = {
@@ -132,7 +132,7 @@ def main(argv: list[str] | None = None) -> int:
         description="Render the MSIX manifest and logo assets."
     )
     parser.add_argument(
-        "--dist", type=Path, help="PyInstaller one-folder output (dist/DICOMViewerV3)"
+        "--dist", type=Path, help="PyInstaller one-folder output (dist/RadishDICOMViewer)"
     )
     parser.add_argument(
         "--out-dir",

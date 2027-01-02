@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Collect a license text for every component that PyInstaller packages.
 
-``DICOMViewerV3.spec`` calls :func:`collect_license_entries` with the files that
+``RadishDICOMViewer.spec`` calls :func:`collect_license_entries` with the files that
 PyInstaller is about to package. Each file is traced to the component it came
 from: a Python package, Python itself, an Ubuntu system library, or the
 Microsoft runtime. The texts go next to the tracked ones in

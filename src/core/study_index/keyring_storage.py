@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import secrets
 
+# Kept from before the app was renamed Radish DICOM Viewer. A new name would hide the
+# saved passphrase, and existing study indexes could no longer be opened.
 _KEYRING_SERVICE = "DICOMViewerV3"
 _KEYRING_USER = "study_index_sqlcipher_passphrase"
 

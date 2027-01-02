@@ -2,7 +2,7 @@
 """Stage the documents that ship beside the frozen app in release archives.
 
 The archive jobs call this after the PyInstaller build and before packaging, so
-the app's frozen layout under ``dist/DICOMViewerV3`` is never modified. Each
+the app's frozen layout under ``dist/RadishDICOMViewer`` is never modified. Each
 Windows zip, macOS DMG, and Linux AppImage receives:
 
 * ``CHANGELOG.md`` — always required.

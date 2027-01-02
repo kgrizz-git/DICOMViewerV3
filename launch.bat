@@ -1,5 +1,5 @@
 @echo off
-rem DICOM Viewer V3 Launcher
+rem Radish DICOM Viewer Launcher
 rem Virtual environment resolution (first match wins): .venv, venv, env, virtualenv.
 rem If none exist, create/setup targets .venv.
 rem Keep this candidate list in sync with launch.command (enforced by check_repo_harness.py).
@@ -16,7 +16,7 @@ if defined DICOMVIEWER_LAUNCHER_SELFTEST goto :SELFTEST
 :MENU
 cls
 echo ===============================
-echo   DICOM Viewer V3 Launcher
+echo   Radish DICOM Viewer Launcher
 echo ===============================
 echo.
 
@@ -27,7 +27,7 @@ goto :MENU_MISSING
 echo Virtual environment: FOUND
 echo   %VENV%
 echo.
-echo   1  Run DICOM Viewer
+echo   1  Run Radish DICOM Viewer
 echo   2  Reinstall / update requirements
 echo   3  Delete virtual environment
 echo   4  Build documentation and open in browser
@@ -139,7 +139,7 @@ if errorlevel 1 (
 )
 python -c "import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)" 1>nul 2>nul
 if errorlevel 1 (
-    echo ERROR: DICOM Viewer needs Python 3.12 or newer.
+    echo ERROR: Radish DICOM Viewer needs Python 3.12 or newer.
     echo Found:
     python --version
     echo Install Python 3.12 or newer, then run this launcher again.
@@ -152,7 +152,7 @@ exit /b 0
 rem The hashed requirements*.txt locks are compiled for Python 3.12 or newer.
 "%VENV_PY%" -c "import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)" 1>nul 2>nul
 if errorlevel 1 (
-    echo ERROR: DICOM Viewer needs Python 3.12 or newer.
+    echo ERROR: Radish DICOM Viewer needs Python 3.12 or newer.
     echo This virtual environment uses:
     "%VENV_PY%" --version
     echo Install Python 3.12 or newer. Then choose option 3 ^(Delete virtual environment^)
@@ -184,11 +184,11 @@ goto :RUN_ACTIVATED
 
 :RUN_ACTIVATED
 echo.
-echo Starting DICOM Viewer...
+echo Starting Radish DICOM Viewer...
 "%VENV_PY%" "%ROOT%run.py"
 if errorlevel 1 (
     echo.
-    echo DICOM Viewer exited with an error.
+    echo Radish DICOM Viewer exited with an error.
     pause
 )
 goto :END
@@ -197,11 +197,11 @@ goto :END
 call :CHECK_SYSTEM_PYTHON
 if errorlevel 1 goto :END
 echo.
-echo Starting DICOM Viewer (system Python)...
+echo Starting Radish DICOM Viewer (system Python)...
 python "%ROOT%run.py"
 if errorlevel 1 (
     echo.
-    echo DICOM Viewer exited with an error.
+    echo Radish DICOM Viewer exited with an error.
     echo If you see ModuleNotFoundError, install requirements for this Python
     echo ^(Python 3.12 or newer is required^):
     echo   python -m pip install --require-hashes -r "%ROOT%requirements.txt"
