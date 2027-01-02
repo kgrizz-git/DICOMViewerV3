@@ -368,11 +368,23 @@ compare it with `SHA256SUMS`, and put it on `PATH` as `hounddog`. The wrapper
 passes `--local` and `--no-error-reports`, turns off self-updates, and keeps
 Hounddog's results database in the temporary workspace so it is deleted too.
 
-Expect findings on a clean checkout. 5.5.0 follows the local username from the
-redactor in `src/utils/privacy/redaction.py` into redacted log lines, which gave
-51 flows when it was adopted on 2027-01-02. They are not suppressed, because a
-direct leak of that username list looks the same in the report. Look into any
-flow that starts elsewhere, and any rise in the count.
+Hounddog is optional and no hook runs it. Run it before a release, and after
+changing logging, exports, redaction, or how patient fields are handled.
+
+It reports only flows that are not in `security/hounddog-baseline.json`, each as
+`file:line data-type -> destination`, without code or values. Read the code at
+each new flow. Fix it if it is a leak. If it is harmless, record the current
+flows as reviewed and commit the file:
+
+```bash
+python scripts/privacy_tool_review.py hounddog --update-baseline
+```
+
+The baseline holds one fingerprint per flow, so moving code does not change it,
+but a new log line does, even in the same function. The first baseline has 51
+flows. All carry the local username from the redactor in
+`src/utils/privacy/redaction.py`, which reads it in order to remove it. New log
+lines that use the redactor can appear as new flows for the same reason.
 
 ### Enforce scans for `main` via Git hooks
 
@@ -418,9 +430,6 @@ Behavior:
   the ignored local SonarQube timestamp and prints an additional non-blocking
   age/cadence reminder. Scan the final commit before pushing; see
   [DEVELOPER_SETUP.md](DEVELOPER_SETUP.md).
-  The same successful `main` path also runs local/no-account Hounddog after the
-  blocking suite and before the SonarQube freshness reminder. Hounddog findings
-  remain advisory and no report is retained.
 
 ---
 

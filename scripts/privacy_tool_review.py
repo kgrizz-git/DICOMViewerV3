@@ -50,6 +50,11 @@ def main() -> int:
         "hounddog", help="Local advisory source/sink dataflow scan"
     )
     hounddog_parser.add_argument("--timeout", type=float, default=300)
+    hounddog_parser.add_argument(
+        "--update-baseline",
+        action="store_true",
+        help="Record all current flows as reviewed. Review the new ones first.",
+    )
     phiscan_parser = subparsers.add_parser(
         "phiscan", help="Scan only staged data-like Git blobs"
     )
@@ -71,7 +76,9 @@ def main() -> int:
         result = run_hounddog(
             ROOT,
             config_path=ROOT / "security" / "hounddog-project.json",
+            baseline_path=ROOT / "security" / "hounddog-baseline.json",
             required_version=_tested_version("hounddog"),
+            update_baseline=args.update_baseline,
             timeout=args.timeout,
         )
     elif args.command == "phiscan":
